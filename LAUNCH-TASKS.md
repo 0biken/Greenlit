@@ -14,12 +14,12 @@ Release plan (PRD, "Release plan"): Phase 1 build v1 → **Beta gate** (M10) →
 
 Do these in week 1. Each is a short decision record in `docs/decisions/` (or the repo's existing place for them).
 
-- [ ] **A1 · D-00** Name the lead engineer and the security owner (SEC open questions); confirm the Django back end.
-- [ ] **A2 · D-001 to D-006, D-010** Write the seven decision records for choices already made in code (monolith, Django/DRF, React/Vite, Postgres RLS, case revisions, Celery/Redis, polling vs SSE). Record what the code actually does.
+- [x] **A1 · D-00** Name the lead engineer and the security owner (SEC open questions); confirm the Django back end.
+- [x] **A2 · D-001 to D-006, D-010** Write the seven decision records for choices already made in code (monolith, Django/DRF, React/Vite, Postgres RLS, case revisions, Celery/Redis, polling vs SSE). Record what the code actually does.
 - [ ] **A3 · D-007** Hosting platform and region. Latency test from Lagos and London against 2 or 3 regions; check cross-border transfer rules (SEC §7). Blocks staging and production. Record the region in the vendor list.
-- [ ] **A4 · D-008** AI provider. Needs A8 (test set) to score candidates. Terms must exclude training on customer data and limit retention. Until signed, the app stays on the stub or Gemini dev provider and AI is off for design partners.
-- [ ] **A5 · D-009** Email provider with bounce handling; no document contents in emails (titles and links only).
-- [ ] **A6 · G-09** Decide merge semantics for "merge with an existing defect" (which fields win, where evidence goes, what the audit log records). Add to the data model spec. Blocks M7-05.
+- [~] **A4 · D-008** AI provider. Needs A8 (test set) to score candidates. Terms must exclude training on customer data and limit retention. Until signed, the app stays on the stub or Gemini dev provider and AI is off for design partners.
+- [x] **A5 · D-009** Email provider with bounce handling; no document contents in emails (titles and links only).
+- [x] **A6 · G-09** Decide merge semantics for "merge with an existing defect" (which fields win, where evidence goes, what the audit log records). Add to the data model spec. Blocks M7-05.
 - [ ] **A7 · P0-01** Interview QA teams; answer the PRD §11 open questions (retest window, who retests at agencies, Jira needs, pricing).
 - [ ] **A8 · P0-02** Build the AI test set: 10 PRDs with expert requirement lists and test plans, 5 screenshot sets, 5 old QA reports (permission or anonymised). Blocks M2-10, M10-02 and A4.
 - [ ] **A9 · P0-03 / P0-05** Clickable mock-ups tested with 5 QA engineers; gate: other teams confirm the problem. If the gate fails, stop and re-plan; do not push on.

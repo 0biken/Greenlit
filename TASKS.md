@@ -29,17 +29,17 @@ The working task list for building Greenlit v1 (the MVP). Every task points back
 
 ### Decisions (ARCH §10)
 
-- [ ] **D-00** Name the lead engineer; confirm Python (Django) back end vs TypeScript throughout. *Blocks everything below.*
-- [ ] **D-001** Modular monolith, not microservices: write decision record.
-- [ ] **D-002** Django + Django REST Framework: write decision record.
-- [ ] **D-003** React + TypeScript single-page app (Vite): write decision record.
-- [ ] **D-004** PostgreSQL 16+ with row-level security: write decision record.
-- [ ] **D-005** Case identity + immutable case revisions: write decision record.
-- [ ] **D-006** Celery + Redis: write decision record.
+- [x] **D-00** Name the lead engineer; confirm Python (Django) back end vs TypeScript throughout. *Blocks everything below.*
+- [x] **D-001** Modular monolith, not microservices: write decision record.
+- [x] **D-002** Django + Django REST Framework: write decision record.
+- [x] **D-003** React + TypeScript single-page app (Vite): write decision record.
+- [x] **D-004** PostgreSQL 16+ with row-level security: write decision record.
+- [x] **D-005** Case identity + immutable case revisions: write decision record.
+- [x] **D-006** Celery + Redis: write decision record.
 - [ ] **D-007** Hosting platform and region. Run a latency test from Lagos and London against 2 or 3 candidate regions; check cross-border transfer rules (SEC §7). *Blocks M0-07.*
 - [ ] **D-008** AI provider. Score candidates on the AI test set; terms must exclude training on customer data and limit retention (PRD AI-05, SEC §10). *Blocks M2-04 going live; build against a stub until then.*
-- [ ] **D-009** Email provider (bounce handling; no document contents in emails). *Blocks M6-07.*
-- [ ] **D-010** Polling or server-sent events for job progress. *Affects M1-17, M8-01.*
+- [x] **D-009** Email provider (bounce handling; no document contents in emails). *Blocks M6-07.*
+- [x] **D-010** Polling or server-sent events for job progress. *Affects M1-17, M8-01.*
 
 ### Spec gaps to close (found while planning)
 
@@ -53,7 +53,7 @@ These things are referenced by behaviour in the specs but have no table or field
 - [x] **G-06** (closed: `ai.ai_draft` holds the flags, the decision, the reject reason and the under-2-seconds flag for every kind of drafted record) Reject reason on drafts (wrong, duplicate, too vague, not testable) and an accepted-in-under-2-seconds flag (AI §6, §9).
 - [x] **G-07** (closed: a `requirement_revision` table, one row per revision; the audit log names the change and never holds the text. See the data model spec and docs/plans.md) Requirement revision history. AI §5 says the old passage stays linked to the old revision, but `requirement` keeps only an int `revision`. Decide: a `requirement_revision` table, or before/after text in `audit_event`.
 - [x] **G-08** (closed: `project.settings`, see the data model spec and apps/core/project_settings.py) Project settings: stale window (30 days), retest escalation (48h, 96h), aging limits per severity, fixer-cannot-verify on/off. Store as a `project.settings` json or a table.
-- [ ] **G-09** Merge semantics for FR-IMP-02 "merge with an existing defect": which fields win, where the evidence goes, what the audit log records.
+- [x] **G-09** Merge semantics for FR-IMP-02 "merge with an existing defect": which fields win, where the evidence goes, what the audit log records.
 
 ### Phase 0: validate (weeks 1 to 4; PRD §10)
 

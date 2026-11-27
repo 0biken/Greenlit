@@ -193,22 +193,23 @@ Each significant choice gets a one-page decision record in `docs/decisions/`: th
 | No. | Decision | State |
 | --- | --- | --- |
 | 001 | Modular monolith, not microservices | Proposed |
-| 002 | Django and Django REST Framework for the API | Proposed |
+| 002 | Django and Django REST Framework for the API | Accepted (decision 000) |
 | 003 | React with TypeScript single-page app | Proposed |
 | 004 | PostgreSQL with row-level security for tenant isolation | Proposed |
 | 005 | Case identity and immutable case revisions for versioning | Proposed |
 | 006 | Celery and Redis for background jobs | Proposed |
 | 007 | Hosting platform and region (after the latency test) | Open |
-| 008 | AI provider (after the test set and terms review) | Open |
-| 009 | Email provider | Open |
-| 010 | Polling or server-sent events for job progress | Open (start with polling) |
+| 008 | AI provider (after the test set and terms review) | Proposed: Gemini, pending terms review and test-set scores |
+| 009 | Email provider | Accepted: Brevo |
+| 010 | Polling or server-sent events for job progress | Proposed: polling, as built |
 | 011 | Redis also used as a cache for rate-limit counters | Proposed |
 | 012 | allauth headless API for sign-in from the single-page app | Proposed |
 | 013 | Provisional design tokens until brand guidelines v2.0 are in the repo | Proposed |
+| 014 | Merging an imported defect into an existing one (G-09) | Accepted |
 
 **Open questions**
 
-- [ ] Who is the lead engineer, and do they agree with Python on the back end, or prefer TypeScript throughout?
+- [x] Who is the lead engineer, and do they agree with Python on the back end, or prefer TypeScript throughout? Resolved: decision 000.
 - [ ] Hosting region: run the latency test from Lagos and London against two or three candidate regions.
 - [ ] Is one full-time engineer plus the founder enough for the phase 1 plan, or should the scope or timeline change?
 - [ ] Should the marketing site live in this repository or separately?

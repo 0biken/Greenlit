@@ -88,7 +88,7 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 
 | Table | Key fields | Rules |
 | --- | --- | --- |
-| defect | project\_id, display\_no, title, steps, expected, actual, severity (enum: critical, high, medium, low), tracker\_status, qa\_status, owner\_id, fixed\_at, found\_in\_result\_id, review\_state, origin | Two statuses kept apart (see section 7) |
+| defect | project\_id, display\_no, title, steps, expected, actual, severity (enum: critical, high, medium, low), tracker\_status, qa\_status, owner\_id, fixed\_at, found\_in\_result\_id, review\_state, origin, merged\_into\_id | Two statuses kept apart (see section 7). `merged_into_id` is set only on an imported draft merged into another defect of the same project (see "Merging an imported defect") |
 | retest | defect\_id, outcome (enum: passed, failed), tested\_by, tested\_at, build, environment | Evidence required for both outcomes; each retest is a row, never overwritten |
 
 **Reporting**
@@ -111,7 +111,16 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | job | kind, args (json), state (enum: queued, running, succeeded, failed, dead), progress (json), error, attempts, created\_by, started\_at, finished\_at | Background work for one organisation; `args` hold IDs only, never document text; `error` holds an error class and IDs, never content |
 | org\_registry | org\_id | Not tenant data: only organisation IDs, so schedulers can run a job once per organisation without a scope. Kept in step with `organisation` by a trigger |
 
-Objects AI can draft (requirement, case\_revision, defect) carry `origin` (enum: human, ai) and `review_state` (enum: draft, accepted, rejected). Only accepted rows count anywhere in coverage, readiness or reports.
+Objects AI can draft (requirement, case\_revision, defect) carry `origin` (enum: human, ai) and `review_state` (enum: draft, accepted, rejected; defects also merged). Only accepted rows count anywhere in coverage, readiness or reports.
+
+**Merging an imported defect** (G-09, decision record 014). A draft defect from an imported report (FR-IMP-02) can be merged into an existing defect in the same project. A person does this; AI only suggests possible duplicates.
+
+1. The existing defect wins. No field of it is overwritten; only an empty `steps`, `expected` or `actual` is filled from the draft. The title never changes.
+2. Severity, `tracker_status`, `qa_status` and owner never change through a merge. Reopening or recording a retest is a separate, normal action.
+3. A draft cannot be merged into a defect whose `qa_status` is verified or whose `tracker_status` is closed. It is created as a new defect instead, noting the possible duplicate.
+4. The draft's evidence gets an `evidence_link` to the existing defect; files are not copied.
+5. The draft is kept with `review_state` merged and `merged_into_id` set, so the reporter's wording stays readable from the target's history. Merged rows count nowhere.
+6. Anyone who can accept a defect draft can merge one. There is no unmerge in v1; a wrong merge is undone by hand, each change audited.
 
 ## IDs
 
@@ -297,6 +306,7 @@ Every change that affects what Greenlit claims about quality is written to `audi
 | --- | --- |
 | Approvals | Plan version approved; AI draft accepted or rejected |
 | Status changes | Defect `tracker_status` or `qa_status` changed; retest recorded |
+| Merges | Imported draft merged into a defect (`defect.merged`): draft ID, target ID, source document ID, fields filled (before and after), evidence IDs linked |
 | Results | Case result recorded or changed, with old and new outcome |
 | Sign-off | Release signed off, readiness at that moment, override reason |
 | Access | Member invited, role changed, member removed |

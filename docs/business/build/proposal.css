@@ -1,0 +1,156 @@
+/* Print styles for the proposal PDF. Colours and type come from web/src/design/tokens.css. */
+@import url('/web/src/design/tokens.css');
+
+@page {
+  size: A4;
+  margin: 20mm 18mm 22mm 18mm;
+  @bottom-left {
+    content: 'Greenlit  ·  Business proposal  ·  Draft for review';
+    font: 400 7.5pt 'IBM Plex Mono', monospace;
+    color: #686a5e;
+    letter-spacing: 0.04em;
+  }
+  @bottom-right {
+    content: counter(page);
+    font: 500 8pt 'IBM Plex Mono', monospace;
+    color: #161812;
+  }
+}
+@page cover {
+  margin: 0;
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 9.4pt;
+  line-height: 1.52;
+  color: var(--ink);
+  background: #fff;
+  font-kerning: normal;
+  hyphens: manual;
+}
+
+/* ---------- cover ---------- */
+.cover {
+  page: cover;
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  background: var(--paper);
+  overflow: hidden;
+  break-after: page;
+}
+.cover .logo { position: absolute; top: 20mm; left: 18mm; width: 44mm; }
+.cover .eyebrow {
+  position: absolute; top: 21mm; right: 18mm;
+  font: 500 7.5pt var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+  text-align: right; line-height: 1.6;
+}
+.cover h1 {
+  position: absolute; top: 52mm; left: 18mm; right: 18mm; margin: 0;
+  font: 400 40pt/1.04 var(--serif); letter-spacing: -0.015em; color: var(--ink);
+  font-variation-settings: 'opsz' 72;
+}
+.cover h1 em { font-style: italic; color: var(--tick-deep); }
+.cover .deck {
+  position: absolute; top: 104mm; left: 18mm; width: 120mm; margin: 0;
+  font: 400 11.5pt/1.5 var(--sans); color: var(--ink-2);
+}
+.cover figure { position: absolute; top: 128mm; left: 0; width: 210mm; height: 128mm; margin: 0; }
+.cover figure img { width: 100%; height: 100%; display: block; }
+.cover .foot {
+  position: absolute; left: 18mm; right: 18mm; bottom: 16mm;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8mm;
+  border-top: 1px solid var(--rule); padding-top: 4mm;
+  font-size: 7.8pt; line-height: 1.5; color: var(--ink-2);
+}
+.cover .foot b { display: block; font: 500 6.8pt var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); margin-bottom: 1mm; }
+
+/* ---------- sections ---------- */
+section.part { break-before: page; }
+section.part:first-of-type { break-before: auto; }
+.part-head {
+  display: grid; grid-template-columns: 18mm 1fr; align-items: baseline;
+  border-bottom: 1px solid var(--ink); padding-bottom: 2.5mm; margin-bottom: 0;
+}
+.part-head .num { font: 400 22pt/1 var(--serif); color: var(--ink-3); font-variation-settings: 'opsz' 36; }
+.part-head h2 { margin: 0; font: 400 24pt/1.1 var(--serif); letter-spacing: -0.01em; font-variation-settings: 'opsz' 48; }
+
+figure.scene { margin: 0; width: 174mm; height: 62mm; position: relative; }
+figure.scene.tall { height: 76mm; }
+figure.scene img { width: 100%; height: 100%; display: block; }
+.figcap {
+  margin: 0 0 6mm 18mm; padding-top: 1.5mm; border-top: 1px solid var(--rule-soft);
+  font: 400 7.4pt/1.5 var(--mono); color: var(--ink-3); letter-spacing: 0.01em;
+}
+.figcap b { color: var(--ink); font-weight: 500; }
+
+.body { margin-left: 18mm; }
+.body > :first-child { margin-top: 0; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+strong { font-weight: 600; }
+h3 {
+  font: 500 13.5pt/1.25 var(--serif); margin: 6mm 0 2.2mm; letter-spacing: -0.005em;
+  break-after: avoid; font-variation-settings: 'opsz' 24;
+}
+h3 + * { break-before: avoid; }
+ul, ol { margin: 0 0 3mm; padding-left: 4.5mm; }
+li { margin: 0 0 1.2mm; padding-left: 1mm; }
+ul li::marker { content: '–  '; color: var(--ink-3); }
+code { font: 400 0.88em var(--mono); background: var(--paper); padding: 0 0.8mm; border-radius: 2px; }
+a { color: var(--pencil); text-decoration: none; }
+.ref { color: var(--ink); border-bottom: 1px dotted var(--rule); }
+hr { display: none; }
+
+/* lead paragraph under each heading */
+.body > p:first-child { font-size: 10.6pt; line-height: 1.5; color: var(--ink); }
+
+/* the ledger rows in the summary */
+.ledger { margin: 0 0 0 -18mm; }
+.ledger .row {
+  display: grid; grid-template-columns: 18mm 44mm 1fr; column-gap: 0;
+  padding: 2.6mm 0; border-top: 1px solid var(--rule-soft); break-inside: avoid;
+}
+.ledger .row:first-child { border-top: 1px solid var(--ink); }
+.ledger .mark { font: 500 7pt var(--mono); color: var(--ink-3); padding-top: 0.8mm; letter-spacing: 0.06em; }
+.ledger .k { font: 500 11pt/1.3 var(--serif); padding-right: 5mm; }
+.ledger .v { margin: 0; }
+
+/* tables */
+table {
+  width: 100%; border-collapse: collapse; margin: 1mm 0 4.5mm;
+  font-size: 8.1pt; line-height: 1.42; break-inside: auto;
+}
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th {
+  text-align: left; vertical-align: bottom;
+  font: 500 6.6pt/1.3 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2);
+  padding: 0 2.6mm 1.6mm 0; border-bottom: 1px solid var(--ink);
+}
+td { vertical-align: top; padding: 1.8mm 2.6mm 1.8mm 0; border-bottom: 1px solid var(--rule-soft); }
+td:first-child { font-weight: 500; }
+tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
+table.plans td, table.plans th { text-align: left; }
+table.plans th:not(:first-child), table.plans td:not(:first-child) { width: 25%; }
+table.plans thead th { font: 500 12pt var(--serif); text-transform: none; letter-spacing: 0; color: var(--ink); }
+
+/* status chips: text always, colour second (never colour alone) */
+.chip {
+  display: inline-block; font: 500 6.6pt/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.7mm 1.3mm 0.6mm; border-radius: 2px; vertical-align: 0.4pt; white-space: nowrap;
+}
+.chip.draft { background: var(--draft-bg); color: var(--pencil); border: 1px solid var(--draft-line); }
+.chip.hold { background: var(--hold-bg); color: var(--hold-deep); border: 1px solid var(--hold-line); }
+
+/* appendix one-pager card */
+.card {
+  border: 1px solid var(--ink); background: var(--sheet); padding: 6mm 7mm; margin: 2mm 0 4mm; break-inside: avoid;
+}
+.sources li { font-size: 8pt; }
+.sources a { word-break: break-word; }
