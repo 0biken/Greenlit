@@ -137,7 +137,15 @@ def create_defect(
     return defect
 
 
+def needs_triage(defect: Defect) -> None:
+    """A bug still in Needs triage (or dismissed) is not worked on until a person confirms it
+    (FR-DEF-08): no status change, retest, decision or assignment."""
+    if defect.review_state != ReviewState.ACCEPTED:
+        raise ServiceError("Triage this bug first: confirm it, then set its severity.")
+
+
 def set_tracker_status(defect: Defect, actor, status: str) -> Defect:
+    needs_triage(defect)
     if status not in TrackerStatus.values:
         raise ServiceError("Choose Open, In progress, Fixed or Closed.")
     if status == defect.tracker_status:
@@ -180,6 +188,7 @@ def record_retest(
     environment: str = "",
 ) -> Retest:
     """Rule 2. Evidence is required for a pass and for a fail."""
+    needs_triage(defect)
     if outcome not in RetestOutcome.values:
         raise ServiceError("Choose Passed or Failed.")
     file_ids = list(evidence_file_ids)
@@ -230,6 +239,7 @@ def record_retest(
 
 def decide(defect: Defect, actor, decision: str, reason: str) -> Defect:
     """Rule 4: Won't fix or Deferred, with a reason. The caller checks the approver's role."""
+    needs_triage(defect)
     if decision not in (QaStatus.WONT_FIX, QaStatus.DEFERRED):
         raise ServiceError("Choose Won't fix or Deferred.")
     if not reason.strip():
@@ -253,6 +263,7 @@ def assign_defect(defect: Defect, actor, assignee) -> Defect:
     The assignee must be able to set it Fixed and see the project; the caller checks that
     (`views._member_on_project`). The assignee is told once per assignment, so assigning the
     same person again does not tell them twice."""
+    needs_triage(defect)
     if defect.assignee_id == (assignee.pk if assignee else None):
         return defect
     now = timezone.now()
@@ -333,6 +344,10 @@ def update_defect(defect: Defect, actor, **changes) -> Defect:
 
 def chip(defect: Defect) -> str:
     """The status chip the web app draws for this defect (its mark and word)."""
+    if defect.review_state == ReviewState.DRAFT:
+        return "needs_triage"
+    if defect.review_state == ReviewState.REJECTED:
+        return "dismissed"
     t, q = defect.tracker_status, defect.qa_status
     if q in (QaStatus.WONT_FIX, QaStatus.DEFERRED, QaStatus.VERIFIED):
         return str(q)
@@ -347,6 +362,10 @@ def latest_retest(defect: Defect) -> Retest | None:
 
 def shown_as(defect: Defect) -> str:
     """The label from the DATA §7 table."""
+    if defect.review_state == ReviewState.DRAFT:
+        return "Needs triage"
+    if defect.review_state == ReviewState.REJECTED:
+        return "Not a bug"
     t, q = defect.tracker_status, defect.qa_status
     if q == QaStatus.WONT_FIX:
         return "Won't fix"

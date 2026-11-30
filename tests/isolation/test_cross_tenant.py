@@ -206,6 +206,9 @@ def test_no_alpha_response_contains_any_of_bravos_data(world):
                         "plan_id": str(world.alpha_spine["plan"].pk),
                         "case_id": str(world.alpha_spine["case"].pk),
                         "source_id": str(world.alpha_spine["source"].pk),
+                        "set_id": str(world.alpha_spine["screen_set"].pk),
+                        "screen_id": str(world.alpha_spine["screen"].pk),
+                        "idea_id": str(world.alpha_spine["screen_idea"].pk),
                         "run_id": str(world.alpha_spine["run"].pk),
                         "token": world.alpha_spine["share_token"],
                         "link_id": str(world.alpha_spine["share_link"].pk),
@@ -246,6 +249,9 @@ def test_bravos_identifiers_are_not_found_under_alpha(world):
                         "plan_id": str(world.bravo_spine["plan"].pk),
                         "case_id": str(world.bravo_spine["case"].pk),
                         "source_id": str(world.bravo_spine["source"].pk),
+                        "set_id": str(world.bravo_spine["screen_set"].pk),
+                        "screen_id": str(world.bravo_spine["screen"].pk),
+                        "idea_id": str(world.bravo_spine["screen_idea"].pk),
                         "run_id": str(world.bravo_spine["run"].pk),
                         "token": world.bravo_spine["share_token"],
                         "link_id": str(world.bravo_spine["share_link"].pk),
@@ -434,7 +440,8 @@ def test_alpha_cannot_reach_bravos_requirements_plans_or_cases_under_its_own_pro
     )
     assert taken.status_code == 400
     set_scope(world.alpha.id, world.alpha_owner.pk)
-    assert SourceDocument.objects.count() == 1  # only the one Alpha was seeded with
+    # Only the PRD Alpha was seeded with (its screenshot set is a source document too).
+    assert SourceDocument.objects.exclude(kind="screenshot_set").count() == 1
 
     # Alpha's own plan: open a draft, then try to bring Bravo's case and requirement into it.
     own = f"{base}/plans/{alpha['plan'].pk}"
@@ -464,3 +471,52 @@ def test_alpha_cannot_reach_bravos_requirements_plans_or_cases_under_its_own_pro
     assert CaseRevision.objects.filter(review_state="accepted").count() == 1
     assert CaseRevision.objects.filter(review_state="draft").count() == 2  # none decided
     assert Requirement.objects.filter(review_state="draft").count() == 2  # none accepted
+
+
+def test_alpha_cannot_reach_bravos_screens_ideas_or_flows(world):
+    """Bravo's screenshot set, screen, idea and flow named under Alpha's own project: every
+    read and write is not found, and Bravo's records do not change. Alpha's own set cannot
+    reach Bravo's idea or flow either, and Bravo's screenshots cannot join an Alpha set."""
+    from apps.screens.models import ScreenIdea, UserFlow
+
+    alpha, bravo = world.alpha_spine, world.bravo_spine
+    as_app_role()
+    set_scope(world.bravo.id, world.bravo_owner.pk)
+    bravo_flow = str(UserFlow.objects.get(source=bravo["screen_set"]).pk)
+    bravo_file = str(bravo["screen"].file_id)
+    set_scope(world.alpha.id, world.alpha_owner.pk)
+    client = client_for(world.alpha_owner)
+    headers = {"X-Org": "alpha-iso"}
+    base = "/api/projects/shared/screens"
+    theirs, mine = bravo["screen_set"].pk, alpha["screen_set"].pk
+    idea, screen = bravo["screen_idea"].pk, bravo["screen"].pk
+    calls = [
+        ("get", f"{base}/{theirs}/", None),
+        ("post", f"{base}/{theirs}/read/", {}),
+        ("patch", f"{base}/{theirs}/screens/{screen}/", {"name": "Taken over"}),
+        ("post", f"{base}/{theirs}/ideas/{idea}/", {"decision": "rejected"}),
+        ("post", f"{base}/{mine}/ideas/{idea}/", {"decision": "rejected"}),
+        ("patch", f"{base}/{mine}/screens/{screen}/", {"name": "Taken over"}),
+        ("post", f"{base}/{theirs}/to-plan/", {"plan": "1", "flow_id": bravo_flow}),
+        (
+            "post",
+            f"{base}/{mine}/to-plan/",
+            {"plan": str(alpha["plan"].display_no), "flow_id": bravo_flow},
+        ),
+    ]
+    for method, url, body in calls:
+        response = getattr(client, method)(
+            url, data=body, content_type="application/json", headers=headers
+        )
+        assert response.status_code == 404, f"{method.upper()} {url}: {response.status_code}"
+    joined = client.post(
+        f"{base}/",
+        data={"file_ids": [bravo_file]},
+        content_type="application/json",
+        headers=headers,
+    )
+    assert joined.status_code == 400
+
+    set_scope(world.bravo.id, world.bravo_owner.pk)
+    assert ScreenIdea.objects.get(pk=idea).state == "draft"
+    assert bravo["screen"].__class__.objects.get(pk=screen).name == bravo["screen"].name

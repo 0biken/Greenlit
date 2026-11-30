@@ -22,7 +22,7 @@ class InboxItemSerializer(serializers.Serializer):
     age_days = serializers.IntegerField()
     since = serializers.DateTimeField()
     next_action = serializers.ChoiceField(
-        choices=("retest", "run", "add_case", "open", "file_defect", "attach_evidence")
+        choices=("retest", "triage", "run", "add_case", "open", "file_defect", "attach_evidence")
     )
     owner_name = serializers.CharField(allow_null=True)
     escalated = serializers.BooleanField(help_text="Waiting past the first escalation time")
@@ -33,6 +33,7 @@ class InboxItemSerializer(serializers.Serializer):
 class InboxCountsSerializer(serializers.Serializer):
     closed_failed_retest = serializers.IntegerField()
     needs_retest = serializers.IntegerField()
+    needs_triage = serializers.IntegerField()
     assigned = serializers.IntegerField()
     aging_defects = serializers.IntegerField()
     unfiled_failures = serializers.IntegerField()

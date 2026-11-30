@@ -10,6 +10,7 @@ export function ProjectNav({ projectKey }: { projectKey: string }) {
         Home
       </NavLink>
       <NavLink to={`${base}/sources`}>Sources</NavLink>
+      <NavLink to={`${base}/screens`}>Screens</NavLink>
       <NavLink to={`${base}/requirements`}>Requirements</NavLink>
       <NavLink to={`${base}/plans`}>Plans</NavLink>
       <NavLink to={`${base}/runs`}>Runs</NavLink>

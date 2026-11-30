@@ -6,14 +6,14 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
-from apps.core.choices import Priority
+from apps.core.choices import Priority, ReviewState
 from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Membership, MembershipStatus, Project
 from apps.core.numbering import parse_display_id
 from apps.core.policy import Action, can, project_or_404, requires, visible_projects
 from apps.core.services import ServiceError
 from apps.core.views_orgs import _run
-from apps.defects import queries, status
+from apps.defects import queries, reporting, status
 from apps.defects.models import Defect, QaStatus, RetestOutcome, TrackerStatus
 from apps.runs.models import CaseResult, Release
 
@@ -87,11 +87,55 @@ class HistoryLineSerializer(serializers.Serializer):
 
 
 class DefectActionsSerializer(serializers.Serializer):
+    triage = serializers.BooleanField()
     edit = serializers.BooleanField()
     assign = serializers.BooleanField()
     set_status = serializers.ListField(child=serializers.ChoiceField(choices=TrackerStatus.choices))
     retest = serializers.BooleanField()
     decide = serializers.BooleanField()
+
+
+class RegionSerializer(serializers.Serializer):
+    x = serializers.FloatField()
+    y = serializers.FloatField()
+    width = serializers.FloatField()
+    height = serializers.FloatField()
+
+
+class PointerSerializer(serializers.Serializer):
+    evidence_id = serializers.UUIDField()
+    label = serializers.CharField()  # type: ignore[assignment]  # a field named label
+    region = RegionSerializer(allow_null=True)
+    at_seconds = serializers.FloatField(allow_null=True)
+    note = serializers.CharField(allow_blank=True)
+
+
+class DuplicateSerializer(serializers.Serializer):
+    display_id = serializers.CharField()
+    title = serializers.CharField()
+
+
+class PersonSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class TriageJobSerializer(serializers.Serializer):
+    state = serializers.CharField()
+    running = serializers.BooleanField()
+    progress = serializers.CharField(allow_blank=True)
+    error = serializers.CharField(allow_blank=True)
+
+
+class TriageViewSerializer(serializers.Serializer):
+    state = serializers.ChoiceField(choices=("waiting", "drafting", "drafted", "failed"))
+    note = serializers.CharField()
+    severity_suggestion = serializers.CharField(allow_blank=True)
+    severity_reason = serializers.CharField(allow_blank=True)
+    pointers = PointerSerializer(many=True)
+    duplicates = DuplicateSerializer(many=True)
+    suggested_assignee = PersonSerializer(allow_null=True)
+    job = TriageJobSerializer(allow_null=True)
 
 
 class DefectDetailSerializer(DefectRowSerializer):
@@ -114,6 +158,7 @@ class DefectDetailSerializer(DefectRowSerializer):
     retests = RetestRowSerializer(many=True)
     history = HistoryLineSerializer(many=True)
     actions = DefectActionsSerializer()
+    triage = TriageViewSerializer(allow_null=True)
 
 
 class DefectEditSerializer(serializers.Serializer):
@@ -141,6 +186,31 @@ class DefectWriteSerializer(DefectEditSerializer):
     evidence_file_ids = serializers.ListField(
         child=serializers.UUIDField(), max_length=20, required=False
     )
+
+
+class ReportBugSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=reporting.NOTE_MAX)
+    evidence_file_ids = serializers.ListField(
+        child=serializers.UUIDField(), min_length=1, max_length=reporting.FILES_MAX
+    )
+    release = serializers.CharField(
+        max_length=60, required=False, allow_null=True, allow_blank=True
+    )
+    found_in_result = serializers.UUIDField(required=False, allow_null=True)
+
+
+class TriageSerializer(serializers.Serializer):
+    severity = serializers.ChoiceField(choices=Priority.choices)
+    assignee_id = serializers.UUIDField(required=False, allow_null=True)
+    title = serializers.CharField(max_length=200, required=False)
+    steps = serializers.CharField(max_length=10000, required=False, allow_blank=True)
+    expected = serializers.CharField(max_length=5000, required=False, allow_blank=True)
+    actual = serializers.CharField(max_length=5000, required=False, allow_blank=True)
+    area = serializers.CharField(max_length=80, required=False, allow_blank=True)
+
+
+class DismissSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
 
 
 class StatusChangeSerializer(serializers.Serializer):
@@ -414,3 +484,87 @@ def assign(request, key: str, defect_id: str):
         return status.assign_defect(defect, request.user, assignee)
 
     return _detail(request, _run(change))
+
+
+@extend_schema(request=ReportBugSerializer, responses={201: DefectDetailSerializer})
+@api_view(["POST"])
+@permission_classes([*requires(Action.FILE_DEFECT), flag_required("def")])
+def report(request, key: str):
+    """Report a bug from screenshots or a screen recording and a note (FR-DEF-07). It is filed
+    at once as Needs triage and the AI writes it up; it counts nowhere until triaged."""
+    project = project_or_404(request, key)
+    body = ReportBugSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    data = body.validated_data
+
+    def create() -> Defect:
+        refs = _references(request, project, data)
+        return reporting.report_bug(
+            project,
+            request.user,
+            note=data["note"],
+            evidence_file_ids=data["evidence_file_ids"],
+            release=refs.get("release"),
+            found_in_result=refs.get("found_in_result"),
+        )
+
+    response = _detail(request, _run(create))
+    response.status_code = 201
+    return response
+
+
+@extend_schema(request=TriageSerializer, responses=DefectDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.FILE_DEFECT), flag_required("def")])
+def triage(request, key: str, defect_id: str):
+    """Confirm a bug in Needs triage (FR-DEF-08): its fields, its severity and, for a lead or
+    project manager, its developer. From then on it counts, and the developer is told."""
+    project = project_or_404(request, key)
+    defect = defect_or_404(project, defect_id)
+    body = TriageSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    data = dict(body.validated_data)
+    user_id = data.pop("assignee_id", None)
+    severity = data.pop("severity")
+
+    def confirm() -> Defect:
+        assignee = None
+        if user_id:
+            if not can(request._request.membership.role, Action.ASSIGN):
+                raise ServiceError(
+                    "A QA lead or project manager chooses the developer. Triage it without one."
+                )
+            assignee = member_on_project(
+                project, user_id, action=Action.SET_FIXED, what="a developer"
+            )
+        return reporting.triage(defect, request.user, severity=severity, assignee=assignee, **data)
+
+    return _detail(request, _run(confirm))
+
+
+@extend_schema(request=DismissSerializer, responses=DefectDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.FILE_DEFECT), flag_required("def")])
+def dismiss(request, key: str, defect_id: str):
+    """Not a bug, or the same as another: the report is kept, marked as dismissed."""
+    defect = defect_or_404(project_or_404(request, key), defect_id)
+    body = DismissSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    reason = body.validated_data["reason"]
+    return _detail(request, _run(reporting.dismiss, defect, request.user, reason))
+
+
+@extend_schema(request=None, responses=DefectDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.FILE_DEFECT), flag_required("def")])
+def write_up(request, key: str, defect_id: str):
+    """Ask the AI to write up a bug in Needs triage again, after it could not."""
+    defect = defect_or_404(project_or_404(request, key), defect_id)
+
+    def again() -> Defect:
+        if defect.review_state != ReviewState.DRAFT or not defect.reporter_note:
+            raise ServiceError("Only a bug waiting for triage can be written up again.")
+        reporting.start_drafting(defect, request.user)
+        return defect
+
+    return _detail(request, _run(again))

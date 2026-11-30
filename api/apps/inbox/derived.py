@@ -103,6 +103,21 @@ def closed_failed_retest(projects: QuerySet[Project]) -> list[Item]:
     ]
 
 
+def needs_triage(projects: QuerySet[Project]) -> list[Item]:
+    """Bugs reported from evidence that no one has confirmed yet (FR-DEF-08). They belong to
+    the person who reported them, and the leads and project managers see them too."""
+    rows = Defect.objects.filter(
+        project__in=projects, review_state=ReviewState.DRAFT
+    ).select_related("project", "owner", "created_by")
+    items = []
+    for d in rows:
+        item = _defect_item(d, "needs_triage", "needs_triage", d.created_at, "triage")
+        item.owner_id = str(d.created_by_id) if d.created_by_id else None
+        item.owner_name = (d.created_by.name or d.created_by.email) if d.created_by else None
+        items.append(item)
+    return items
+
+
 def assigned(projects: QuerySet[Project]) -> list[Item]:
     """Open defects with a developer assigned; each shows only in that developer's Inbox."""
     rows = (
@@ -266,6 +281,7 @@ def all_items(projects: QuerySet[Project], now: datetime) -> list[Item]:
     return [
         *closed_failed_retest(projects),
         *needs_retest(projects),
+        *needs_triage(projects),
         *assigned(projects),
         *aging(projects, now),
         *unfiled_failures(projects),

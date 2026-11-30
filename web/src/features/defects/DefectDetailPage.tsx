@@ -22,6 +22,7 @@ import { ProjectNav } from '../projects/ProjectNav'
 import { SEVERITY_WORD } from './DefectsList'
 import { EvidenceList } from './EvidenceList'
 import { RetestDialog } from './RetestDialog'
+import { TriagePanel } from './TriagePanel'
 import './defects.css'
 
 // Defect detail (M5-09, UX Flow 2). The record on the left; on the right what can be done
@@ -135,6 +136,10 @@ export function DefectDetailPage() {
         </section>
 
         <aside className="defect-side">
+          {d.review_state === 'draft' && d.triage ? (
+            // Remounted when the write-up lands, so the form starts from the AI's fields.
+            <TriagePanel key={d.triage.state} projectKey={key} defect={d} />
+          ) : null}
           <Actions
             projectKey={key}
             defect={d}

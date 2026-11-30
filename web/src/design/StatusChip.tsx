@@ -18,6 +18,8 @@ export type Status =
   | 'wont_fix'
   | 'deferred'
   | 'in_progress'
+  | 'needs_triage'
+  | 'dismissed'
 
 type Def = { mark: MarkKind; word: string; tone: 'pass' | 'fail' | 'hold' | 'open' | 'draft' | 'ver' }
 
@@ -38,6 +40,9 @@ export const STATUS: Record<Status, Def> = {
   wont_fix: { mark: 'hold', word: "Won't fix", tone: 'open' },
   deferred: { mark: 'hold', word: 'Deferred', tone: 'open' },
   in_progress: { mark: 'open', word: 'In progress', tone: 'open' },
+  // Reported from evidence and not yet confirmed by a person (FR-DEF-08): counts nowhere.
+  needs_triage: { mark: 'hold', word: 'Needs triage', tone: 'hold' },
+  dismissed: { mark: 'draft', word: 'Not a bug', tone: 'draft' },
 }
 
 type Props = {

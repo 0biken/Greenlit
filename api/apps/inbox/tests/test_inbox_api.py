@@ -69,6 +69,8 @@ def test_the_owner_of_a_defect_sees_it_at_once_critical_first(lab):
     assert body["counts"] == {
         "closed_failed_retest": 1,
         "needs_retest": 2,
+        "needs_triage": 0,
+        "assigned": 0,
         "aging_defects": 0,
         "unfiled_failures": 0,
         "missing_evidence": 0,

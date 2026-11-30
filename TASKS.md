@@ -219,9 +219,9 @@ Not engineering work, but the build gate depends on it.
 
 ## M7. Screenshots and report import (week 11)
 
-- [ ] **M7-01** Upload up to 30 screenshots per batch; shown in order; renamable; test-data notice (FR-SHOT-01; SEC §7).
-- [ ] **M7-02** F3 `draft_screen_ideas`: per screen, the elements seen and test ideas tied to a region box (0 to 1); validation, empty, error, loading and long-content ideas; behaviour that cannot be seen marked as an assumption (FR-SHOT-02; AI §3 F3).
-- [ ] **M7-03** Convert an idea to a draft case in one click; it then follows normal draft review (FR-SHOT-03).
+- [x] **M7-01** Upload up to 30 screenshots per batch; shown in order; renamable; test-data notice (FR-SHOT-01; SEC §7). Done: `apps/screens` (flag `shot`), files sorted by name, rename via PATCH, notice on upload and on the set. Live Gemini not verified (503s on 2026-11-30).
+- [x] **M7-02** F3 `draft_screen_ideas`: per screen, the elements seen and test ideas tied to a region box (0 to 1); validation, empty, error, loading and long-content ideas; behaviour that cannot be seen marked as an assumption (FR-SHOT-02; AI §3 F3). Done: batches of 6 images per call, `check_screen_ideas` drops outside-image regions and unknown screens; tests in `apps/screens/tests`.
+- [x] **M7-03** Convert an idea to a draft case in one click; it then follows normal draft review (FR-SHOT-03). Done: accepted ideas are added to a plan draft as AI-origin cases citing screen and region (`source_locator`).
 - [ ] **M7-04** Upload a past QA report (PDF, DOCX); embedded images extracted and kept as evidence (FR-IMP-01).
 - [ ] **M7-05** F4 `import_report`: draft defects keeping the reporter's wording; severity left empty unless stated; only adjacent images attached; possible duplicates suggested, never merged automatically. Each proposal can be accepted, edited, merged or rejected (FR-IMP-02; AI §3 F4; G-09).
 
@@ -266,8 +266,8 @@ Scope set by the product owner: no integrations in phase 1 (Figma, Jira and GitH
 - [x] **M11-04** (project setting `stage`; `case_revision.regression`; run `scope`) Project stage Pre-launch or Live; regression flag on cases; a Live project's new release preselects regression cases (FR-ORG-05).
 - [x] **M11-05** (`apps/reports/templates.py`, `web/src/design/report/ReportSections.tsx`, docs/report-templates.md) Report template engine: one document shape, the `release_report` and `change_request` templates, one web renderer used by the release page and the share link, the PDF drawn from the same shape (FR-RPT-07; docs/report-templates.md).
 - [x] **M11-06** (`apps/reports/recommend.py`, `GET .../recommendations/`; F8 words the report's What to do next section) Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
-- [ ] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3).
-- [ ] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6).
+- [x] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3). Done: `draft_flows` after the idea batches; "Draft a case for this flow" adds one draft case.
+- [x] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6). Done: `apps/defects/reporting.py` and `jobs.py`, `POST defects/report/`, `triage/`, `dismiss/`, `write-up/`; Report a bug page and triage panel; Inbox group "Bugs waiting for triage". Live Gemini with video not verified.
 - [ ] **M11-09** Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).
 - [ ] **M11-10** Starter AI test set (synthetic, 3 PRDs, 2 screenshot sets, 1 recording) until P0-02 delivers the real one.
 

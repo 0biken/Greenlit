@@ -12,7 +12,7 @@ from apps.core.policy import Action, can
 from apps.files.models import FileState
 from apps.inbox.services import LEADS
 from apps.requirements.models import Requirement
-from apps.sources.models import SourceDocument, SourceExtraction, SourceState
+from apps.sources.models import SourceDocument, SourceExtraction, SourceKind, SourceState
 
 
 def _state(document: SourceDocument) -> tuple[str, str]:
@@ -68,6 +68,7 @@ def _jobs(documents: list[SourceDocument]) -> dict:
 def source_list(project: Project) -> list[dict]:
     documents = list(
         SourceDocument.objects.filter(project=project)
+        .exclude(kind=SourceKind.SCREENSHOT_SET)  # those are listed under Screens
         .select_related("file", "created_by")
         .order_by("-created_at")[:200]
     )

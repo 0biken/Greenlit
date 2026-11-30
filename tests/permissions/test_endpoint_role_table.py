@@ -30,6 +30,7 @@ from apps.core.models import (
 )
 from apps.core.policy import can
 from apps.core.tenancy import org_scope
+from apps.defects.reporting import report_bug
 from apps.defects.status import create_defect, set_tracker_status
 from apps.plans import services as plans
 from apps.reports.services import sign_off
@@ -85,6 +86,20 @@ SAMPLES = {
     ("api/projects/<str:key>/releases/", "post"): lambda ctx: {"version": f"8.{next(_counter)}"},
     ("api/projects/<str:key>/releases/<str:version>/cancel/", "post"): lambda ctx: {},
     ("api/projects/<str:key>/releases/<str:version>/report/draft/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/screens/", "post"): lambda ctx: {
+        "file_ids": ctx["fresh_screenshots"]()
+    },
+    ("api/projects/<str:key>/screens/<uuid:set_id>/read/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/screens/<uuid:set_id>/to-plan/", "post"): lambda ctx: {
+        "plan": ctx["fresh_plan"](),
+        "flow_id": ctx["flow_id"],
+    },
+    ("api/projects/<str:key>/screens/<uuid:set_id>/screens/<uuid:screen_id>/", "patch"): (
+        lambda ctx: {"name": "Basket"}
+    ),
+    ("api/projects/<str:key>/screens/<uuid:set_id>/ideas/<uuid:idea_id>/", "post"): (
+        lambda ctx: {"decision": "accepted"}
+    ),
     ("api/projects/<str:key>/releases/<str:version>/report/", "patch"): lambda ctx: {
         "summary": "Not ready yet.",
         "sections": [],
@@ -111,6 +126,17 @@ SAMPLES = {
     ("api/projects/<str:key>/defects/<str:defect_id>/assign/", "post"): lambda ctx: {
         "assignee_id": None
     },
+    ("api/projects/<str:key>/defects/report/", "post"): lambda ctx: {
+        "note": "The page goes blank after paying",
+        "evidence_file_ids": [ctx["fresh_evidence"]()],
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/triage/", "post"): lambda ctx: {
+        "severity": "high"
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/dismiss/", "post"): lambda ctx: {
+        "reason": "Not a bug"
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/write-up/", "post"): lambda ctx: {},
     ("api/projects/<str:key>/releases/<str:version>/", "patch"): lambda ctx: {
         "due": (timezone.localdate() + timedelta(days=next(_counter))).isoformat()
     },
@@ -265,6 +291,21 @@ def _org_with_a_member_of_each_role():
             set_tracker_status(defect, fixer, "fixed")
         return str(defect.display_no)
 
+    def fresh_evidence() -> str:
+        with org_scope(org.id):
+            return str(stored_file(org, project, "error.png").pk)
+
+    def fresh_reported_defect() -> str:
+        """A bug reported from evidence, waiting for triage: each call triages its own."""
+        with org_scope(org.id):
+            defect = report_bug(
+                project,
+                users[Role.QA_ENGINEER.value],
+                note="The page goes blank after paying",
+                evidence_file_ids=[stored_file(org, project, "error.png").pk],
+            )
+        return str(defect.display_no)
+
     def fresh_member() -> str:
         """A viewer on the sample project, for calls that change or remove someone."""
         with org_scope(org.id):
@@ -331,6 +372,48 @@ def _org_with_a_member_of_each_role():
             )
         return made.display_no
 
+    # A screenshot set with two screens, ideas to decide and a flow to turn into a case.
+    from apps.screens import services as screen_services
+    from apps.screens.models import Screen, ScreenIdea, UserFlow
+
+    def fresh_screenshots() -> list[str]:
+        with org_scope(org.id):
+            return [str(stored_file(org, project, "shot.png", kind="screenshot").pk)]
+
+    with org_scope(org.id):
+        shot_set = screen_services.create_set(
+            project,
+            None,
+            title="Sample screens",
+            file_ids=[*fresh_screenshots(), *fresh_screenshots()],
+        )
+        first, second = Screen.objects.filter(source=shot_set)
+        flow = UserFlow.objects.create(
+            org_id=org.id,
+            source=shot_set,
+            name="Buy",
+            steps=[
+                {"screen_id": str(first.pk), "action": "Add to basket"},
+                {"screen_id": str(second.pk), "action": "Pay"},
+            ],
+        )
+
+    def fresh_idea() -> str:
+        with org_scope(org.id):
+            return str(
+                ScreenIdea.objects.create(
+                    org_id=org.id,
+                    screen=first,
+                    title="An idea",
+                    kind="happy",
+                    steps=["Open it"],
+                    expected="It opens.",
+                ).pk
+            )
+
+    screens_base = "api/projects/<str:key>/screens/<uuid:set_id>/"
+    shot_params = {"set_id": str(shot_set.pk)}
+
     # One plan whose AI-drafted cases are reviewed: each call gets its own draft to decide.
     drafted_for = fresh_plan(drafted=False)
 
@@ -384,6 +467,20 @@ def _org_with_a_member_of_each_role():
                 "plan_id": rolled,
                 "version": "1.0",
             },
+            "api/projects/<str:key>/defects/<str:defect_id>/triage/": {
+                "defect_id": fresh_reported_defect
+            },
+            "api/projects/<str:key>/defects/<str:defect_id>/dismiss/": {
+                "defect_id": fresh_reported_defect
+            },
+            "api/projects/<str:key>/defects/<str:defect_id>/write-up/": {
+                "defect_id": fresh_reported_defect
+            },
+            screens_base: shot_params,
+            screens_base + "read/": shot_params,
+            screens_base + "to-plan/": shot_params,
+            screens_base + "screens/<uuid:screen_id>/": {**shot_params, "screen_id": str(first.pk)},
+            screens_base + "ideas/<uuid:idea_id>/": {**shot_params, "idea_id": fresh_idea},
             "api/projects/<str:key>/releases/<str:version>/report.pdf": signed_release,
             "api/projects/<str:key>/releases/<str:version>/share-links/": signed_release,
             "api/projects/<str:key>/releases/<str:version>/share-links/<uuid:link_id>/": (
@@ -391,6 +488,10 @@ def _org_with_a_member_of_each_role():
             ),
         },
         "fresh_member": fresh_member,
+        "fresh_plan": fresh_plan,
+        "fresh_screenshots": fresh_screenshots,
+        "fresh_evidence": fresh_evidence,
+        "flow_id": str(flow.pk),
         "fresh_draft": fresh_draft,
         "fresh_case_draft": fresh_case_draft,
         "requirement_no": requirement.display_no,

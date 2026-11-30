@@ -34,7 +34,8 @@ def waiting(lab, days: float):
     return lab.backdate(lab.set(lab.defect(), "fixed"), fixed_at=days_ago(days))
 
 
-LEADS = [("admin", "96h"), ("owner", "96h"), ("qa_lead", "96h")]
+# A project manager is a lead for escalations (PRD §9, Phase 1).
+LEADS = [("admin", "96h"), ("owner", "96h"), ("pm", "96h"), ("qa_lead", "96h")]
 
 
 # --- Fixes left waiting (FR-INB-02) -
@@ -57,7 +58,7 @@ def test_after_48_hours_the_owner_is_reminded_and_it_tops_their_inbox(lab):
 
 def test_after_96_hours_the_leads_are_told_as_well(lab):
     waiting(lab, 4.1)
-    assert remind(lab) == {"48h": 1, "96h": 3, "critical": 0}
+    assert remind(lab) == {"48h": 1, "96h": 4, "critical": 0}
     assert told(lab) == sorted([*LEADS, ("qa_engineer", "48h")])
 
 
@@ -66,7 +67,7 @@ def test_each_level_is_told_once_however_often_the_job_runs(lab):
     remind(lab)
     assert remind(lab) == {"48h": 0, "96h": 0, "critical": 0}
     assert remind(lab) == {"48h": 0, "96h": 0, "critical": 0}
-    assert len(told(lab)) == 4
+    assert len(told(lab)) == 5
 
 
 def test_a_defect_fixed_again_later_is_reminded_again(lab):
@@ -83,7 +84,7 @@ def test_the_times_come_from_the_project_settings(lab):
         lab.project.settings = {"retest_escalation_hours": [12, 20]}
         lab.project.save()
     waiting(lab, 1)
-    assert remind(lab) == {"48h": 1, "96h": 3, "critical": 0}
+    assert remind(lab) == {"48h": 1, "96h": 4, "critical": 0}
 
 
 def test_a_retested_defect_stops_being_reminded(lab):
@@ -99,7 +100,12 @@ def test_leads_who_cannot_see_the_project_are_not_told(lab):
     waiting(lab, 4.1)
     remind(lab)
     # Owners and admins see every project; the QA lead is no longer on this one.
-    assert told(lab) == [("admin", "96h"), ("owner", "96h"), ("qa_engineer", "48h")]
+    assert told(lab) == [
+        ("admin", "96h"),
+        ("owner", "96h"),
+        ("pm", "96h"),
+        ("qa_engineer", "48h"),
+    ]
 
 
 # --- Closed with a failed retest (FR-DEF-05, FR-INB-03) -
@@ -114,10 +120,11 @@ def test_closing_a_defect_whose_retest_failed_alerts_people_at_once(
     assert told(lab) == [
         ("admin", "critical"),
         ("owner", "critical"),
+        ("pm", "critical"),
         ("qa_engineer", "critical"),
         ("qa_lead", "critical"),
     ]
-    assert len(mail.outbox) == 4
+    assert len(mail.outbox) == 5
     message = next(m for m in mail.outbox if m.to == [lab.tester.email])
     assert message.subject == "LAB-BUG-1 was closed, but its retest failed"
     assert "Cart total ignores discount" in message.body
@@ -130,9 +137,9 @@ def test_the_critical_alert_is_sent_once(lab, django_capture_on_commit_callbacks
     d = lab.retest(lab.set(lab.defect(), "fixed"), "failed")
     lab.set(d, "closed")
     with django_capture_on_commit_callbacks(execute=True):
-        assert remind(lab)["critical"] == 4
+        assert remind(lab)["critical"] == 5
         assert remind(lab)["critical"] == 0
-    assert len(mail.outbox) == 4
+    assert len(mail.outbox) == 5
 
 
 def test_closing_an_ordinary_defect_alerts_nobody(lab, django_capture_on_commit_callbacks):
@@ -260,8 +267,8 @@ def test_an_alert_that_could_not_be_sent_is_sent_by_the_retry(lab, monkeypatch):
     assert told(lab) == [] and mail.outbox == []  # nobody is recorded as told
 
     monkeypatch.setattr(reminders, "send_mail", real)
-    assert remind(lab)["critical"] == 4
-    assert len(mail.outbox) == 4
+    assert remind(lab)["critical"] == 5
+    assert len(mail.outbox) == 5
 
 
 def test_a_digest_that_could_not_be_sent_is_sent_by_the_retry(lab, monkeypatch):

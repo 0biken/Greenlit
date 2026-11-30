@@ -162,7 +162,7 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
     }
   }
 
-  function fileDefect(c: RunCase) {
+  function fileDefect(c: RunCase, from: 'new' | 'report' = 'new') {
     const prefill: DefectPrefill = {
       resultId: c.result_id,
       run: run.display_id,
@@ -173,7 +173,7 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
       actual: c.note,
       release: run.release,
     }
-    navigate(`${base}/bugs/new`, { state: { prefill } })
+    navigate(`${base}/bugs/${from}`, { state: { prefill } })
   }
 
   const missing =
@@ -398,7 +398,12 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
                     </p>
                   ))}
                   {!current.defects.length && can(membership.role, 'write_testing') ? (
-                    <Button onClick={() => fileDefect(current)}>Create defect</Button>
+                    <>
+                      <Button onClick={() => fileDefect(current)}>Create defect</Button>{' '}
+                      <Button variant="quiet" onClick={() => fileDefect(current, 'report')}>
+                        Report from a screenshot
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               ) : null}
