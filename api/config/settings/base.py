@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.sources",
     "apps.screens",
+    "apps.changes",
     "apps.files",
 ]
 

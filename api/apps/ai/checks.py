@@ -399,3 +399,54 @@ def check_defect(reply: dict, *, labels: dict[str, bool], open_ids: set[str]) ->
             dropped.append((UNKNOWN_ID, {"id": str(ident)[:20]}))
     out["duplicates"] = duplicates
     return out, dropped
+
+
+# --- F7: change request plan ---------------------------------------------------------------------
+
+NEEDS_REFS = ("change_requirement", "update_case", "rerun_case")
+TASKS_MAX = 40
+ESTIMATE = "estimate"
+ESTIMATE_PATTERN = re.compile(
+    r"\b(\d+(?:\.\d+)?\s*(?:days?|weeks?|hours?|sprints?)|by (?:mon|tues|wednes|thurs|fri)day)\b",
+    re.I,
+)
+
+
+def check_change_plan(reply: dict, known: set[str]) -> tuple[dict, list]:
+    """The tasks and impact that pass. IDs not in the project are taken out (FR-CHG-02); a task
+    that must name a record and names none that exist is dropped, as is one that estimates
+    time (AI §3 F7 must not)."""
+    dropped: list[tuple[str, dict]] = []
+    tasks = []
+    for task in reply.get("tasks", [])[:TASKS_MAX]:
+        title = task.get("title", "").strip()
+        detail = task.get("detail", "").strip()
+        refs = [r for r in dict.fromkeys(task.get("refs", [])) if isinstance(r, str)]
+        unknown = [r for r in refs if r not in known]
+        for ident in unknown:
+            dropped.append((UNKNOWN_ID, {"id": ident[:20]}))
+        refs = [r for r in refs if r in known]
+        if not title or len(title) > TITLE_MAX:
+            dropped.append((TOO_LONG, {"title": title[:200]}))
+        elif task.get("kind") in NEEDS_REFS and not refs:
+            dropped.append((UNKNOWN_ID, {"title": title, "kind": task.get("kind")}))
+        elif ESTIMATE_PATTERN.search(title) or ESTIMATE_PATTERN.search(detail):
+            dropped.append((ESTIMATE, {"title": title}))
+        else:
+            tasks.append(
+                {"kind": task["kind"], "title": title, "detail": detail[:2000], "refs": refs}
+            )
+    impact_in = reply.get("impact", {})
+    impact: dict = {}
+    for key in ("requirements", "cases", "reruns"):
+        ids = [r for r in dict.fromkeys(impact_in.get(key, [])) if isinstance(r, str)]
+        for ident in ids:
+            if ident not in known:
+                dropped.append((UNKNOWN_ID, {"id": ident[:20], "in": key}))
+        impact[key] = [r for r in ids if r in known]
+    risk = impact_in.get("risk", "").strip()[:600]
+    if ESTIMATE_PATTERN.search(risk):
+        dropped.append((ESTIMATE, {"in": "risk"}))
+        risk = ""
+    impact["risk"] = risk
+    return {"tasks": tasks, "impact": impact}, dropped
