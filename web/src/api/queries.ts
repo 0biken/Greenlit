@@ -15,8 +15,10 @@ import type {
   PlanRow,
   PlanVersionDetail,
   ProjectSummary,
+  Recommendation,
   ReleaseDetail,
   ReleaseRow,
+  ReportSection,
   RequirementDetail,
   RequirementRow,
   RequirementWrite,
@@ -60,6 +62,8 @@ export const keys = {
   defects: (key: string, filters: DefectFilters) => ['org', org(), 'project', key, 'defects', filters] as const,
   defect: (key: string, id: string) => ['org', org(), 'project', key, 'defect', id] as const,
   releases: (key: string) => ['org', org(), 'project', key, 'releases'] as const,
+  recommendations: (key: string, version = '') =>
+    ['org', org(), 'project', key, 'recommendations', version] as const,
   plans: (key: string) => ['org', org(), 'project', key, 'plans'] as const,
   plan: (key: string, id: string) => ['org', org(), 'project', key, 'plan', id] as const,
   planVersion: (key: string, id: string, version: string) =>
@@ -100,12 +104,59 @@ export const useProjectSummary = (key: string) =>
     queryFn: () => api<ProjectSummary>(`/api/projects/${encodeURIComponent(key)}/summary/`),
   })
 
+const releaseApi = (key: string, version: string) =>
+  `/api/projects/${encodeURIComponent(key)}/releases/${encodeURIComponent(version)}/`
+
 export const useRelease = (key: string, version: string) =>
   useQuery({
     queryKey: keys.release(key, version),
-    queryFn: () =>
-      api<ReleaseDetail>(`/api/projects/${encodeURIComponent(key)}/releases/${encodeURIComponent(version)}/`),
+    queryFn: () => api<ReleaseDetail>(releaseApi(key, version)),
+    // While the AI drafts the report, check back until the job is done.
+    refetchInterval: (query) => (query.state.data?.report.job?.running ? BUSY_EVERY_MS : false),
   })
+
+/** Draft the release report with AI (F5); the page polls the job through useRelease. */
+export function useDraftReport(key: string, version: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: () => api<ReleaseDetail>(`${releaseApi(key, version)}report/draft/`, { method: 'POST' }),
+    onSuccess: invalidate,
+  })
+}
+
+export type ReportEdit = { summary: string; sections: ReportSection[] }
+
+/** Save a person's edit of the report, or discard the draft (body null). */
+export function useEditReport(key: string, version: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: ReportEdit | null) =>
+      api<ReleaseDetail>(`${releaseApi(key, version)}report/`, body ? { method: 'PATCH', body } : { method: 'DELETE' }),
+    onSuccess: invalidate,
+  })
+}
+
+/** What to do next (FR-RPT-06), for the project or one release. */
+export const useRecommendations = (key: string, version = '') =>
+  useQuery({
+    queryKey: keys.recommendations(key, version),
+    queryFn: () =>
+      api<Recommendation[]>(
+        `/api/projects/${encodeURIComponent(key)}/recommendations/${version ? `?release=${encodeURIComponent(version)}` : ''}`,
+      ),
+  })
+
+export function useEditRelease(key: string, version: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: { due?: string | null; version?: string }) =>
+      api<ReleaseDetail>(`/api/projects/${encodeURIComponent(key)}/releases/${encodeURIComponent(version)}/`, {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: invalidate,
+  })
+}
 
 /** Everything that can change when work is done: inbox, dashboards, releases. */
 function useInvalidateWork() {
@@ -247,6 +298,15 @@ export function useEditDefect(key: string, id: string) {
   const invalidate = useInvalidateWork()
   return useMutation({
     mutationFn: (body: Partial<DefectWrite>) => api<DefectDetail>(defectUrl(key, id), { method: 'PATCH', body }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAssignDefect(key: string, id: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (assigneeId: string | null) =>
+      api<DefectDetail>(`${defectUrl(key, id)}assign/`, { method: 'POST', body: { assignee_id: assigneeId } }),
     onSuccess: invalidate,
   })
 }

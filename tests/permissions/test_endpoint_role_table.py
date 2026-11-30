@@ -84,6 +84,12 @@ SAMPLES = {
     ("api/projects/<str:key>/defects/", "post"): lambda ctx: {"title": "Sample defect"},
     ("api/projects/<str:key>/releases/", "post"): lambda ctx: {"version": f"8.{next(_counter)}"},
     ("api/projects/<str:key>/releases/<str:version>/cancel/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/releases/<str:version>/report/draft/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/releases/<str:version>/report/", "patch"): lambda ctx: {
+        "summary": "Not ready yet.",
+        "sections": [],
+    },
+    ("api/projects/<str:key>/releases/<str:version>/report/", "delete"): lambda ctx: {},
     ("api/projects/<str:key>/runs/", "post"): lambda ctx: {
         "plan": ctx["plan_no"],
         "release": ctx["open_release"],
@@ -102,6 +108,12 @@ SAMPLES = {
         "post",
     ): lambda ctx: {"file_ids": [ctx["file_id"]]},
     ("api/projects/<str:key>/defects/<str:defect_id>/", "patch"): lambda ctx: {"title": "Renamed"},
+    ("api/projects/<str:key>/defects/<str:defect_id>/assign/", "post"): lambda ctx: {
+        "assignee_id": None
+    },
+    ("api/projects/<str:key>/releases/<str:version>/", "patch"): lambda ctx: {
+        "due": (timezone.localdate() + timedelta(days=next(_counter))).isoformat()
+    },
     ("api/projects/<str:key>/defects/<str:defect_id>/status/", "post"): lambda ctx: {
         "status": "closed"
     },

@@ -24,6 +24,7 @@ PASSWORD = "password1234"  # noqa: S105 - local development seed only
 KARMA = {"name": "Karma Groups", "slug": "karma-groups", "domain": "karmagroups.example"}
 KARMA_MEMBERS = [
     ("admin", "Karma Admin", Role.ADMIN),
+    ("pm", "Chidi Obi", Role.PM),
     ("lead", "Ngozi Eze", Role.QA_LEAD),
     ("qa", "Ada Okafor", Role.QA_ENGINEER),
     ("dev", "Femi Adeyemi", Role.DEVELOPER),

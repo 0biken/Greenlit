@@ -106,6 +106,7 @@ class Organisation(TenantModel):
 class Role(models.TextChoices):
     OWNER = "owner"
     ADMIN = "admin"
+    PM = "pm"  # project manager or head of product
     QA_LEAD = "qa_lead"
     QA_ENGINEER = "qa_engineer"
     DEVELOPER = "developer"

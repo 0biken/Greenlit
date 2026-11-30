@@ -27,7 +27,7 @@ from apps.plans.models import (
 from apps.requirements.models import Requirement
 
 MAX_STEPS = 50
-CASE_FIELDS = ("title", "preconditions", "steps", "expected", "priority")
+CASE_FIELDS = ("title", "preconditions", "steps", "expected", "priority", "regression")
 
 
 def create_plan(project: Project, actor, *, title: str, scope: str = "") -> TestPlan:
@@ -82,6 +82,7 @@ def _clean_case(project_id, values: dict, requirements: list[Requirement]) -> di
         "steps": steps,
         "expected": expected,
         "priority": values["priority"],
+        "regression": bool(values.get("regression", False)),
     }
 
 
@@ -127,6 +128,7 @@ def add_case(
     expected: str,
     preconditions: str = "",
     priority: str = Priority.MEDIUM,
+    regression: bool = False,
     requirements: Iterable[Requirement] = (),
     review_state: str = ReviewState.ACCEPTED,
     origin: str = Origin.HUMAN,
@@ -143,6 +145,7 @@ def add_case(
             "expected": expected,
             "preconditions": preconditions,
             "priority": priority,
+            "regression": regression,
         },
         requirements,
     )

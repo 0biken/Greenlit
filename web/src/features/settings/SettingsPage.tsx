@@ -1,16 +1,8 @@
 import { useMembers } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
+import { ROLE_WORD } from '../../app/roles'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import '../projects/projects.css'
-
-const ROLE_WORD: Record<string, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  qa_lead: 'QA lead',
-  qa_engineer: 'QA engineer',
-  developer: 'Developer',
-  viewer: 'Viewer',
-}
 
 // First cut of Settings: the organisation and its members (read-only). Inviting, changing
 // roles and project settings come with the rest of M1-19's screens.

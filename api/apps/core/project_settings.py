@@ -17,7 +17,11 @@ DEFAULTS: dict = {
     "aging_days": {"critical": 2, "high": 7, "medium": 14, "low": 30},
     # The person who set a defect to Fixed cannot be the only one to verify it (SEC §4, proposed).
     "fixer_cannot_verify": True,
+    # Pre-launch: working towards a first release. Live: launched and still in development, so
+    # each release reruns the cases marked Regression (FR-ORG-05).
+    "stage": "pre_launch",
 }
+STAGES = ("pre_launch", "live")
 SEVERITIES = ("critical", "high", "medium", "low")
 
 
@@ -64,4 +68,6 @@ def clean_settings(current: dict, changes: dict) -> dict:
 
     if not isinstance(merged["fixer_cannot_verify"], bool):
         raise ServiceError("fixer_cannot_verify must be true or false.")
+    if merged["stage"] not in STAGES:
+        raise ServiceError("Stage must be Pre-launch or Live.")
     return merged

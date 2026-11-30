@@ -207,8 +207,9 @@ class ProjectUpdateSerializer(serializers.Serializer):
 
 class ProjectMemberSerializer(serializers.Serializer):
     user_id = serializers.UUIDField()
-    email = serializers.EmailField(source="user.email")
-    name = serializers.CharField(source="user.name")
+    email = serializers.EmailField()
+    name = serializers.CharField(allow_blank=True)
+    role = serializers.CharField(help_text="Their role in the organisation")
 
 
 class ProjectMemberAddSerializer(serializers.Serializer):
@@ -276,8 +277,23 @@ def project_members(request, key: str):
     """GET: who is on the project. POST: add an organisation member to it."""
     project = _project(request, key)
     if request.method == "GET":
-        rows = ProjectMember.objects.filter(project=project).select_related("user")
-        return Response(ProjectMemberSerializer(rows, many=True).data)
+        rows = list(ProjectMember.objects.filter(project=project).select_related("user"))
+        roles = dict(
+            Membership.objects.filter(
+                user_id__in=[r.user_id for r in rows], status=MembershipStatus.ACTIVE
+            ).values_list("user_id", "role")
+        )
+        people = [
+            {
+                "user_id": r.user_id,
+                "email": r.user.email,
+                "name": r.user.name,
+                "role": roles[r.user_id],
+            }
+            for r in rows
+            if r.user_id in roles
+        ]
+        return Response(ProjectMemberSerializer(people, many=True).data)
     body = ProjectMemberAddSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     _run(

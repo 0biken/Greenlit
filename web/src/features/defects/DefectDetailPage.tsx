@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
-import { serverMessage, useDecideDefect, useDefect, useSetDefectStatus } from '../../api/queries'
+import { can } from '../../app/roles'
+import {
+  serverMessage,
+  useAssignDefect,
+  useDecideDefect,
+  useDefect,
+  useProjectMembers,
+  useSetDefectStatus,
+} from '../../api/queries'
 import type { DefectDetail, TrackerStatus } from '../../api/records'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -69,6 +77,8 @@ export function DefectDetailPage() {
             <StatusChip status={d.chip} word={d.shown_as} />
             <span>{SEVERITY_WORD[d.severity]} severity</span>
             <span>{d.owner_name ? `Owner: ${d.owner_name}` : 'No owner'}</span>
+            <span>{d.assignee_name ? `Developer: ${d.assignee_name}` : 'No developer yet'}</span>
+            {d.area ? <span>Area: {d.area}</span> : null}
             {d.release ? (
               <span>
                 Release{' '}
@@ -131,6 +141,7 @@ export function DefectDetailPage() {
             onRetest={() => setRetesting(true)}
             onDecide={() => setDeciding(true)}
           />
+          {d.actions.assign ? <AssignControl projectKey={key} defect={d} /> : null}
 
           <h2 className="overline dash-h">Retests</h2>
           {d.retests.length ? (
@@ -186,6 +197,38 @@ function Field({ label, text }: { label: string; text: string }) {
     <div className="defect-field">
       <h2 className="overline">{label}</h2>
       {text ? <p className="pre">{text}</p> : <p className="faint">Not given.</p>}
+    </div>
+  )
+}
+
+function AssignControl({ projectKey, defect }: { projectKey: string; defect: DefectDetail }) {
+  const members = useProjectMembers(projectKey)
+  const assign = useAssignDefect(projectKey, defect.display_id)
+  const developers = members.data?.filter((m) => can(m.role, 'set_fixed')) ?? []
+  return (
+    <div className="field assign-control">
+      <label className="field-label" htmlFor="assignee">
+        Developer
+      </label>
+      <select
+        className="input"
+        id="assignee"
+        value={defect.assignee_id ?? ''}
+        disabled={assign.isPending}
+        onChange={(e) => assign.mutate(e.target.value || null)}
+      >
+        <option value="">Not assigned</option>
+        {developers.map((m) => (
+          <option key={m.user_id} value={m.user_id}>
+            {m.name || m.email}
+          </option>
+        ))}
+      </select>
+      {assign.isError ? (
+        <p className="field-error" role="alert">
+          {serverMessage(assign.error) ?? "Couldn't assign it. Try again."}
+        </p>
+      ) : null}
     </div>
   )
 }

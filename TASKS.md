@@ -230,9 +230,9 @@ Not engineering work, but the build gate depends on it.
 - [x] **M8-01** (apps/reports/facts.py and `GET /api/projects/{key}/releases/{version}/`. Blockers link to record pages that arrive with their own screens) Readiness per release: Not ready yet if any needs retest, open critical, closed with failed retest, uncovered critical requirement or unfiled failure exists; blockers listed by type with counts, each linking to its record; the panel updates without a reload; "Checking…" while loading and "Couldn't check" blocks sign-off (FR-RPT-01; DATA §9; UX Flow 3).
 - [x] **M8-02** (in the facts builder; shown on the dashboard and the release page) Verified coverage per release, as defined in DATA §9 (the North Star).
 - [x] **M8-03** (`build_facts(release)`; readiness, the dashboard (`GET /api/projects/{key}/summary/`) and the report read from it. F5 will too) Facts builder: the one function that computes run results, defect states, blockers and coverage for a release. F5, the report, and readiness all read from it.
-- [ ] **M8-04** F5 `draft_release_report`: input is facts only; summary, results by area, open defects, risks, readiness statement; every claim cites record IDs. Checks: every number matches the facts, and the readiness line matches the computed value; never recommends shipping when Not ready yet (FR-RPT-02; AI §3 F5).
+- [x] **M8-04** (`apps/reports/drafting.py`, job `draft_release_report`; lines checked by `apps.ai.checks.check_lines`, a summary that misstates readiness falls back to Greenlit's wording with a notice; tests in `apps/reports/tests/test_report_drafting.py`) F5 `draft_release_report`: input is facts only; summary, results by area, open defects, risks, readiness statement; every claim cites record IDs. Checks: every number matches the facts, and the readiness line matches the computed value; never recommends shipping when Not ready yet (FR-RPT-02; AI §3 F5).
   - Done when: report accuracy is 100% on the test set.
-- [ ] **M8-05** Report editor with each claim linked to its run or defect, beside the facts used (UX Flow 3 step 3).
+- [x] **M8-05** (`PATCH`/`DELETE .../releases/{version}/report/`; refs must be records of the release; a stale draft cannot be signed; the readiness panel sits beside the editor) Report editor with each claim linked to its run or defect, beside the facts used (UX Flow 3 step 3).
 - [x] **M8-06** (`POST .../releases/{version}/sign-off/`; role re-checked and readiness recomputed inside the transaction; the report is stored once, already signed (drafts are computed on read); the database refuses changes to a signed report and to sign-offs. Until F5 (M8-04) the report text is written from the facts) Sign-off (owner, admin or QA lead; role re-checked at the action):
   - The only green button in the product.
   - If Not ready yet, a dialog lists the blockers and the button stays disabled until a reason is typed.
@@ -259,13 +259,13 @@ Not engineering work, but the build gate depends on it.
 
 Scope set by the product owner: no integrations in phase 1 (Figma, Jira and GitHub are phase 2 or later); email delivery, hosting and billing belong to other work. Plan: `PHASE1-BACKLOG.md`.
 
-- [ ] **M11-01** Project manager role (`pm`) and the new actions in the PRD role table: report and triage bugs, assign bugs and tasks, create releases and set deadlines, raise change requests. PM never records results or verifies fixes (PRD §9).
+- [x] **M11-01** (`Role.PM`; actions `FILE_DEFECT`, `ASSIGN`, `MANAGE_RELEASE`, `RAISE_CHANGE`; `web/src/app/roles.ts` mirrors the matrix) Project manager role (`pm`) and the new actions in the PRD role table: report and triage bugs, assign bugs and tasks, create releases and set deadlines, raise change requests. PM never records results or verifies fixes (PRD §9).
   - Done when: the permission table test covers every route for the PM column.
-- [ ] **M11-02** Developer assignee on defects: assign endpoint, Assigned to you Inbox group, aging reminders to the assignee first, an `assigned` notification record (FR-DEF-06; DATA §3).
-- [ ] **M11-03** Release deadline edit and days left on readiness (FR-RPT-05).
-- [ ] **M11-04** Project stage Pre-launch or Live; regression flag on cases; a Live project's new release preselects regression cases (FR-ORG-05).
-- [ ] **M11-05** Report template engine: one document shape, the `release_report` and `change_request` templates, one web renderer used by the release page and the share link, the PDF drawn from the same shape (FR-RPT-07; docs/report-templates.md).
-- [ ] **M11-06** Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
+- [x] **M11-02** (`POST .../defects/{id}/assign/`; `apps/defects/tests/test_assignee.py`) Developer assignee on defects: assign endpoint, Assigned to you Inbox group, aging reminders to the assignee first, an `assigned` notification record (FR-DEF-06; DATA §3).
+- [x] **M11-03** (`PATCH .../releases/{version}/`; days left on the release page) Release deadline edit and days left on readiness (FR-RPT-05).
+- [x] **M11-04** (project setting `stage`; `case_revision.regression`; run `scope`) Project stage Pre-launch or Live; regression flag on cases; a Live project's new release preselects regression cases (FR-ORG-05).
+- [x] **M11-05** (`apps/reports/templates.py`, `web/src/design/report/ReportSections.tsx`, docs/report-templates.md) Report template engine: one document shape, the `release_report` and `change_request` templates, one web renderer used by the release page and the share link, the PDF drawn from the same shape (FR-RPT-07; docs/report-templates.md).
+- [x] **M11-06** (`apps/reports/recommend.py`, `GET .../recommendations/`; F8 words the report's What to do next section) Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
 - [ ] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3).
 - [ ] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6).
 - [ ] **M11-09** Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).

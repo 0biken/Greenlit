@@ -149,6 +149,7 @@ def _case_row(revision: CaseRevision, requirements: list, stale: bool = False) -
         "steps": revision.steps,
         "expected": revision.expected,
         "priority": revision.priority,
+        "regression": revision.regression,
         "requirements": requirements,
         "stale": stale,
     }

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { serverMessage, useCreateRelease, useReleases } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -10,7 +11,6 @@ import '../defects/defects.css'
 
 // Releases (UX screen 11): each opens its readiness, report and sign-off.
 
-const CAN_TEST = ['owner', 'admin', 'qa_lead', 'qa_engineer']
 const STATE = { open: 'Open', signed_off: 'Signed off', cancelled: 'Cancelled' } as const
 
 export function ReleasesList() {
@@ -20,7 +20,7 @@ export function ReleasesList() {
   const releases = useReleases(key)
   const [creating, setCreating] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
-  const canCreate = CAN_TEST.includes(membership.role)
+  const canCreate = can(membership.role, 'manage_release')
 
   return (
     <div>

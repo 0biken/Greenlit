@@ -88,6 +88,20 @@ export const sampleHandlers = [
     return HttpResponse.json(summary)
   }),
 
+  http.get('/api/projects/:key/recommendations/', async () => {
+    await wait()
+    return HttpResponse.json(
+      blockers.map((b) => ({
+        kind: b.type,
+        rank: 1,
+        text: `${b.display_id}: ${b.title}`,
+        action: 'open',
+        refs: [b.display_id],
+        release: '2.4.1',
+      })),
+    )
+  }),
+
   http.get('/api/projects/:key/releases/:version/', async ({ params }) => {
     await wait()
     if (String(params.key).toUpperCase() !== 'HUBE' || params.version !== '2.4.1') {

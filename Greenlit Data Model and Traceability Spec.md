@@ -98,8 +98,7 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 
 | Table | Key fields | Rules |
 | --- | --- | --- |
-| report | release\_id, display\_no, body (json), state (enum: draft, signed), snapshot\_at | Signed reports are frozen copies, never recomputed |
-| report\_draft *(phase 1)* | release\_id, facts\_hash, body (json), call\_id, edited\_by, edited\_at | The working draft of a release report (F5), in the `release_report` template's shape. Redrafting is offered when the facts hash changes; signing off copies it into a frozen `report` |
+| report | release\_id, display\_no, body (json), state (enum: draft, signed), snapshot\_at, template, facts\_hash, origin, call\_id, edited\_by, edited\_at | Signed reports are frozen copies, never recomputed. A release has at most one draft: the working report a person drafts with AI (F5) or edits, in its template's shape. Redrafting is offered when the facts hash changes, and a draft whose facts changed cannot be signed. Signing turns the draft into the signed copy |
 | sign\_off | release\_id, report\_id, signed\_by, signed\_at, readiness\_at\_signing (enum: ready, not\_ready), override\_reason | Reason is required when readiness was not\_ready |
 
 **Change requests** *(phase 1)*

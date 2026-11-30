@@ -433,6 +433,23 @@ export interface paths {
         patch: operations["projects_defects_partial_update"];
         trace?: never;
     };
+    "/api/projects/{key}/defects/{defect_id}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Assign the defect to a developer, or clear the assignee (FR-DEF-06). */
+        post: operations["projects_defects_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/defects/{defect_id}/decision/": {
         parameters: {
             query?: never;
@@ -833,6 +850,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What to do next on the project, or on one release (FR-RPT-06). Computed from the
+         *     records; blockers first, then the deadline, then triage and coverage.
+         */
+        get: operations["projects_recommendations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/releases/": {
         parameters: {
             query?: never;
@@ -858,14 +895,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Readiness with blockers by type, verified coverage, the report and any sign-off. */
+        /**
+         * @description GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+         *     PATCH: change the deadline or the version name (FR-RPT-05).
+         */
         get: operations["projects_releases_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * @description GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+         *     PATCH: change the deadline or the version name (FR-RPT-05).
+         */
+        patch: operations["projects_releases_partial_update"];
         trace?: never;
     };
     "/api/projects/{key}/releases/{version}/cancel/": {
@@ -885,6 +929,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/releases/{version}/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+         *     of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+         */
+        delete: operations["projects_releases_report_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+         *     of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+         */
+        patch: operations["projects_releases_report_partial_update"];
+        trace?: never;
+    };
     "/api/projects/{key}/releases/{version}/report.pdf": {
         parameters: {
             query?: never;
@@ -896,6 +964,26 @@ export interface paths {
         get: operations["projects_releases_report.pdf_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/report/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Draft the release report with AI (F5, F8). Runs as a job; the page shows its progress
+         *     and then the draft, which a person edits before signing off.
+         */
+        post: operations["projects_releases_report_draft_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1296,6 +1384,10 @@ export interface components {
             /** @default false */
             major: boolean;
         };
+        Assign: {
+            /** Format: uuid */
+            assignee_id: string | null;
+        };
         AttachEvidence: {
             file_ids: string[];
         };
@@ -1317,6 +1409,7 @@ export interface components {
             steps: string[];
             expected: string;
             priority: components["schemas"]["SeverityEnum"];
+            regression: boolean;
             requirements: components["schemas"]["CaseRequirement"][];
             /** @description No passed or failed result within the project's stale window, or a linked requirement changed since the case was written */
             stale: boolean;
@@ -1402,6 +1495,7 @@ export interface components {
             steps: string[];
             expected: string;
             priority?: components["schemas"]["SeverityEnum"];
+            regression?: boolean;
             /** @description Requirement numbers: 12 for REQ-12 */
             requirements?: number[];
             /** @description 1 is first */
@@ -1448,6 +1542,7 @@ export interface components {
         DecisionRequestDecisionEnum: "wont_fix" | "deferred";
         DefectActions: {
             edit: boolean;
+            assign: boolean;
             set_status: components["schemas"]["TrackerStatusEnum"][];
             retest: boolean;
             decide: boolean;
@@ -1463,6 +1558,7 @@ export interface components {
             shown_as: string;
             chip: string;
             owner_name: string | null;
+            assignee_name: string | null;
             release: string | null;
             age_days: number;
             /** Format: date-time */
@@ -1472,6 +1568,13 @@ export interface components {
             actual: string;
             /** Format: uuid */
             owner_id: string | null;
+            /** Format: uuid */
+            assignee_id: string | null;
+            /** Format: date-time */
+            assigned_at: string | null;
+            area: string;
+            origin: string;
+            review_state: string;
             created_by: string | null;
             /** Format: date-time */
             fixed_at: string | null;
@@ -1495,6 +1598,7 @@ export interface components {
             shown_as: string;
             chip: string;
             owner_name: string | null;
+            assignee_name: string | null;
             release: string | null;
             age_days: number;
             /** Format: date-time */
@@ -1515,6 +1619,9 @@ export interface components {
             /** Format: uuid */
             owner_id?: string | null;
             release?: string | null;
+            area?: string;
+            /** Format: uuid */
+            assignee_id?: string | null;
             /** Format: uuid */
             found_in_result?: string | null;
             evidence_file_ids?: string[];
@@ -1602,6 +1709,7 @@ export interface components {
         /**
          * @description * `closed_failed_retest` - closed_failed_retest
          *     * `needs_retest` - needs_retest
+         *     * `assigned` - assigned
          *     * `aging_defects` - aging_defects
          *     * `unfiled_failures` - unfiled_failures
          *     * `missing_evidence` - missing_evidence
@@ -1609,7 +1717,7 @@ export interface components {
          *     * `uncovered` - uncovered
          * @enum {string}
          */
-        GroupEnum: "closed_failed_retest" | "needs_retest" | "aging_defects" | "unfiled_failures" | "missing_evidence" | "stale_tests" | "uncovered";
+        GroupEnum: "closed_failed_retest" | "needs_retest" | "assigned" | "aging_defects" | "unfiled_failures" | "missing_evidence" | "stale_tests" | "uncovered";
         Health: {
             status: string;
         };
@@ -1628,6 +1736,7 @@ export interface components {
         InboxCounts: {
             closed_failed_retest: number;
             needs_retest: number;
+            assigned: number;
             aging_defects: number;
             unfiled_failures: number;
             missing_evidence: number;
@@ -1797,13 +1906,14 @@ export interface components {
          *     * `ai` - Ai
          * @enum {string}
          */
-        OriginEnum: "human" | "ai";
+        OriginEb5Enum: "human" | "ai";
         PatchedCaseEdit: {
             title?: string;
             preconditions?: string;
             steps?: string[];
             expected?: string;
             priority?: components["schemas"]["SeverityEnum"];
+            regression?: boolean;
             /** @description Requirement numbers: 12 for REQ-12 */
             requirements?: number[];
             /** @description 1 is first */
@@ -1818,6 +1928,7 @@ export interface components {
             /** Format: uuid */
             owner_id?: string | null;
             release?: string | null;
+            area?: string;
         };
         PatchedProjectUpdate: {
             name?: string;
@@ -1825,6 +1936,15 @@ export interface components {
             settings?: {
                 [key: string]: unknown;
             };
+        };
+        PatchedReleaseEdit: {
+            version?: string;
+            /** Format: date */
+            due?: string | null;
+        };
+        PatchedReportEdit: {
+            summary?: string;
+            sections?: components["schemas"]["ReportSection"][];
         };
         PatchedRequirementEdit: {
             title?: string;
@@ -1847,6 +1967,7 @@ export interface components {
             steps: string[];
             expected: string;
             priority: components["schemas"]["SeverityEnum"];
+            regression: boolean;
             requirements: components["schemas"]["CaseRequirement"][];
             /** @description No passed or failed result within the project's stale window, or a linked requirement changed since the case was written */
             stale: boolean;
@@ -1935,6 +2056,8 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            /** @description Their role in the organisation */
+            role: string;
         };
         ProjectMemberAdd: {
             /** Format: uuid */
@@ -1966,6 +2089,14 @@ export interface components {
          * @enum {string}
          */
         ReadinessEnum: "ready" | "not_ready";
+        Recommendation: {
+            kind: string;
+            rank: number;
+            text: string;
+            action: string;
+            refs: string[];
+            release: string | null;
+        };
         /**
          * @description * `wrong` - Wrong
          *     * `duplicate` - Duplicate
@@ -1993,6 +2124,8 @@ export interface components {
             name: string;
             /** Format: date */
             due: string | null;
+            days_left: number | null;
+            can_edit: boolean;
             readiness: components["schemas"]["ReadinessEnum"];
             blockers: components["schemas"]["Blocker"][];
             coverage: components["schemas"]["Coverage"];
@@ -2016,14 +2149,45 @@ export interface components {
         Report: {
             display_id: string | null;
             state: components["schemas"]["ReportStateEnum"];
+            template: string;
+            title: string;
             summary: string;
             sections: components["schemas"]["ReportSection"][];
+            /**
+             * @description greenlit: written from the facts; ai: drafted by F5; human: edited
+             *
+             *     * `greenlit` - greenlit
+             *     * `ai` - ai
+             *     * `human` - human
+             */
+            origin: components["schemas"]["ReportOriginEnum"];
+            /** @description Records changed since the draft was written */
+            stale: boolean;
+            notice: string;
+            edited_by: string | null;
+            job: components["schemas"]["ReportJob"] | null;
+        };
+        ReportJob: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
         };
         ReportLine: {
             text: string;
             refs: string[];
         };
+        /**
+         * @description * `greenlit` - greenlit
+         *     * `ai` - ai
+         *     * `human` - human
+         * @enum {string}
+         */
+        ReportOriginEnum: "greenlit" | "ai" | "human";
         ReportSection: {
+            key: string;
             heading: string;
             lines: components["schemas"]["ReportLine"][];
         };
@@ -2045,7 +2209,7 @@ export interface components {
             priority: components["schemas"]["SeverityEnum"];
             revision: number;
             review_state: components["schemas"]["ReviewStateEnum"];
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
             covered: boolean;
             cases: number;
             stale_cases: number;
@@ -2080,7 +2244,7 @@ export interface components {
             priority: components["schemas"]["SeverityEnum"];
             revision: number;
             review_state: components["schemas"]["ReviewStateEnum"];
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
             covered: boolean;
             cases: number;
             stale_cases: number;
@@ -2174,13 +2338,14 @@ export interface components {
         /**
          * @description * `owner` - Owner
          *     * `admin` - Admin
+         *     * `pm` - Pm
          *     * `qa_lead` - Qa Lead
          *     * `qa_engineer` - Qa Engineer
          *     * `developer` - Developer
          *     * `viewer` - Viewer
          * @enum {string}
          */
-        RoleEnum: "owner" | "admin" | "qa_lead" | "qa_engineer" | "developer" | "viewer";
+        RoleEnum: "owner" | "admin" | "pm" | "qa_lead" | "qa_engineer" | "developer" | "viewer";
         RunCase: {
             /** Format: uuid */
             result_id: string;
@@ -2206,6 +2371,13 @@ export interface components {
             build: string;
             /** @default  */
             environment: string;
+            /**
+             * @description Which cases to run. A Live project defaults to its Regression cases.
+             *
+             *     * `all` - all
+             *     * `regression` - regression
+             */
+            scope?: components["schemas"]["ScopeEnum"];
         };
         RunDefect: {
             display_id: string;
@@ -2265,6 +2437,12 @@ export interface components {
          */
         RunStateEnum: "in_progress" | "complete";
         /**
+         * @description * `all` - all
+         *     * `regression` - regression
+         * @enum {string}
+         */
+        ScopeEnum: "all" | "regression";
+        /**
          * @description * `critical` - Critical
          *     * `high` - High
          *     * `medium` - Medium
@@ -2301,13 +2479,30 @@ export interface components {
             organisation: string;
             project: string;
             version: string;
-            report: components["schemas"]["Report"];
+            report: components["schemas"]["SharedReportBody"];
             sign_off: components["schemas"]["SignOff"];
             blockers: components["schemas"]["Blocker"][];
             coverage: components["schemas"]["Coverage"];
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * @description The signed report as a link shows it: its words only. Who drafted or edited it and any
+         *     job state are for the team.
+         */
+        SharedReportBody: {
+            display_id: string;
+            state: components["schemas"]["SharedReportBodyStateEnum"];
+            template: string;
+            title: string;
+            summary: string;
+            sections: components["schemas"]["ReportSection"][];
+        };
+        /**
+         * @description * `signed` - signed
+         * @enum {string}
+         */
+        SharedReportBodyStateEnum: "signed";
         SignOff: {
             by: string;
             /** Format: date-time */
@@ -2371,7 +2566,7 @@ export interface components {
             text: string;
             priority: components["schemas"]["SeverityEnum"];
             review_state: components["schemas"]["ReviewStateEnum"];
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
             page: number | null;
             start: number | null;
             end: number | null;
@@ -3258,6 +3453,34 @@ export interface operations {
             };
         };
     };
+    projects_defects_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+                "application/x-www-form-urlencoded": components["schemas"]["Assign"];
+                "multipart/form-data": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
     projects_defects_decision_create: {
         parameters: {
             query?: never;
@@ -3959,6 +4182,30 @@ export interface operations {
             };
         };
     };
+    projects_recommendations_list: {
+        parameters: {
+            query?: {
+                /** @description A release version, e.g. 2.4.1 */
+                release?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendation"][];
+                };
+            };
+        };
+    };
     projects_releases_list: {
         parameters: {
             query?: never;
@@ -4045,6 +4292,34 @@ export interface operations {
             };
         };
     };
+    projects_releases_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReleaseEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReleaseEdit"];
+                "multipart/form-data": components["schemas"]["PatchedReleaseEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
     projects_releases_cancel_create: {
         parameters: {
             query?: never;
@@ -4066,6 +4341,55 @@ export interface operations {
             };
         };
     };
+    projects_releases_report_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_releases_report_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportEdit"];
+                "multipart/form-data": components["schemas"]["PatchedReportEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
     "projects_releases_report.pdf_retrieve": {
         parameters: {
             query?: never;
@@ -4084,6 +4408,28 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    projects_releases_report_draft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
                 };
             };
         };

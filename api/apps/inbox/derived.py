@@ -37,6 +37,7 @@ class Item:
     critical: bool = False
     owner_id: str | None = None  # who it belongs to: defect owner or result recorder
     owner_name: str | None = None
+    assignee_id: str | None = None  # the developer fixing a defect (FR-DEF-06)
     severity: str | None = None
     extra: dict = field(default_factory=dict)
 
@@ -64,6 +65,7 @@ def _defect_item(
         critical=critical,
         owner_id=str(d.owner_id) if d.owner_id else None,
         owner_name=(d.owner.name or d.owner.email) if d.owner else None,
+        assignee_id=str(d.assignee_id) if d.assignee_id else None,
         severity=d.severity,
     )
 
@@ -96,6 +98,28 @@ def closed_failed_retest(projects: QuerySet[Project]) -> list[Item]:
     return [
         _defect_item(
             d, "closed_failed_retest", "retest_failed", d.closed_at or d.qa_status_at, "open", True
+        )
+        for d in rows
+    ]
+
+
+def assigned(projects: QuerySet[Project]) -> list[Item]:
+    """Open defects with a developer assigned; each shows only in that developer's Inbox."""
+    rows = (
+        _defects(projects)
+        .filter(
+            assignee__isnull=False,
+            tracker_status__in=(TrackerStatus.OPEN, TrackerStatus.IN_PROGRESS),
+        )
+        .exclude(qa_status__in=TERMINAL_QA)
+    )
+    return [
+        _defect_item(
+            d,
+            "assigned",
+            "retest_failed" if d.qa_status == QaStatus.RETEST_FAILED else "open",
+            d.assigned_at or d.created_at,
+            "open",
         )
         for d in rows
     ]
@@ -242,6 +266,7 @@ def all_items(projects: QuerySet[Project], now: datetime) -> list[Item]:
     return [
         *closed_failed_retest(projects),
         *needs_retest(projects),
+        *assigned(projects),
         *aging(projects, now),
         *unfiled_failures(projects),
         *missing_evidence(projects),

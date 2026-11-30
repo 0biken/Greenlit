@@ -120,3 +120,78 @@ requirement starts with its ID in square brackets, such as [REQ-12].
         },
     },
 )
+
+
+_LINES = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["text", "refs"],
+        "properties": {
+            "text": {"type": "string", "minLength": 1},
+            "refs": {"type": "array", "items": {"type": "string"}},
+        },
+    },
+}
+
+DRAFT_RELEASE_REPORT = Feature(
+    key="draft_release_report",
+    prompt_version="f5-1",
+    instructions="""\
+Write the release report from the facts in the document (AI feature F5). The document is JSON
+that Greenlit computed from its records; it is the only thing you may report.
+- "summary": two or three sentences. Start with verified coverage as a percentage and as
+  "N of M requirements", then state readiness exactly: "Ready." when readiness is "ready",
+  otherwise "Not ready yet." followed by how many blockers remain.
+- "sections": fill only these keys, each a list of lines:
+  - "results": one line per run: its plan, passed of total, failed, blocked, not run, and the
+    defects filed for its failures.
+  - "open_defects": one line per open defect with its severity.
+  - "risks": critical requirements without tests, and the deadline if it is close or past.
+- Every line's "refs" lists the record IDs (RUN-, BUG-, REQ-, TC-) the line is about, copied
+  from the facts. Use only numbers that appear in the facts.
+- Never recommend shipping or releasing, never call the release ready, safe or good to go when
+  readiness is "not_ready", and never soften a blocker ("minor issues" for an open critical
+  defect). Plain, exact, British English; no adjectives of praise; no exclamation marks.""",
+    schema={
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["summary", "sections", "gaps"],
+        "properties": {
+            "summary": {"type": "string", "minLength": 1},
+            "sections": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["key", "lines"],
+                    "properties": {
+                        "key": {"enum": ["results", "open_defects", "risks"]},
+                        "lines": _LINES,
+                    },
+                },
+            },
+            "gaps": {"type": "array", "items": {"type": "string"}},
+        },
+    },
+)
+
+RECOMMEND = Feature(
+    key="recommend",
+    prompt_version="f8-1",
+    instructions="""\
+Turn the recommendation items in the document into a short ordered list of what to do next
+(AI feature F8). The document is JSON that Greenlit computed from its records.
+- At most 8 lines. Blockers to readiness first, then the deadline, then triage, then coverage
+  and the questions for the product owner.
+- Each line is one action and why, in one sentence, and its "refs" are the IDs from the items
+  it covers. You may group items of the same kind into one line.
+- Use only the items and numbers given; add nothing. Never recommend shipping or releasing.""",
+    schema={
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["lines", "gaps"],
+        "properties": {"lines": _LINES, "gaps": {"type": "array", "items": {"type": "string"}}},
+    },
+)

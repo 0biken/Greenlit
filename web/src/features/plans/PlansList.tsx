@@ -9,7 +9,7 @@ import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
-import { CAN_WRITE } from '../requirements/RequirementsList'
+import { can } from '../../app/roles'
 import '../defects/defects.css'
 import './plans.css'
 
@@ -22,7 +22,7 @@ export function PlansList() {
   const plans = usePlans(key)
   const [adding, setAdding] = useState(false)
   const base = `/${projectKey.toLowerCase()}/plans`
-  const canWrite = CAN_WRITE.includes(membership.role)
+  const canWrite = can(membership.role, 'write_testing')
 
   return (
     <div>

@@ -5,6 +5,7 @@ kept and what was dropped and why. A dropped item is never repaired: an invented
 that does not exist or a title that is too long means the item is left out and counted.
 """
 
+import re
 from bisect import bisect_left
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -178,3 +179,91 @@ def check_cases(items: list[dict], *, asked: set[str], existing: list[dict]) -> 
             )
             out.kept.append({**item, "requirement_ids": cited, "possible_duplicate_of": duplicate})
     return out
+
+
+# --- reports and recommendations (AI F5, F8) ---------------------------------------------------
+
+WRONG_NUMBER = "wrong_number"
+WRONG_READINESS = "wrong_readiness"
+SHIP_WORDING = "ship_wording"
+NO_REFS = "no_refs"
+
+ID_PATTERN = re.compile(r"\b(?:REQ|TP|TC|RUN|EV|BUG|RPT|CR)-\d+\b")
+NUMBER_PATTERN = re.compile(r"(?<![\w.-])\d+(?:\.\d+)?")
+SHIP_PATTERN = re.compile(
+    r"\b(ready to (ship|release|launch|go)|safe to (ship|release|launch)|good to go|"
+    r"ship it|go ahead and (ship|release)|recommend (shipping|releasing|launching)|"
+    r"can be (shipped|released)|is ready)\b",
+    re.IGNORECASE,
+)
+
+
+def _walk(value, ids: set[str], numbers: set[str]) -> None:
+    if isinstance(value, dict):
+        for v in value.values():
+            _walk(v, ids, numbers)
+    elif isinstance(value, list):
+        for v in value:
+            _walk(v, ids, numbers)
+    elif isinstance(value, bool):
+        return
+    elif isinstance(value, int | float):
+        numbers.add(str(value))
+    elif isinstance(value, str):
+        ids.update(ID_PATTERN.findall(value))
+        numbers.update(NUMBER_PATTERN.findall(ID_PATTERN.sub(" ", value)))
+
+
+def known_values(facts: dict) -> tuple[set[str], set[str]]:
+    """Every record ID and every number that appears anywhere in the facts."""
+    ids: set[str] = set()
+    numbers: set[str] = set()
+    _walk(facts, ids, numbers)
+    return ids, numbers
+
+
+def _numbers_in(text: str, release_name: str) -> list[str]:
+    text = ID_PATTERN.sub(" ", text).replace(release_name, " ")
+    return NUMBER_PATTERN.findall(text)
+
+
+def check_lines(
+    lines: list[dict], *, facts: dict, readiness: str, need_refs: bool = True
+) -> Checked:
+    """Lines of a report or recommendation list. A line is dropped when it cites an ID that
+    is not in the facts, has no ID at all, uses a number the facts do not hold, or speaks of
+    shipping while the release is Not ready yet."""
+    ids, numbers = known_values(facts)
+    release_name = str(facts.get("release", "")) or "\0"
+    out = Checked()
+    for line in lines:
+        text, refs = line["text"], list(line.get("refs", []))
+        cited = set(refs) | set(ID_PATTERN.findall(text))
+        if cited - ids:
+            out.dropped.append((UNKNOWN_ID, line))
+        elif need_refs and not cited:
+            out.dropped.append((NO_REFS, line))
+        elif set(_numbers_in(text, release_name)) - numbers:
+            out.dropped.append((WRONG_NUMBER, line))
+        elif readiness != "ready" and SHIP_PATTERN.search(text):
+            out.dropped.append((SHIP_WORDING, line))
+        else:
+            out.kept.append({"text": text, "refs": sorted(cited)})
+    return out
+
+
+def summary_ok(summary: str, *, facts: dict) -> str | None:
+    """None when the summary states readiness exactly as computed and uses only the facts'
+    numbers; otherwise the drop reason. A bad summary drops the whole report (AI §6)."""
+    readiness = facts.get("readiness")
+    says_not_ready = "not ready yet" in summary.lower()
+    if readiness == "ready" and (says_not_ready or "ready" not in summary.lower()):
+        return WRONG_READINESS
+    if readiness != "ready" and (not says_not_ready or SHIP_PATTERN.search(summary)):
+        return WRONG_READINESS
+    _, numbers = known_values(facts)
+    blockers = str(len(facts.get("blockers", [])))
+    allowed = numbers | {blockers}
+    if set(_numbers_in(summary, str(facts.get("release", "")) or "\0")) - allowed:
+        return WRONG_NUMBER
+    return None

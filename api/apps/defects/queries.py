@@ -33,7 +33,7 @@ def bug_id(defect: Defect) -> str:
 def defect_list(
     project: Project, *, state: str = "", severity: str = "", release: str = "", q: str = ""
 ) -> QuerySet[Defect]:
-    rows = Defect.objects.filter(project=project).select_related("owner", "release")
+    rows = Defect.objects.filter(project=project).select_related("owner", "assignee", "release")
     if state in STATES:
         rows = rows.filter(STATES[state])
     if severity:
@@ -67,6 +67,7 @@ def list_row(defect: Defect) -> dict:
         "shown_as": status.shown_as(defect),
         "chip": status.chip(defect),
         "owner_name": display_name(defect.owner),
+        "assignee_name": display_name(defect.assignee),
         "release": defect.release.name if defect.release else None,
         "age_days": max((timezone.now() - defect.created_at).days, 0),
         "created_at": defect.created_at,
@@ -83,6 +84,7 @@ HISTORY = {
     "defect.retested": lambda a: (
         "retested it: " + ("passed" if a.get("qa_status") == QaStatus.VERIFIED else "failed")
     ),
+    "defect.assigned": lambda a: "assigned it" if a.get("assignee") else "removed the assignee",
     "defect.decided": lambda a: "marked it " + str(a.get("qa_status", "")).replace("_", " "),
 }
 
@@ -92,7 +94,8 @@ def allowed_actions(defect: Defect, membership: Membership) -> dict:
     role = membership.role
     can_set = can(role, Action.SET_FIXED)
     return {
-        "edit": can(role, Action.WRITE_TESTING),
+        "edit": can(role, Action.FILE_DEFECT),
+        "assign": can(role, Action.ASSIGN),
         "set_status": [s for s in TrackerStatus.values if s != defect.tracker_status]
         if can_set
         else [],
@@ -147,6 +150,11 @@ def detail(defect: Defect, membership: Membership) -> dict:
         "expected": defect.expected,
         "actual": defect.actual,
         "owner_id": defect.owner_id,
+        "assignee_id": defect.assignee_id,
+        "assigned_at": defect.assigned_at,
+        "area": defect.area,
+        "origin": defect.origin,
+        "review_state": defect.review_state,
         "created_by": display_name(defect.created_by),
         "fixed_at": defect.fixed_at,
         "fixed_by": display_name(defect.fixed_by),

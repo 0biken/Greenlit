@@ -50,6 +50,7 @@ const asCase = (d: CaseDraft): PlanCase => ({
   steps: d.steps,
   expected: d.expected,
   priority: d.priority,
+  regression: false,
   requirements: d.requirements.map((r) => ({ display_id: r.display_id, number: r.number, title: r.title, stale: false })),
   stale: false,
 })
