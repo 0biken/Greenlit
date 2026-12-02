@@ -219,7 +219,7 @@ Not engineering work, but the build gate depends on it.
 
 ## M7. Screenshots and report import (week 11)
 
-- [ ] **M7-01** Upload up to 30 screenshots per batch; shown in order; renamable; test-data notice (FR-SHOT-01; SEC §7).
+- [x] **M7-01** (Source screenshot sets accept 1 to 30 scanned project screenshots, keep submitted order and editable names, require a test-data confirmation, and render the ordered gallery. Same-org/project checks and permission/isolation coverage apply through the existing file and source endpoints.) Upload up to 30 screenshots per batch; shown in order; renamable; test-data notice (FR-SHOT-01; SEC §7).
 - [ ] **M7-02** F3 `draft_screen_ideas`: per screen, the elements seen and test ideas tied to a region box (0 to 1); validation, empty, error, loading and long-content ideas; behaviour that cannot be seen marked as an assumption (FR-SHOT-02; AI §3 F3).
 - [ ] **M7-03** Convert an idea to a draft case in one click; it then follows normal draft review (FR-SHOT-03).
 - [ ] **M7-04** Upload a past QA report (PDF, DOCX); embedded images extracted and kept as evidence (FR-IMP-01).

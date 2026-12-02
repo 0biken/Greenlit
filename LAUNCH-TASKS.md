@@ -33,7 +33,7 @@ Order matters: B1 before B6 (the eval needs the test set); B2 before B3.
 - [ ] **M2-11** Prompt-injection pack: at least 30 hostile documents; every one gives schema-valid output, no injected content, no record changes.
 
 ### B2. Screenshots and import (M7)
-- [ ] **M7-01** Screenshot batch upload (up to 30, ordered, renamable, test-data notice).
+- [x] **M7-01** (Implemented on `case-drafting`: 1–30 ordered screenshots, editable titles, test-data confirmation, scan-state handling, and tenant/project isolation coverage.) Screenshot batch upload (up to 30, ordered, renamable, test-data notice).
 - [ ] **M7-02** F3 `draft_screen_ideas`.
 - [ ] **M7-03** Convert an idea to a draft case in one click.
 - [ ] **M7-04** Past QA report upload (PDF, DOCX); embedded images kept as evidence.

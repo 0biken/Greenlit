@@ -433,8 +433,21 @@ def test_alpha_cannot_reach_bravos_requirements_plans_or_cases_under_its_own_pro
         headers=headers,
     )
     assert taken.status_code == 400
+    screenshot_taken = client.post(
+        f"{base}/sources/",
+        data={
+            "title": "Foreign screens",
+            "test_data_confirmed": True,
+            "screens": [
+                {"file_id": str(world.bravo_spine["screenshot_file"].pk), "title": "Private"}
+            ],
+        },
+        content_type="application/json",
+        headers=headers,
+    )
+    assert screenshot_taken.status_code == 400
     set_scope(world.alpha.id, world.alpha_owner.pk)
-    assert SourceDocument.objects.count() == 1  # only the one Alpha was seeded with
+    assert SourceDocument.objects.count() == 2  # Alpha's PRD and screenshot set only
 
     # Alpha's own plan: open a draft, then try to bring Bravo's case and requirement into it.
     own = f"{base}/plans/{alpha['plan'].pk}"

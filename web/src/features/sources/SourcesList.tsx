@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { serverMessage, useAddSource, useSources } from '../../api/queries'
+import { serverMessage, useAddScreenshotSet, useAddSource, useSources } from '../../api/queries'
 import type { SourceRow } from '../../api/records'
 import { useOrg } from '../../app/Gate'
 import { Button } from '../../design/Button'
@@ -23,7 +23,8 @@ const when = (iso: string) =>
 /** What is happening to a source right now, in the product's words. */
 export function sourceStatus(s: SourceRow): string {
   if (s.state === 'failed') return s.failure || 'This document could not be read.'
-  if (s.state === 'waiting') return 'Checking the file'
+  if (s.state === 'waiting') return s.kind === 'screenshot_set' ? 'Checking screenshots' : 'Checking the file'
+  if (s.kind === 'screenshot_set') return `${s.screenshot_count} ${s.screenshot_count === 1 ? 'screen' : 'screens'}`
   if (s.state === 'parsing') return 'Reading the document'
   if (s.job?.running) return s.job.progress || 'Drafting requirements'
   if (s.job?.error) return s.job.error
@@ -39,7 +40,9 @@ export function SourcesList() {
   const canWrite = CAN_WRITE.includes(membership.role)
   const sources = useSources(key)
   const add = useAddSource(key)
+  const addScreens = useAddScreenshotSet(key)
   const [pasting, setPasting] = useState(false)
+  const [screenshotUpload, setScreenshotUpload] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
 
   function upload(file: File | undefined) {
@@ -60,6 +63,7 @@ export function SourcesList() {
         {canWrite ? (
           <div className="source-add">
             <Button onClick={() => setPasting(true)}>Paste text</Button>
+            <Button onClick={() => setScreenshotUpload(true)}>Upload screenshots</Button>
             <Button variant="primary" disabled={add.isPending} onClick={() => picker.current?.click()}>
               {add.isPending ? 'Uploading…' : 'Upload a PRD'}
             </Button>
@@ -140,7 +144,132 @@ export function SourcesList() {
           add.mutate({ title, text }, { onSuccess: (made) => navigate(`${base}/${made.id}`) })
         }
       />
+      <ScreenshotSetDialog
+        open={screenshotUpload}
+        onOpenChange={setScreenshotUpload}
+        busy={addScreens.isPending}
+        error={addScreens.isError ? (serverMessage(addScreens.error) ?? "Couldn't upload those screenshots.") : null}
+        onSubmit={(title, screens) =>
+          addScreens.mutate({ title, screens }, { onSuccess: (made) => navigate(`${base}/${made.id}`) })
+        }
+      />
     </div>
+  )
+}
+
+function ScreenshotSetDialog({
+  open,
+  onOpenChange,
+  busy,
+  error,
+  onSubmit,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  busy: boolean
+  error: string | null
+  onSubmit: (title: string, screens: { file: File; title: string }[]) => void
+}) {
+  const [title, setTitle] = useState('')
+  const [screens, setScreens] = useState<{ file: File; title: string }[]>([])
+  const [confirmed, setConfirmed] = useState(false)
+  const [selectionError, setSelectionError] = useState('')
+  const previews = useMemo(() => screens.map(({ file }) => URL.createObjectURL(file)), [screens])
+  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews])
+
+  function close(next: boolean) {
+    if (!next && !busy) {
+      setTitle('')
+      setScreens([])
+      setConfirmed(false)
+      setSelectionError('')
+    }
+    onOpenChange(next)
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!screens.length) {
+      setSelectionError('Choose at least one screenshot.')
+      return
+    }
+    if (!confirmed) {
+      setSelectionError('Confirm that these screenshots use test data.')
+      return
+    }
+    onSubmit(title.trim(), screens)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={close}
+      title="Upload screenshots"
+      description="Choose up to 30 screens in the order you want them reviewed. Give each screen a useful name."
+      width={680}
+    >
+      <form onSubmit={submit} className="dialog-form">
+        <div className="field">
+          <label className="field-label" htmlFor="screenshot-set-title">Set title</label>
+          <input className="input" id="screenshot-set-title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Checkout flow" />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="screenshot-files">Screenshots</label>
+          <input
+            className="input"
+            id="screenshot-files"
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp"
+            multiple
+            onChange={(event) => {
+              const chosen = Array.from(event.target.files ?? [])
+              event.target.value = ''
+              if (chosen.length + screens.length > 30) {
+                setSelectionError('A screenshot set can contain no more than 30 images.')
+                return
+              }
+              setSelectionError('')
+              setScreens((current) => [
+                ...current,
+                ...chosen.map((file) => ({ file, title: file.name })),
+              ])
+            }}
+          />
+          <span className="field-hint">PNG, JPEG or WebP. Up to 20 MB per image.</span>
+        </div>
+        {screens.length ? (
+          <ol className="screenshot-upload-list">
+            {screens.map((screen, index) => (
+              <li key={`${screen.file.name}-${screen.file.lastModified}-${index}`}>
+                <img src={previews[index]} alt="" />
+                <span className="overline">{index + 1}</span>
+                <input
+                  className="input"
+                  aria-label={`Name for screen ${index + 1}`}
+                  value={screen.title}
+                  maxLength={200}
+                  onChange={(event) =>
+                    setScreens((current) => current.map((item, at) => at === index ? { ...item, title: event.target.value } : item))
+                  }
+                />
+                <Button type="button" variant="quiet" onClick={() => setScreens((current) => current.filter((_, at) => at !== index))}>Remove</Button>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <label className="source-test-data-confirm">
+          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+          These screenshots use test data and contain no real customer details.
+        </label>
+        {selectionError || error ? <p className="field-error" role="alert">{selectionError || error}</p> : null}
+        <div className="dialog-actions">
+          <Button type="button" variant="quiet" disabled={busy} onClick={() => close(false)}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={busy || !screens.length || !title.trim() || !confirmed}>
+            {busy ? 'Uploading…' : 'Upload screenshot set'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 

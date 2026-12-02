@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError } from '../../api/client'
+import { useQuery } from '@tanstack/react-query'
+import { ApiError, api } from '../../api/client'
 import { serverMessage, useReview, useSource } from '../../api/queries'
 import type { Severity, SourceDetail, SourceItem } from '../../api/records'
 import { Button } from '../../design/Button'
@@ -99,10 +100,13 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
         leftOut={source.left_out}
         actionError={act.isError ? (serverMessage(act.error) ?? "That didn't work. Try again.") : null}
       />
+      {source.kind === 'screenshot_set' ? (
+        <ScreenshotGallery projectKey={key} screens={source.screens} />
+      ) : null}
 
       <div className="review-layout">
         <section className="review-source" aria-label="Source document">
-          {source.text_pages.length ? (
+          {source.kind === 'screenshot_set' ? null : source.text_pages.length ? (
             source.text_pages.map((page) => (
               <article key={page.page} className="review-page">
                 <p className="overline">Page {page.page}</p>
@@ -199,6 +203,53 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
         </section>
       </div>
     </div>
+  )
+}
+
+function ScreenshotGallery({
+  projectKey,
+  screens,
+}: {
+  projectKey: string
+  screens: SourceDetail['screens']
+}) {
+  return (
+    <section className="screenshot-gallery" aria-label="Screens in this set">
+      <p className="faint small">Test data confirmed · {screens.length} screens</p>
+      <ol>
+        {screens.map((screen) => (
+          <ScreenshotCard key={screen.id} projectKey={projectKey} screen={screen} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function ScreenshotCard({
+  projectKey,
+  screen,
+}: {
+  projectKey: string
+  screen: SourceDetail['screens'][number]
+}) {
+  const link = useQuery({
+    queryKey: ['org', projectKey, 'screenshot-download', screen.file_id],
+    queryFn: () => api<{ url: string }>(`/api/files/${screen.file_id}/download/`),
+    enabled: screen.state === 'available',
+  })
+  return (
+    <li>
+      <span className="overline">Screen {screen.position}</span>
+      {link.data ? <img src={link.data.url} alt={screen.title} loading="lazy" /> : null}
+      <strong>{screen.title}</strong>
+      <span className="faint small">
+        {screen.state === 'available'
+          ? screen.file_name
+          : screen.state === 'infected' || screen.state === 'rejected'
+            ? 'Upload refused'
+            : 'Checking upload'}
+      </span>
+    </li>
   )
 }
 

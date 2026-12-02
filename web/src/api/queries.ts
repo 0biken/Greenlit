@@ -133,7 +133,11 @@ export function useUnsnooze() {
 type UploadStarted = components['schemas']['UploadStarted']
 
 /** Send one file through the file service: ask for a place, send the bytes, confirm. */
-export async function uploadFile(projectKey: string, file: File, kind: 'evidence' | 'prd'): Promise<string> {
+export async function uploadFile(
+  projectKey: string,
+  file: File,
+  kind: 'evidence' | 'prd' | 'screenshot',
+): Promise<string> {
   const started = await api<UploadStarted>(`/api/projects/${encodeURIComponent(projectKey)}/files/`, {
     method: 'POST',
     body: { kind, name: file.name, size: file.size },
@@ -524,6 +528,23 @@ export function useAddSource(key: string) {
       const body =
         'file' in input ? { file_id: await uploadFile(key, input.file, 'prd') } : { title: input.title, text: input.text }
       return api<SourceDetail>(`${project(key)}/sources/`, { method: 'POST', body })
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useAddScreenshotSet(key: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: async (input: { title: string; screens: { file: File; title: string }[] }) => {
+      const screens: { file_id: string; title: string }[] = []
+      for (const screen of input.screens) {
+        screens.push({ file_id: await uploadFile(key, screen.file, 'screenshot'), title: screen.title })
+      }
+      return api<SourceDetail>(`${project(key)}/sources/`, {
+        method: 'POST',
+        body: { title: input.title, screens, test_data_confirmed: true },
+      })
     },
     onSuccess: invalidate,
   })

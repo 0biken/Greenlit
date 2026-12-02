@@ -17,7 +17,13 @@ from apps.files.models import FileState, StoredFile
 from apps.requirements import services as requirements
 from apps.requirements.models import Requirement
 from apps.sources import parsing
-from apps.sources.models import SourceDocument, SourceExtraction, SourceKind, SourceState
+from apps.sources.models import (
+    SourceDocument,
+    SourceExtraction,
+    SourceKind,
+    SourceScreenshot,
+    SourceState,
+)
 
 MAX_PASTED_CHARS = parsing.MAX_PAGES * parsing.PASTED_PAGE_CHARS
 USABLE_FILE_STATES = (FileState.PENDING, FileState.SCANNING, FileState.AVAILABLE)
@@ -105,6 +111,76 @@ def create_from_file(project: Project, actor, *, file_id, title: str = "") -> So
         audit.record("source.added", "source_document", document.pk, actor=actor)
         if stored.state == FileState.AVAILABLE:
             start_parsing(document, actor)
+    return document
+
+
+def create_screenshot_set(
+    project: Project,
+    actor,
+    *,
+    title: str,
+    screens: list[dict],
+    test_data_confirmed: bool,
+) -> SourceDocument:
+    """Store an ordered, named batch of scanned or scanning screenshots (M7-01)."""
+    from apps.files.models import FileState
+
+    if not test_data_confirmed:
+        raise ServiceError("Confirm that these screenshots use test data.")
+    title = title.strip()
+    if not title:
+        raise ServiceError("Give this screenshot set a title.")
+    if not 1 <= len(screens) <= 30:
+        raise ServiceError("Upload between 1 and 30 screenshots.")
+
+    file_ids = [screen["file_id"] for screen in screens]
+    if len(set(file_ids)) != len(file_ids):
+        raise ServiceError("A screenshot can appear only once in a set.")
+    files = {
+        file.pk: file
+        for file in StoredFile.objects.filter(pk__in=file_ids, project=project, kind="screenshot")
+    }
+    if len(files) != len(file_ids):
+        raise ServiceError("One or more screenshots do not belong to this project.")
+    if any(
+        files[file_id].state in (FileState.REJECTED, FileState.INFECTED) for file_id in file_ids
+    ):
+        raise ServiceError("A screenshot was refused. Remove it and upload it again.")
+
+    with transaction.atomic():
+        document = SourceDocument.objects.create(
+            org_id=project.org_id,
+            project=project,
+            kind=SourceKind.SCREENSHOT_SET,
+            title=title[:200],
+            state=(
+                SourceState.READY
+                if all(files[file_id].state == FileState.AVAILABLE for file_id in file_ids)
+                else SourceState.WAITING
+            ),
+            test_data_confirmed=True,
+            created_by=actor,
+        )
+        SourceScreenshot.objects.bulk_create(
+            [
+                SourceScreenshot(
+                    org_id=project.org_id,
+                    document=document,
+                    file=files[screen["file_id"]],
+                    position=index,
+                    title=(screen["title"].strip() or files[screen["file_id"]].original_name)[:200],
+                    created_by=actor,
+                )
+                for index, screen in enumerate(screens, start=1)
+            ]
+        )
+        audit.record(
+            "source.screenshot_set_added",
+            "source_document",
+            document.pk,
+            actor=actor,
+            after={"screens": len(screens), "test_data_confirmed": True},
+        )
     return document
 
 

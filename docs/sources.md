@@ -15,13 +15,24 @@ How a PRD becomes reviewed requirements (FR-PLAN-01, FR-PLAN-02, FR-PLAN-04; AI 
 | Call (under `/api/projects/{key}/`) | Who | Does |
 | --- | --- | --- |
 | `GET sources/` | Anyone on the project | The project's sources with state, progress and draft counts |
-| `POST sources/` | Testers | `{file_id, title?}` for an uploaded PRD, or `{title, text}` for pasted text |
-| `GET sources/{id}/` | Anyone | The text by page, the drafts with where each is stated, the gaps list, how many drafts were left out, job progress |
+| `POST sources/` | Testers | `{file_id, title?}` for an uploaded PRD; `{title, text}` for pasted text; or an ordered screenshot set |
+| `GET sources/{id}/` | Anyone | The text by page, ordered screenshots, drafts with provenance, gaps, dropped count and job progress |
 | `POST sources/{id}/draft/` | Testers | Draft again. Passages that already have a draft are skipped; unchanged text is not paid for twice |
 | `POST sources/{id}/accept/` | Testers | Accept up to 20 drafts at once |
 | `POST requirements/{id}/review/` | Testers | `{decision: accepted or rejected, reason?, viewed_ms?}` |
 
 "Testers" are owners, admins, QA leads and QA engineers. A drafted requirement is edited with the ordinary requirement `PATCH`; it stays a draft and keeps its source.
+
+## Screenshot sets (M7-01)
+
+Upload each PNG, JPEG or WebP through the file service with kind `screenshot`, then create a source
+with `{title, test_data_confirmed: true, screens: [{file_id, title}, ...]}`. A set contains 1 to 30
+images from the same project. Array order is retained as each screen's position; `title` is editable
+before upload and defaults to the original filename when blank. The confirmation is recorded on the
+source and in its audit event. The set waits for pending malware scans, is ready when every file is
+available, and fails if any file is rejected. The detail screen shows the screens in order.
+
+F3 idea drafting and region citations are not part of this upload slice; they remain M7-02 and M7-03.
 
 ## Where a draft came from
 
@@ -58,4 +69,4 @@ In every case the document is kept and requirements can still be added by hand.
 - **PDF sections are pages.** Headings in a PDF cannot be told from body text reliably, so each page is one section. Markdown and DOCX use their headings.
 - **DOCX pages are by length**, about 3,000 characters each, because Word files do not store page breaks in a readable way.
 - **Progress is polled** every two seconds (D-010 is open). Locally there is no worker, so drafting finishes inside the request that started it and progress is never seen moving.
-- Only PRDs are sources so far. Screenshot sets and old QA reports are M7.
+- Screenshot sets can be stored and reviewed in order. AI screen-idea drafting remains M7-02; old QA reports remain M7-04 and M7-05.

@@ -2481,9 +2481,8 @@ paths:
   /api/projects/{key}/sources/:
     get:
       operationId: projects_sources_list
-      description: |-
-        GET: the project's source documents. POST: add a PRD, either a file already uploaded
-        with kind `prd` (`file_id`) or pasted `text` (FR-PLAN-01).
+      description: 'GET: project sources. POST: add pasted/uploaded PRD text or an
+        ordered screenshot set.'
       parameters:
       - in: path
         name: key
@@ -2511,9 +2510,8 @@ paths:
           description: ''
     post:
       operationId: projects_sources_create
-      description: |-
-        GET: the project's source documents. POST: add a PRD, either a file already uploaded
-        with kind `prd` (`file_id`) or pasted `text` (FR-PLAN-01).
+      description: 'GET: project sources. POST: add pasted/uploaded PRD text or an
+        ordered screenshot set.'
       parameters:
       - in: path
         name: key
@@ -5238,6 +5236,18 @@ components:
       description: |-
         * `in_progress` - In Progress
         * `complete` - Complete
+    ScreenshotInput:
+      type: object
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+      required:
+      - file_id
+      - title
     SeverityEnum:
       enum:
       - critical
@@ -5396,6 +5406,15 @@ components:
           type: string
           description: Or the PRD pasted as text
           maxLength: 600000
+        test_data_confirmed:
+          type: boolean
+          default: false
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScreenshotInput'
+          maxItems: 30
+          minItems: 1
     SourceDetail:
       type: object
       properties:
@@ -5417,6 +5436,8 @@ components:
         file_name:
           type: string
           nullable: true
+        test_data_confirmed:
+          type: boolean
         added_by:
           type: string
           nullable: true
@@ -5433,6 +5454,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/JobProgress'
           nullable: true
+        screenshot_count:
+          type: integer
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceScreenshot'
         text_pages:
           type: array
           items:
@@ -5474,7 +5501,10 @@ components:
       - pages
       - pasted
       - rejected
+      - screens
+      - screenshot_count
       - state
+      - test_data_confirmed
       - text_pages
       - title
     SourceItem:
@@ -5565,6 +5595,8 @@ components:
         file_name:
           type: string
           nullable: true
+        test_data_confirmed:
+          type: boolean
         added_by:
           type: string
           nullable: true
@@ -5581,6 +5613,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/JobProgress'
           nullable: true
+        screenshot_count:
+          type: integer
       required:
       - accepted
       - added_at
@@ -5594,6 +5628,32 @@ components:
       - pages
       - pasted
       - rejected
+      - screenshot_count
+      - state
+      - test_data_confirmed
+      - title
+    SourceScreenshot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+        position:
+          type: integer
+        title:
+          type: string
+        state:
+          type: string
+      required:
+      - file_id
+      - file_name
+      - id
+      - position
       - state
       - title
     State4b9Enum:

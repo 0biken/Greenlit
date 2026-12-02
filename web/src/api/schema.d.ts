@@ -1129,16 +1129,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description GET: the project's source documents. POST: add a PRD, either a file already uploaded
-         *     with kind `prd` (`file_id`) or pasted `text` (FR-PLAN-01).
-         */
+        /** @description GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set. */
         get: operations["projects_sources_list"];
         put?: never;
-        /**
-         * @description GET: the project's source documents. POST: add a PRD, either a file already uploaded
-         *     with kind `prd` (`file_id`) or pasted `text` (FR-PLAN-01).
-         */
+        /** @description GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set. */
         post: operations["projects_sources_create"];
         delete?: never;
         options?: never;
@@ -2264,6 +2258,11 @@ export interface components {
          * @enum {string}
          */
         RunStateEnum: "in_progress" | "complete";
+        ScreenshotInput: {
+            /** Format: uuid */
+            file_id: string;
+            title: string;
+        };
         /**
          * @description * `critical` - Critical
          *     * `high` - High
@@ -2335,6 +2334,9 @@ export interface components {
             file_id?: string;
             /** @description Or the PRD pasted as text */
             text?: string;
+            /** @default false */
+            test_data_confirmed: boolean;
+            screens?: components["schemas"]["ScreenshotInput"][];
         };
         SourceDetail: {
             /** Format: uuid */
@@ -2346,6 +2348,7 @@ export interface components {
             pages: number;
             pasted: boolean;
             file_name: string | null;
+            test_data_confirmed: boolean;
             added_by: string | null;
             /** Format: date-time */
             added_at: string;
@@ -2353,6 +2356,8 @@ export interface components {
             accepted: number;
             rejected: number;
             job: components["schemas"]["JobProgress"] | null;
+            screenshot_count: number;
+            screens: components["schemas"]["SourceScreenshot"][];
             text_pages: components["schemas"]["SourcePage"][];
             items: components["schemas"]["SourceItem"][];
             gaps: string[];
@@ -2395,6 +2400,7 @@ export interface components {
             pages: number;
             pasted: boolean;
             file_name: string | null;
+            test_data_confirmed: boolean;
             added_by: string | null;
             /** Format: date-time */
             added_at: string;
@@ -2402,6 +2408,17 @@ export interface components {
             accepted: number;
             rejected: number;
             job: components["schemas"]["JobProgress"] | null;
+            screenshot_count: number;
+        };
+        SourceScreenshot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            file_id: string;
+            file_name: string;
+            position: number;
+            title: string;
+            state: string;
         };
         /**
          * @description * `active` - active

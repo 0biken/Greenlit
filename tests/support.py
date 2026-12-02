@@ -204,6 +204,7 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
     from apps.requirements.services import create_requirement
     from apps.runs import services as runs
     from apps.runs.models import CaseResult
+    from apps.sources.models import SourceDocument, SourceKind, SourceScreenshot, SourceState
 
     requirement = create_requirement(
         project, lead, title=f"{label} checkout", text=f"{label} users can pay by card."
@@ -271,6 +272,26 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
         f"{label} shoppers can also collect their order in the shop.",
     )
     source_jobs.draft_requirements(Job.objects.get(pk=source.job_id), str(source.pk))
+    screenshot_file = stored_file(org, project, f"{label} checkout.png")
+    screenshot_file.kind = "screenshot"
+    screenshot_file.save(update_fields=["kind", "updated_at"])
+    screenshot_set = SourceDocument.objects.create(
+        org_id=org.id,
+        project=project,
+        kind=SourceKind.SCREENSHOT_SET,
+        title=f"{label} checkout screens",
+        state=SourceState.READY,
+        test_data_confirmed=True,
+        created_by=lead,
+    )
+    SourceScreenshot.objects.create(
+        org_id=org.id,
+        document=screenshot_set,
+        file=screenshot_file,
+        position=1,
+        title="Checkout",
+        created_by=lead,
+    )
     AiDroppedItem.objects.create(
         org_id=org.id,
         call=AiCall.objects.filter(source_id=source.pk).first(),
@@ -287,6 +308,8 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
     case_draft = plans.TestCase.objects.filter(project=project).exclude(pk=case.pk).first()
     return {
         "source": source,
+        "screenshot_set": screenshot_set,
+        "screenshot_file": screenshot_file,
         "share_link": share_link,
         "share_token": share_token,
         "requirement": requirement,

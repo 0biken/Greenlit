@@ -20,6 +20,15 @@ from apps.sources.models import SourceDocument, SourceKind, SourceState
 # --- shapes ----------------------------------------------------------------------------------
 
 
+class SourceScreenshotSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    file_id = serializers.UUIDField()
+    file_name = serializers.CharField()
+    position = serializers.IntegerField()
+    title = serializers.CharField()
+    state = serializers.CharField()
+
+
 class SourceRowSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     title = serializers.CharField()
@@ -29,12 +38,14 @@ class SourceRowSerializer(serializers.Serializer):
     pages = serializers.IntegerField()
     pasted = serializers.BooleanField()
     file_name = serializers.CharField(allow_null=True)
+    test_data_confirmed = serializers.BooleanField()
     added_by = serializers.CharField(allow_null=True)
     added_at = serializers.DateTimeField()
     drafts = serializers.IntegerField()
     accepted = serializers.IntegerField()
     rejected = serializers.IntegerField()
     job = JobProgressSerializer(allow_null=True)
+    screenshot_count = serializers.IntegerField()
 
 
 class SourcePageSerializer(serializers.Serializer):
@@ -65,6 +76,7 @@ class SourceActionsSerializer(serializers.Serializer):
 
 
 class SourceDetailSerializer(SourceRowSerializer):
+    screens = SourceScreenshotSerializer(many=True)
     text_pages = SourcePageSerializer(many=True)
     items = SourceItemSerializer(many=True)
     gaps = serializers.ListField(child=serializers.CharField())
@@ -74,11 +86,20 @@ class SourceDetailSerializer(SourceRowSerializer):
     actions = SourceActionsSerializer()
 
 
+class ScreenshotInputSerializer(serializers.Serializer):
+    file_id = serializers.UUIDField()
+    title = serializers.CharField(max_length=200, allow_blank=True)
+
+
 class SourceCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200, required=False, allow_blank=True)
     file_id = serializers.UUIDField(required=False, help_text="A file uploaded with kind prd")
     text = serializers.CharField(
         max_length=services.MAX_PASTED_CHARS, required=False, help_text="Or the PRD pasted as text"
+    )
+    test_data_confirmed = serializers.BooleanField(required=False, default=False)
+    screens = serializers.ListField(
+        child=ScreenshotInputSerializer(), required=False, min_length=1, max_length=30
     )
 
 
@@ -89,6 +110,7 @@ def source_or_404(project: Project, source_id: UUID) -> SourceDocument:
     document = (
         SourceDocument.objects.filter(project=project, pk=source_id)
         .select_related("file", "created_by", "project")
+        .prefetch_related("screenshots__file")
         .first()
     )
     if document is None:
@@ -113,17 +135,26 @@ def _detail(request, document: SourceDocument) -> Response:
     [*requires({"GET": Action.VIEW, "POST": Action.WRITE_TESTING}), flag_required("plan")]
 )
 def sources(request, key: str):
-    """GET: the project's source documents. POST: add a PRD, either a file already uploaded
-    with kind `prd` (`file_id`) or pasted `text` (FR-PLAN-01)."""
+    """GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set."""
     project = project_or_404(request, key)
     if request.method == "GET":
         return Response(SourceRowSerializer(queries.source_list(project), many=True).data)
     body = SourceCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data
-    if bool(data.get("file_id")) == bool(data.get("text")):
-        raise ValidationError({"detail": "Send an uploaded file or pasted text, one of the two."})
-    if data.get("file_id"):
+    modes = [bool(data.get("file_id")), bool(data.get("text")), bool(data.get("screens"))]
+    if sum(modes) != 1:
+        raise ValidationError({"detail": "Send one uploaded file, pasted text or screenshot set."})
+    if data.get("screens"):
+        made = _run(
+            services.create_screenshot_set,
+            project,
+            request.user,
+            title=data.get("title", ""),
+            screens=data["screens"],
+            test_data_confirmed=data["test_data_confirmed"],
+        )
+    elif data.get("file_id"):
         made = _run(
             services.create_from_file,
             project,

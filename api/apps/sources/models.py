@@ -33,6 +33,7 @@ class SourceDocument(TenantModel):
     )
     failure = models.CharField(max_length=300, blank=True)  # written for people
     text_sha256 = models.CharField(max_length=64, blank=True)
+    test_data_confirmed = models.BooleanField(default=False)
     # The newest parsing or drafting job, for showing progress.
     job_id = models.UUIDField(null=True, blank=True)
 
@@ -47,3 +48,25 @@ class SourceExtraction(TenantModel):
     text = models.TextField()
     pages = models.JSONField(default=list)  # [{"page": 1, "start": 0, "end": 1840}]
     sections = models.JSONField(default=list)  # [{"heading": "...", "page": 1, "start", "end"}]
+
+
+class SourceScreenshot(TenantModel):
+    """An ordered, named screenshot in a project screenshot set (M7-01)."""
+
+    document = models.ForeignKey(
+        SourceDocument, on_delete=models.PROTECT, related_name="screenshots"
+    )
+    file = models.ForeignKey("files.StoredFile", on_delete=models.PROTECT, related_name="+")
+    position = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document", "position"], name="source_screenshot_position_unique"
+            ),
+            models.UniqueConstraint(
+                fields=["document", "file"], name="source_screenshot_file_unique"
+            ),
+        ]
+        ordering = ["position"]

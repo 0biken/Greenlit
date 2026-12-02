@@ -120,8 +120,9 @@ SAMPLES = {
         "decision": "accepted"
     },
     ("api/projects/<str:key>/sources/", "post"): lambda ctx: {
-        "title": "Pasted PRD",
-        "text": f"Rule {next(_counter)}: a cashier must check every item twice.",
+        "title": "Checkout screenshots",
+        "test_data_confirmed": True,
+        "screens": [{"file_id": ctx["fresh_screenshot"](), "title": "Checkout"}],
     },
     ("api/projects/<str:key>/sources/<uuid:source_id>/draft/", "post"): lambda ctx: {},
     ("api/projects/<str:key>/sources/<uuid:source_id>/accept/", "post"): lambda ctx: {
@@ -263,6 +264,13 @@ def _org_with_a_member_of_each_role():
             ProjectMember.objects.create(org_id=org.id, project=project, user=user)
         return str(user.id)
 
+    def fresh_screenshot() -> str:
+        with org_scope(org.id):
+            screenshot = stored_file(org, project, f"screen{next(_counter)}.png")
+            screenshot.kind = "screenshot"
+            screenshot.save(update_fields=["kind", "updated_at"])
+            return str(screenshot.pk)
+
     def fresh_invitation() -> str:
         with org_scope(org.id):
             invitation = Invitation.objects.create(
@@ -379,6 +387,7 @@ def _org_with_a_member_of_each_role():
             ),
         },
         "fresh_member": fresh_member,
+        "fresh_screenshot": fresh_screenshot,
         "fresh_draft": fresh_draft,
         "fresh_case_draft": fresh_case_draft,
         "requirement_no": requirement.display_no,

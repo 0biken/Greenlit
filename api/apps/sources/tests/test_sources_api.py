@@ -1,4 +1,4 @@
-"""Sources, requirement drafting and draft review through the API (M2-01 to M2-07, M2-09)."""
+"""Sources, requirement drafting and screenshot sets through the API (M2, M7-01)."""
 
 import pytest
 from tests.lab import Lab
@@ -6,12 +6,12 @@ from tests.lab import Lab
 from apps.ai.models import AiCall, AiDraft, AiDroppedItem
 from apps.ai.providers import ProviderUnavailable
 from apps.ai.tests.fakes import SCRIPTED, Scripted
-from apps.core.models import AuditEvent, Job, Organisation
+from apps.core.models import AuditEvent, Job, Organisation, Project
 from apps.files.models import FileState, StoredFile
 from apps.files.storage import get_storage
 from apps.requirements.models import Requirement
 from apps.sources import jobs
-from apps.sources.models import SourceDocument
+from apps.sources.models import SourceDocument, SourceScreenshot
 
 pytestmark = pytest.mark.django_db
 P = "/api/projects/lab"
@@ -309,6 +309,104 @@ def upload(lab, name: str, data: bytes, state=FileState.AVAILABLE, detected="mar
             kind="prd", state=state, detected_type=detected
         )
     return stored
+
+
+def upload_screenshot(lab, name: str, state=FileState.AVAILABLE):
+    with lab.scope():
+        stored = lab.file(name)
+        StoredFile.objects.filter(pk=stored.pk).update(kind="screenshot", state=state)
+    return stored
+
+
+def test_screenshot_set_upload_preserves_order_names_and_test_data_confirmation(lab):
+    first = upload_screenshot(lab, "screen-1.png")
+    second = upload_screenshot(lab, "screen-2.png")
+    response = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/sources/",
+        {
+            "title": "Checkout flow",
+            "test_data_confirmed": True,
+            "screens": [
+                {"file_id": str(first.pk), "title": "Cart"},
+                {"file_id": str(second.pk), "title": "Payment review"},
+            ],
+        },
+    )
+    assert response.status_code == 201, response.content
+    body = response.json()
+    assert body["kind"] == "screenshot_set"
+    assert body["state"] == "ready"
+    assert [(screen["position"], screen["title"]) for screen in body["screens"]] == [
+        (1, "Cart"),
+        (2, "Payment review"),
+    ]
+    with lab.scope():
+        source_screens = list(
+            SourceScreenshot.objects.filter(document_id=body["id"]).order_by("position")
+        )
+        assert [screen.file_id for screen in source_screens] == [first.pk, second.pk]
+
+
+def test_screenshot_set_requires_test_data_confirmation_and_scanned_screens(lab):
+    screen = upload_screenshot(lab, "waiting.png", state=FileState.SCANNING)
+    missing_confirmation = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/sources/",
+        {"title": "Screens", "screens": [{"file_id": str(screen.pk), "title": "Home"}]},
+    )
+    assert missing_confirmation.status_code == 400
+
+    accepted = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/sources/",
+        {
+            "title": "Screens",
+            "test_data_confirmed": True,
+            "screens": [{"file_id": str(screen.pk), "title": "Home"}],
+        },
+    )
+    assert accepted.status_code == 201
+    assert accepted.json()["state"] == "waiting"
+
+    with lab.scope():
+        StoredFile.objects.filter(pk=screen.pk).update(
+            state=FileState.REJECTED, rejection_reason="The file was refused."
+        )
+    assert source(lab, accepted.json()["id"])["state"] == "failed"
+
+
+def test_screenshot_set_rejects_duplicate_and_foreign_project_files(lab):
+    screen = upload_screenshot(lab, "one.png")
+    duplicate = str(screen.pk)
+    body = {
+        "title": "Screens",
+        "test_data_confirmed": True,
+        "screens": [
+            {"file_id": duplicate, "title": "One"},
+            {"file_id": duplicate, "title": "Again"},
+        ],
+    }
+    assert lab.call(lab.tester, "post", f"{P}/sources/", body).status_code == 400
+
+    foreign = upload_screenshot(lab, "foreign.png")
+    with lab.scope():
+        other_project = Project.objects.create(org_id=lab.id, name="Other", key="OTHER")
+        StoredFile.objects.filter(pk=foreign.pk).update(project_id=other_project.pk)
+    response = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/sources/",
+        {
+            "title": "Foreign",
+            "test_data_confirmed": True,
+            "screens": [{"file_id": str(foreign.pk), "title": "Secret"}],
+        },
+    )
+    assert response.status_code == 400
 
 
 def test_an_uploaded_prd_is_parsed_then_drafted(lab):
