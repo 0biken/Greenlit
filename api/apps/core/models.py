@@ -185,6 +185,7 @@ class CounterKind(models.TextChoices):
     EVIDENCE = "EV"
     DEFECT = "BUG"
     REPORT = "RPT"
+    CHANGE_REQUEST = "CR"
 
 
 class ProjectCounter(TenantModel):

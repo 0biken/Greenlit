@@ -99,6 +99,8 @@ class StubProvider:
             answer = self._flows(request.document)
         elif request.feature == "draft_defect":
             answer = self._defect(request)
+        elif request.feature == "plan_change":
+            answer = self._change(request)
         else:
             raise ProviderUnavailable(f"The stub provider cannot do {request.feature}.")
         text = json.dumps(answer)
@@ -218,6 +220,62 @@ class StubProvider:
             "evidence": evidence,
             "duplicates": duplicates,
             "gaps": ["The stub provider cannot read images or recordings."],
+        }
+
+    def _change(self, request: Request) -> dict:
+        """F7 by rule: a record whose title shares a word of four letters or more with the
+        change request is affected. Affected requirements are changed and their cases rerun;
+        one developer task carries the request itself."""
+        words = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", request.document)}
+        records = re.findall(r"^((?:REQ|TC)-\d+): (.+)$", request.existing, re.MULTILINE)
+        hit = [
+            (ident, title)
+            for ident, title in records
+            if words & {w.lower() for w in re.findall(r"[A-Za-z]{4,}", title)}
+        ]
+        reqs = [i for i, _ in hit if i.startswith("REQ-")]
+        cases = [i for i, _ in hit if i.startswith("TC-")]
+        first = request.document.strip().splitlines()[0][:100] if request.document.strip() else ""
+        tasks = [
+            {
+                "kind": "change_requirement",
+                "title": f"Update {i}: {t}"[:120],
+                "detail": "",
+                "refs": [i],
+            }
+            for i, t in hit
+            if i in reqs
+        ]
+        tasks += [
+            {"kind": "rerun_case", "title": f"Rerun {i}: {t}"[:120], "detail": "", "refs": [i]}
+            for i, t in hit
+            if i in cases
+        ]
+        tasks.append(
+            {
+                "kind": "write_case",
+                "title": "Write a case for the change",
+                "detail": "",
+                "refs": reqs[:3],
+            }
+        )
+        tasks.append(
+            {
+                "kind": "dev_task",
+                "title": first or "Make the change",
+                "detail": "",
+                "refs": reqs[:3],
+            }
+        )
+        return {
+            "tasks": tasks,
+            "impact": {
+                "requirements": reqs,
+                "cases": cases,
+                "reruns": cases,
+                "risk": "The stub provider matches titles by shared words only.",
+            },
+            "gaps": [],
         }
 
     def _flows(self, document: str) -> dict:

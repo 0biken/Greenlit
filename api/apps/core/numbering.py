@@ -13,7 +13,7 @@ from django.db import transaction
 from apps.core.models import CounterKind, ProjectCounter
 
 # Minimum digits per kind, from the examples in DATA §4 (REQ-102, TP-3, TC-0042, RUN-019,
-# EV-0310, BUG-1042, RPT-008). Longer numbers are never cut.
+# EV-0310, BUG-1042, RPT-008, CR-12). Longer numbers are never cut.
 PAD = {
     CounterKind.REQUIREMENT: 1,
     CounterKind.TEST_PLAN: 1,
@@ -22,6 +22,7 @@ PAD = {
     CounterKind.EVIDENCE: 4,
     CounterKind.DEFECT: 1,
     CounterKind.REPORT: 3,
+    CounterKind.CHANGE_REQUEST: 1,
 }
 
 _KINDS = "|".join(sorted((k.value for k in CounterKind), key=len, reverse=True))

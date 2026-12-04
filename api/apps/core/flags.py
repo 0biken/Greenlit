@@ -10,7 +10,7 @@ from django.core.exceptions import ImproperlyConfigured
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import BasePermission
 
-MODULE_FLAGS: tuple[str, ...] = ("plan", "shot", "imp", "tc", "run", "def", "inb", "rpt")
+MODULE_FLAGS: tuple[str, ...] = ("plan", "shot", "imp", "tc", "run", "def", "inb", "rpt", "chg")
 
 
 def enabled_flags() -> frozenset[str]:
