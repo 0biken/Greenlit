@@ -267,3 +267,135 @@ def summary_ok(summary: str, *, facts: dict) -> str | None:
     if set(_numbers_in(summary, str(facts.get("release", "")) or "\0")) - allowed:
         return WRONG_NUMBER
     return None
+
+
+# --- F3: screens -----------------------------------------------------------------------------
+
+UNKNOWN_SCREEN = "unknown_screen"
+FLOW_STEPS_MAX = 15
+
+
+def check_screen_ideas(screens: list[dict], labels: set[str]) -> tuple[dict[str, dict], list]:
+    """Per screen label: its purpose and the ideas that passed. An idea about a screen not in
+    the batch, with a region outside the image, an empty or overlong title, no steps or too
+    many is dropped."""
+    kept: dict[str, dict] = {}
+    dropped: list[tuple[str, dict]] = []
+    for screen in screens:
+        label = screen.get("screen", "")
+        if label not in labels:
+            dropped.append((UNKNOWN_SCREEN, {"screen": label}))
+            continue
+        entry = kept.setdefault(label, {"purpose": screen.get("purpose", "")[:300], "ideas": []})
+        for idea in screen.get("ideas", []):
+            title = idea.get("title", "").strip()
+            steps = [s.strip() for s in idea.get("steps", []) if s.strip()]
+            if not title or len(title) > TITLE_MAX:
+                dropped.append((TOO_LONG, {"screen": label, "title": title[:200]}))
+            elif not steps or len(steps) > STEPS_MAX:
+                dropped.append((EMPTY_STEP, {"screen": label, "title": title}))
+            elif idea.get("region") is not None and not region_ok(idea["region"]):
+                dropped.append((OUTSIDE_IMAGE, {"screen": label, "title": title}))
+            else:
+                entry["ideas"].append({**idea, "title": title, "steps": steps})
+    return kept, dropped
+
+
+def check_flows(flows: list[dict], labels: set[str]) -> tuple[list[dict], list]:
+    """A flow naming a screen not in the set, or with fewer than two or too many steps, is
+    dropped whole: a flow with a hole in it would mislead."""
+    kept: list[dict] = []
+    dropped: list[tuple[str, dict]] = []
+    for flow in flows:
+        name = flow.get("name", "").strip()
+        steps = flow.get("steps", [])
+        unknown = [s.get("screen") for s in steps if s.get("screen") not in labels]
+        if unknown:
+            dropped.append((UNKNOWN_SCREEN, {"flow": name[:200], "screens": unknown[:5]}))
+        elif not name or len(name) > TITLE_MAX or not 2 <= len(steps) <= FLOW_STEPS_MAX:
+            dropped.append((TOO_LONG, {"flow": name[:200]}))
+        else:
+            kept.append({"name": name, "steps": steps})
+    return kept, dropped
+
+
+# --- F6: bug report from evidence --------------------------------------------------------------
+
+UNKNOWN_FILE = "unknown_file"
+NO_SEVERITY_REASON = "no_severity_reason"
+STATES_CAUSE = "states_cause"
+CAUSE_PATTERN = re.compile(r"\b(because|caused by|due to|the cause|root cause)\b", re.I)
+
+
+def _without_cause(text: str) -> tuple[str, bool]:
+    """The text with any sentence that states a cause taken out (AI §3 F6 must not)."""
+    sentences = re.findall(r"[^.!?\n]+[.!?]?\s*", text)
+    kept = [s for s in sentences if not CAUSE_PATTERN.search(s)]
+    return "".join(kept).strip(), len(kept) != len(sentences)
+
+
+def check_defect(reply: dict, *, labels: dict[str, bool], open_ids: set[str]) -> tuple[dict, list]:
+    """The parts of an F6 reply that pass. `labels` maps each evidence label to whether it is a
+    recording. Pointers to unknown files or outside an image, duplicates that are not open bugs
+    on the project, and a severity with no stated reason are dropped; sentences that state a
+    cause are taken out. The report itself is always kept: the bug exists already."""
+    dropped: list[tuple[str, dict]] = []
+    out: dict = {}
+    title = reply.get("title", "").strip()
+    if len(title) > TITLE_MAX:
+        dropped.append((TOO_LONG, {"field": "title"}))
+        title = title[:TITLE_MAX].rsplit(" ", 1)[0]
+    out["title"] = title
+    steps = [s.strip() for s in reply.get("steps", []) if s.strip()]
+    if len(steps) > STEPS_MAX:
+        dropped.append((TOO_LONG, {"field": "steps"}))
+        steps = steps[:STEPS_MAX]
+    for name in ("expected", "actual"):
+        text, cut = _without_cause(reply.get(name, ""))
+        if cut:
+            dropped.append((STATES_CAUSE, {"field": name}))
+        out[name] = text
+    cut_steps = [s for s in steps if CAUSE_PATTERN.search(s)]
+    if cut_steps:
+        dropped.append((STATES_CAUSE, {"field": "steps"}))
+    out["steps"] = [s for s in steps if s not in cut_steps]
+    out["area"] = reply.get("area", "").strip()[:80]
+    severity = reply.get("severity", "")
+    if severity and not reply.get("severity_reason", "").strip():
+        dropped.append((NO_SEVERITY_REASON, {"severity": severity}))
+        severity = ""
+    out["severity"] = severity
+    out["severity_reason"] = reply.get("severity_reason", "").strip()[:300] if severity else ""
+    pointers = []
+    for pointer in reply.get("evidence", []):
+        label = pointer.get("file", "")
+        if label not in labels:
+            dropped.append((UNKNOWN_FILE, {"file": label[:20]}))
+            continue
+        region = pointer.get("region")
+        at = pointer.get("at_seconds")
+        if labels[label]:
+            region = None
+            at = at if isinstance(at, int | float) and at >= 0 else None
+        else:
+            at = None
+            if region is not None and not region_ok(region):
+                dropped.append((OUTSIDE_IMAGE, {"file": label}))
+                continue
+        pointers.append(
+            {
+                "file": label,
+                "region": region,
+                "at_seconds": at,
+                "note": pointer.get("note", "")[:200],
+            }
+        )
+    out["evidence"] = pointers
+    duplicates = []
+    for ident in reply.get("duplicates", []):
+        if ident in open_ids and ident not in duplicates:
+            duplicates.append(ident)
+        elif ident not in open_ids:
+            dropped.append((UNKNOWN_ID, {"id": str(ident)[:20]}))
+    out["duplicates"] = duplicates
+    return out, dropped

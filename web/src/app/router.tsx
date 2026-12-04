@@ -4,6 +4,7 @@ import { EnrolTotp, RequestReset, ResetPassword, SignIn, SignUp, TwoStep, Verify
 import { DefectDetailPage } from '../features/defects/DefectDetailPage'
 import { DefectsList } from '../features/defects/DefectsList'
 import { NewDefectPage } from '../features/defects/NewDefectPage'
+import { ReportBugPage } from '../features/defects/ReportBugPage'
 import { InboxPage } from '../features/inbox/InboxPage'
 import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
 import { NotFound } from '../features/NotFound'
@@ -27,6 +28,8 @@ import { DraftReview } from '../features/sources/DraftReview'
 import { SourcesList } from '../features/sources/SourcesList'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
+import { ScreenSetPage } from '../features/screens/ScreenSetPage'
+import { ScreensList } from '../features/screens/ScreensList'
 
 function RouteError() {
   const error = useRouteError()
@@ -62,6 +65,8 @@ export const router = createBrowserRouter([
       { path: ':projectKey', element: <ProjectHome /> },
       { path: ':projectKey/sources', element: <SourcesList /> },
       { path: ':projectKey/sources/:id', element: <DraftReview /> },
+      { path: ':projectKey/screens', element: <ScreensList /> },
+      { path: ':projectKey/screens/:id', element: <ScreenSetPage /> },
       { path: ':projectKey/requirements', element: <RequirementsList /> },
       { path: ':projectKey/requirements/new', element: <NewRequirementPage /> },
       { path: ':projectKey/requirements/:no', element: <RequirementPage /> },
@@ -77,6 +82,7 @@ export const router = createBrowserRouter([
       { path: ':projectKey/runs/:no', element: <RunPage /> },
       { path: ':projectKey/bugs', element: <DefectsList /> },
       { path: ':projectKey/bugs/new', element: <NewDefectPage /> },
+      { path: ':projectKey/bugs/report', element: <ReportBugPage /> },
       { path: ':projectKey/bugs/:no', element: <DefectDetailPage /> },
       { path: '*', element: <NotFound /> },
     ],

@@ -69,6 +69,11 @@ class Defect(TenantModel):
         max_length=10, choices=ReviewState.choices, default=ReviewState.ACCEPTED
     )
     origin = models.CharField(max_length=10, choices=Origin.choices, default=Origin.HUMAN)
+    # A bug reported from evidence (F6, FR-DEF-07): the reporter's own words, the job drafting
+    # the report, and what the AI suggested for the person who triages it (`reporting.TRIAGE`).
+    reporter_note = models.TextField(blank=True)
+    job_id = models.UUIDField(null=True, blank=True)
+    triage = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [

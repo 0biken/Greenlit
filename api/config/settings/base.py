@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.ai",
     "apps.sources",
+    "apps.screens",
     "apps.files",
 ]
 

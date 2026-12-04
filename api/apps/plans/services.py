@@ -132,8 +132,11 @@ def add_case(
     requirements: Iterable[Requirement] = (),
     review_state: str = ReviewState.ACCEPTED,
     origin: str = Origin.HUMAN,
+    source_locator: dict | None = None,
 ) -> CaseRevision:
-    """Add a new case to a draft: a test case, its first revision and the draft's pointer."""
+    """Add a new case to a draft: a test case, its first revision and the draft's pointer.
+    `source_locator` says where a case drafted from something other than a requirement came
+    from, such as a screen region (F3)."""
     _require_draft(draft)
     plan = draft.plan
     requirements = list(requirements)
@@ -151,6 +154,9 @@ def add_case(
     )
     with transaction.atomic():
         revision = _new_case(plan, actor, values, requirements, review_state, origin)
+        if source_locator:
+            revision.source_locator = source_locator
+            revision.save(update_fields=["source_locator"])
         _append(draft, revision)
     return revision
 

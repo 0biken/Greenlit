@@ -109,6 +109,7 @@ class SourceCreateSerializer(serializers.Serializer):
 def source_or_404(project: Project, source_id: UUID) -> SourceDocument:
     document = (
         SourceDocument.objects.filter(project=project, pk=source_id)
+        .exclude(kind=SourceKind.SCREENSHOT_SET)
         .select_related("file", "created_by", "project")
         .prefetch_related("screenshots__file")
         .first()

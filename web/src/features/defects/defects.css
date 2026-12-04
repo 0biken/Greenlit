@@ -231,3 +231,32 @@ select.input {
     flex: 1 1 auto;
   }
 }
+
+.defect-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.triage {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+.triage .dash-h {
+  margin: 0;
+}
+.triage-note {
+  display: grid;
+  gap: 4px;
+}
+.triage-note p {
+  margin: 0;
+}
+.triage-form {
+  display: grid;
+  gap: 12px;
+}

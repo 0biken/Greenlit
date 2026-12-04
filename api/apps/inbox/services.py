@@ -6,6 +6,7 @@ an item follows DATA §9:
   escalation time has passed (96 hours by default).
 - Defects closed with a failed retest: owner and leads, at once. Critical.
 - Ageing defects: owner and leads.
+- Bugs reported from evidence awaiting triage: their reporter, and leads and project managers.
 - Failures without a defect, and failures without evidence: whoever recorded the result.
 - Stale tests: the people who test (QA engineers, leads, admins, owners).
 - Requirements without tests: leads, admins and owners.
@@ -33,6 +34,7 @@ from apps.runs.models import CaseResult, Release, ReleaseState
 GROUPS = (
     "closed_failed_retest",
     "needs_retest",
+    "needs_triage",
     "assigned",
     "aging_defects",
     "unfiled_failures",
@@ -56,6 +58,8 @@ def _sees(item: Item, membership: Membership, now: datetime) -> bool:
         return assignee
     if item.group == "aging_defects":  # the developer fixing it first, then the leads
         return mine or assignee or lead
+    if item.group == "needs_triage":  # the reporter, and whoever can decide on it
+        return mine or lead
     if item.group == "closed_failed_retest":
         return mine or lead
     if item.group in ("unfiled_failures", "missing_evidence"):

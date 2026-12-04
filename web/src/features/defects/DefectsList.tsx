@@ -12,11 +12,13 @@ import './defects.css'
 
 const STATES = [
   { id: '', label: 'All' },
+  { id: 'needs_triage', label: 'Needs triage' },
   { id: 'retest_failed', label: 'Retest failed' },
   { id: 'needs_retest', label: 'Needs retest' },
   { id: 'open', label: 'Open' },
   { id: 'verified', label: 'Verified' },
   { id: 'decided', label: "Won't fix or deferred" },
+  { id: 'dismissed', label: 'Not a bug' },
 ]
 
 export const SEVERITY_WORD = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const
@@ -47,9 +49,14 @@ export function DefectsList() {
           </p>
           <h1 className="page-title">Defects</h1>
         </div>
-        <Link className="btn btn-primary" to={`${base}/new`}>
-          File a defect
-        </Link>
+        <div className="defect-head-actions">
+          <Link className="btn" to={`${base}/new`}>
+            File a defect
+          </Link>
+          <Link className="btn btn-primary" to={`${base}/report`}>
+            Report from a screenshot
+          </Link>
+        </div>
       </header>
       <ProjectNav projectKey={projectKey} />
 

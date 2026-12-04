@@ -5,6 +5,7 @@ which answers from the document itself without any network call, so the whole dr
 be built, tested and shown. A real provider is one more class here and a setting.
 """
 
+import base64
 import json
 import re
 from dataclasses import dataclass
@@ -21,12 +22,23 @@ class ProviderUnavailable(Exception):
 
 
 @dataclass(frozen=True)
+class Media:
+    """An image sent with a request (F3 screens, F6 evidence). `label` is how the document and
+    the reply refer to it, such as "S1"; the bytes are untrusted data like the document."""
+
+    label: str
+    mime: str
+    data: bytes
+
+
+@dataclass(frozen=True)
 class Request:
     feature: str
     instructions: str  # the ground rules and the feature's own instructions
     document: str  # untrusted text, sent inside its own delimited section
     existing: str  # this organisation's own records the model should know about
     schema: dict
+    images: tuple[Media, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +73,7 @@ _VAGUE = re.compile(
 
 
 _REQUIREMENT = re.compile(r"^\[(REQ-\d+)\] ", re.MULTILINE)
+_WHOLE = {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}
 UNSAID = "The requirement does not say what happens when the input is invalid"
 
 
@@ -80,6 +93,12 @@ class StubProvider:
             answer = self._release_report(request.document)
         elif request.feature == "recommend":
             answer = self._recommend(request.document)
+        elif request.feature == "draft_screen_ideas":
+            answer = self._screen_ideas(request)
+        elif request.feature == "draft_flows":
+            answer = self._flows(request.document)
+        elif request.feature == "draft_defect":
+            answer = self._defect(request)
         else:
             raise ProviderUnavailable(f"The stub provider cannot do {request.feature}.")
         text = json.dumps(answer)
@@ -132,6 +151,89 @@ class StubProvider:
             items = []
         lines = [{"text": i["text"], "refs": i.get("refs", [])} for i in items[:8]]
         return {"lines": lines, "gaps": []}
+
+    def _screen_ideas(self, request: Request) -> dict:
+        """F3 by rule: the stub cannot see pixels, so it suggests the checks every screen needs
+        and marks each one an assumption, naming the screen by its label."""
+        screens = []
+        for media in request.images:
+            name = media.label
+            screens.append(
+                {
+                    "screen": name,
+                    "purpose": f"Screen {name}; the stub cannot see what it shows.",
+                    "ideas": [
+                        {
+                            "title": f"{name} loads with its expected content",
+                            "kind": "happy",
+                            "steps": [f"Open screen {name}"],
+                            "expected": "Every element on the screenshot is shown.",
+                            "region": None,
+                            "assumption": True,
+                        },
+                        {
+                            "title": f"{name} shows an error state when loading fails",
+                            "kind": "error",
+                            "steps": [f"Open screen {name} with the network off"],
+                            "expected": "A message says what went wrong and how to retry.",
+                            "region": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0},
+                            "assumption": True,
+                        },
+                    ],
+                }
+            )
+        return {"screens": screens, "gaps": ["The stub provider cannot read images."]}
+
+    def _defect(self, request: Request) -> dict:
+        """F6 by rule: the note is the report. The stub cannot see the evidence, so it points at
+        each file whole and leaves the severity empty; an open bug with the same title is a
+        possible duplicate."""
+        note = re.search(r"^Note:\s*(.*)$", request.document, re.MULTILINE)
+        said = (note.group(1).strip() if note else "") or "Something went wrong"
+        title = said.split(".")[0].strip()[:100] or "Something went wrong"
+        steps = re.findall(r"^\d+\. (.+)$", request.document, re.MULTILINE)
+        expected = re.search(r"^Expected:\s*(.*)$", request.document, re.MULTILINE)
+        evidence = [
+            {
+                "file": media.label,
+                "region": None if media.mime.startswith("video/") else _WHOLE,
+                "at_seconds": 0 if media.mime.startswith("video/") else None,
+                "note": "The stub cannot see this file.",
+            }
+            for media in request.images
+        ]
+        duplicates = [
+            match.group(1)
+            for match in re.finditer(r"^(BUG-\d+): (.+)$", request.existing, re.MULTILINE)
+            if match.group(2).strip().lower() == title.lower()
+        ]
+        return {
+            "title": title,
+            "steps": steps or ["Follow the reporter's note"],
+            "expected": expected.group(1).strip() if expected else "",
+            "actual": said,
+            "area": "",
+            "severity": "",
+            "severity_reason": "",
+            "evidence": evidence,
+            "duplicates": duplicates,
+            "gaps": ["The stub provider cannot read images or recordings."],
+        }
+
+    def _flows(self, document: str) -> dict:
+        """One flow through the screens in the order given."""
+        labels = re.findall(r"^\[(S\d+)\]", document, re.MULTILINE)
+        if len(labels) < 2:
+            return {"flows": [], "gaps": []}
+        return {
+            "flows": [
+                {
+                    "name": "Through the screens in order",
+                    "steps": [{"screen": label, "action": f"Go to {label}"} for label in labels],
+                }
+            ],
+            "gaps": [],
+        }
 
     def _requirements(self, document: str) -> dict:
         requirements, gaps = [], []
@@ -196,9 +298,10 @@ class StubProvider:
 
 
 class GeminiProvider:
-    """Google's Gemini through its REST API. Only the prompt and the schema in the prompt are
-    sent: no tools, no files. The key comes from `GEMINI_API_KEY`; errors carry the status code
-    and never the reply body, which can echo document text."""
+    """Google's Gemini through its REST API. Only the prompt, the schema in the prompt and the
+    request's images (inline, each after its label) are sent: no tools, no stored files. The key
+    comes from `GEMINI_API_KEY`; errors carry the status code and never the reply body, which can
+    echo document text."""
 
     URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
@@ -209,8 +312,21 @@ class GeminiProvider:
     def complete(self, request: Request) -> Reply:
         if not self.key:
             raise ProviderUnavailable("GEMINI_API_KEY is not set.")
+        parts: list[dict[str, Any]] = [{"text": prompt(request)}]
+        for media in request.images:
+            # Each image follows its label, so the model can name it in its reply.
+            word = "Recording" if media.mime.startswith("video/") else "Image"
+            parts.append({"text": f"{word} {media.label}:"})
+            parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": media.mime,
+                        "data": base64.b64encode(media.data).decode("ascii"),
+                    }
+                }
+            )
         body: dict[str, Any] = {
-            "contents": [{"parts": [{"text": prompt(request)}]}],
+            "contents": [{"parts": parts}],
             # The schema is in the prompt; Gemini's own schema subset rejects some of ours.
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
         }

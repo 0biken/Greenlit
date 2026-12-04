@@ -29,6 +29,7 @@ import type {
   ShareLink,
   ShareLinkCreated,
   SharedReport,
+  Severity,
   TrackerStatus,
 } from './records'
 import type { components } from './schema'
@@ -62,6 +63,8 @@ export const keys = {
   defects: (key: string, filters: DefectFilters) => ['org', org(), 'project', key, 'defects', filters] as const,
   defect: (key: string, id: string) => ['org', org(), 'project', key, 'defect', id] as const,
   releases: (key: string) => ['org', org(), 'project', key, 'releases'] as const,
+  screenSets: (key: string) => ['org', org(), 'project', key, 'screens'] as const,
+  screenSet: (key: string, id: string) => ['org', org(), 'project', key, 'screens', id] as const,
   recommendations: (key: string, version = '') =>
     ['org', org(), 'project', key, 'recommendations', version] as const,
   plans: (key: string) => ['org', org(), 'project', key, 'plans'] as const,
@@ -279,7 +282,17 @@ export const useDefects = (key: string, filters: DefectFilters) =>
   })
 
 export const useDefect = (key: string, id: string) =>
-  useQuery({ queryKey: keys.defect(key, id), queryFn: () => api<DefectDetail>(defectUrl(key, id)) })
+  useQuery({
+    queryKey: keys.defect(key, id),
+    queryFn: () => api<DefectDetail>(defectUrl(key, id)),
+    // A bug reported from evidence is written up by a job: look again until it is done.
+    refetchInterval: (q) => {
+      const t = q.state.data?.triage
+      return t && q.state.data?.review_state === 'draft' && (t.state === 'waiting' || t.state === 'drafting')
+        ? 2000
+        : false
+    },
+  })
 
 export type DefectInput = Omit<DefectWrite, 'evidence_file_ids'> & { files?: File[] }
 
@@ -328,6 +341,47 @@ export function useDecideDefect(key: string, id: string) {
   return useMutation({
     mutationFn: (body: { decision: 'wont_fix' | 'deferred'; reason: string }) =>
       api(`${defectUrl(key, id)}decision/`, { method: 'POST', body }),
+    onSuccess: invalidate,
+  })
+}
+
+export type ReportBugInput = { note: string; files: File[]; release?: string | null; found_in_result?: string | null }
+
+/** Report a bug from screenshots or a recording (FR-DEF-07): filed at once as Needs triage. */
+export function useReportBug(key: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: async ({ files, ...body }: ReportBugInput) => {
+      const ids: string[] = []
+      for (const file of files) ids.push(await uploadEvidence(key, file))
+      return api<DefectDetail>(`${project(key)}/defects/report/`, {
+        method: 'POST',
+        body: { ...body, evidence_file_ids: ids },
+      })
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export type TriageInput = {
+  severity: Severity
+  assignee_id?: string | null
+  title?: string
+  area?: string
+}
+
+/** Confirm, dismiss or write up again a bug in Needs triage (FR-DEF-08). */
+export function useTriageDefect(key: string, id: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (
+      a: { do: 'confirm'; body: TriageInput } | { do: 'dismiss'; reason: string } | { do: 'write_up' },
+    ) =>
+      a.do === 'confirm'
+        ? api<DefectDetail>(`${defectUrl(key, id)}triage/`, { method: 'POST', body: a.body })
+        : a.do === 'dismiss'
+          ? api<DefectDetail>(`${defectUrl(key, id)}dismiss/`, { method: 'POST', body: { reason: a.reason } })
+          : api<DefectDetail>(`${defectUrl(key, id)}write-up/`, { method: 'POST' }),
     onSuccess: invalidate,
   })
 }
@@ -675,6 +729,75 @@ export function useCaseReview(key: string, planId: string) {
           return api(`${base}${action.number}/`, { method: 'PATCH', body: action.body })
       }
     },
+    onSuccess: invalidate,
+  })
+}
+
+// ---- screens (F3) ----------------------------------------------------------------------------
+
+export type ScreenSetRow = components['schemas']['ScreenSetRow']
+export type ScreenSet = components['schemas']['ScreenSet']
+export type Screen = components['schemas']['Screen']
+export type ScreenIdea = components['schemas']['ScreenIdea']
+export type UserFlow = components['schemas']['UserFlow']
+
+const screensUrl = (key: string) => `${project(key)}/screens/`
+
+export const useScreenSets = (key: string) =>
+  useQuery({ queryKey: keys.screenSets(key), queryFn: () => api<ScreenSetRow[]>(screensUrl(key)) })
+
+export const useScreenSet = (key: string, id: string) =>
+  useQuery({
+    queryKey: keys.screenSet(key, id),
+    queryFn: () => api<ScreenSet>(`${screensUrl(key)}${id}/`),
+    refetchInterval: (query) => {
+      const data = query.state.data
+      return data && (data.job?.running || data.state === 'waiting' || data.state === 'parsing') ? BUSY_EVERY_MS : false
+    },
+  })
+
+/** Upload the screenshots in order, then make them a set the AI reads. */
+export function useAddScreenSet(key: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: async ({ title, files }: { title: string; files: File[] }) => {
+      const ids: string[] = []
+      for (const file of files) ids.push(await uploadFile(key, file, 'screenshot'))
+      return api<ScreenSet>(screensUrl(key), { method: 'POST', body: { title, file_ids: ids } })
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export type ScreenAction =
+  | { do: 'decide'; ideaId: string; decision: 'accepted' | 'rejected' | 'draft'; reason?: string }
+  | { do: 'rename'; screenId: string; name: string }
+  | { do: 'read' }
+
+export function useScreenAction(key: string, id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (action: ScreenAction) => {
+      const base = `${screensUrl(key)}${id}/`
+      if (action.do === 'decide')
+        return api<ScreenSet>(`${base}ideas/${action.ideaId}/`, {
+          method: 'POST',
+          body: { decision: action.decision, reason: action.reason ?? '' },
+        })
+      if (action.do === 'rename')
+        return api<ScreenSet>(`${base}screens/${action.screenId}/`, { method: 'PATCH', body: { name: action.name } })
+      return api<ScreenSet>(`${base}read/`, { method: 'POST' })
+    },
+    onSuccess: (data) => client.setQueryData(keys.screenSet(key, id), data),
+  })
+}
+
+/** Accepted ideas, or one flow, become cases in a plan's draft. */
+export function useScreensToPlan(key: string, id: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: { plan: string; idea_ids?: string[]; flow_id?: string }) =>
+      api<{ cases: string[] }>(`${screensUrl(key)}${id}/to-plan/`, { method: 'POST', body }),
     onSuccess: invalidate,
   })
 }

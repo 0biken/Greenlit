@@ -21,6 +21,7 @@ import './inbox.css'
 const GROUPS: { id: InboxGroup; label: string }[] = [
   { id: 'closed_failed_retest', label: 'Closed with a failed retest' },
   { id: 'needs_retest', label: 'Fixed but not retested' },
+  { id: 'needs_triage', label: 'Bugs waiting for triage' },
   { id: 'assigned', label: 'Assigned to you' },
   { id: 'aging_defects', label: 'Ageing defects' },
   { id: 'unfiled_failures', label: 'Failures without a defect' },
@@ -31,6 +32,7 @@ const GROUPS: { id: InboxGroup; label: string }[] = [
 
 const ACTION_LABEL: Record<NextAction, string> = {
   retest: 'Retest',
+  triage: 'Triage',
   run: 'Run',
   add_case: 'Add case',
   open: 'Open',

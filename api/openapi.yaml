@@ -668,7 +668,9 @@ paths:
           type: string
           enum:
           - decided
+          - dismissed
           - needs_retest
+          - needs_triage
           - open
           - retest_failed
           - verified
@@ -725,7 +727,9 @@ paths:
           type: string
           enum:
           - decided
+          - dismissed
           - needs_retest
+          - needs_triage
           - open
           - retest_failed
           - verified
@@ -901,6 +905,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/DefectState'
           description: ''
+  /api/projects/{key}/defects/{defect_id}/dismiss/:
+    post:
+      operationId: projects_defects_dismiss_create
+      description: 'Not a bug, or the same as another: the report is kept, marked
+        as dismissed.'
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
   /api/projects/{key}/defects/{defect_id}/fixed/:
     post:
       operationId: projects_defects_fixed_create
@@ -1005,6 +1048,108 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/triage/:
+    post:
+      operationId: projects_defects_triage_create
+      description: |-
+        Confirm a bug in Needs triage (FR-DEF-08): its fields, its severity and, for a lead or
+        project manager, its developer. From then on it counts, and the developer is told.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Triage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Triage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Triage'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/write-up/:
+    post:
+      operationId: projects_defects_write_up_create
+      description: Ask the AI to write up a bug in Needs triage again, after it could
+        not.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/report/:
+    post:
+      operationId: projects_defects_report_create
+      description: |-
+        Report a bug from screenshots or a screen recording and a note (FR-DEF-07). It is filed
+        at once as Needs triage and the AI writes it up; it counts nowhere until triaged.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
           description: ''
   /api/projects/{key}/files/:
     post:
@@ -2675,6 +2820,245 @@ paths:
                 items:
                   $ref: '#/components/schemas/RunEvidence'
           description: ''
+  /api/projects/{key}/screens/:
+    get:
+      operationId: screen_sets_list
+      description: |-
+        GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+        `screenshot`), read by the AI once every file has passed its checks.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScreenSetRow'
+          description: ''
+    post:
+      operationId: screen_sets_create
+      description: |-
+        GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+        `screenshot`), read by the AI once every file has passed its checks.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/:
+    get:
+      operationId: projects_screens_retrieve
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/ideas/{idea_id}/:
+    post:
+      operationId: projects_screens_ideas_create
+      parameters:
+      - in: path
+        name: idea_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/read/:
+    post:
+      operationId: projects_screens_read_create
+      description: 'Read the set again: screens without ideas are sent, the rest are
+        kept.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/screens/{screen_id}/:
+    patch:
+      operationId: projects_screens_screens_partial_update
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: screen_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/to-plan/:
+    post:
+      operationId: projects_screens_to_plan_create
+      description: Accepted ideas, or one flow, become cases in the plan's draft.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToPlanResult'
+          description: ''
   /api/projects/{key}/sources/:
     get:
       operationId: projects_sources_list
@@ -3402,6 +3786,8 @@ components:
     DefectActions:
       type: object
       properties:
+        triage:
+          type: boolean
         edit:
           type: boolean
         assign:
@@ -3420,6 +3806,7 @@ components:
       - edit
       - retest
       - set_status
+      - triage
     DefectDetail:
       type: object
       properties:
@@ -3514,6 +3901,10 @@ components:
             $ref: '#/components/schemas/HistoryLine'
         actions:
           $ref: '#/components/schemas/DefectActions'
+        triage:
+          allOf:
+          - $ref: '#/components/schemas/TriageView'
+          nullable: true
       required:
       - actions
       - actual
@@ -3547,6 +3938,7 @@ components:
       - steps
       - title
       - tracker_status
+      - triage
     DefectRow:
       type: object
       properties:
@@ -3722,6 +4114,14 @@ components:
       - before
       - op
       - text
+    Dismiss:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - reason
     Download:
       type: object
       properties:
@@ -3759,6 +4159,16 @@ components:
       - display_id
       - number
       - text
+      - title
+    Duplicate:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+      required:
+      - display_id
       - title
     Evidence:
       type: object
@@ -3839,6 +4249,23 @@ components:
             type: string
       required:
       - enabled
+    FlowStep:
+      type: object
+      properties:
+        screen_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        name:
+          type: string
+        action:
+          type: string
+      required:
+      - action
+      - label
+      - name
+      - screen_id
     FoundIn:
       type: object
       properties:
@@ -3863,6 +4290,7 @@ components:
       enum:
       - closed_failed_retest
       - needs_retest
+      - needs_triage
       - assigned
       - aging_defects
       - unfiled_failures
@@ -3873,6 +4301,7 @@ components:
       description: |-
         * `closed_failed_retest` - closed_failed_retest
         * `needs_retest` - needs_retest
+        * `needs_triage` - needs_triage
         * `assigned` - assigned
         * `aging_defects` - aging_defects
         * `unfiled_failures` - unfiled_failures
@@ -3900,6 +4329,26 @@ components:
       - actor
       - at
       - text
+    IdeaDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/IdeaDecisionDecisionEnum'
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - decision
+    IdeaDecisionDecisionEnum:
+      enum:
+      - accepted
+      - rejected
+      - draft
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `rejected` - rejected
+        * `draft` - draft
     Inbox:
       type: object
       properties:
@@ -3927,6 +4376,8 @@ components:
           type: integer
         needs_retest:
           type: integer
+        needs_triage:
+          type: integer
         assigned:
           type: integer
         aging_defects:
@@ -3945,6 +4396,7 @@ components:
       - closed_failed_retest
       - missing_evidence
       - needs_retest
+      - needs_triage
       - stale_tests
       - uncovered
       - unfiled_failures
@@ -4199,6 +4651,7 @@ components:
     NextActionEnum:
       enum:
       - retest
+      - triage
       - run
       - add_case
       - open
@@ -4207,6 +4660,7 @@ components:
       type: string
       description: |-
         * `retest` - retest
+        * `triage` - triage
         * `run` - run
         * `add_case` - add_case
         * `open` - open
@@ -4423,6 +4877,23 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+    PatchedScreenRename:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlanActions:
       type: object
       properties:
@@ -4640,6 +5111,30 @@ components:
       - cases
       - number
       - state
+    Pointer:
+      type: object
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        region:
+          allOf:
+          - $ref: '#/components/schemas/Region'
+          nullable: true
+        at_seconds:
+          type: number
+          format: double
+          nullable: true
+        note:
+          type: string
+      required:
+      - at_seconds
+      - evidence_id
+      - label
+      - note
+      - region
     Project:
       type: object
       properties:
@@ -4812,6 +5307,26 @@ components:
       - refs
       - release
       - text
+    Region:
+      type: object
+      properties:
+        x:
+          type: number
+          format: double
+        y:
+          type: number
+          format: double
+        width:
+          type: number
+          format: double
+        height:
+          type: number
+          format: double
+      required:
+      - height
+      - width
+      - x
+      - y
     RejectReasonEnum:
       enum:
       - wrong
@@ -4980,6 +5495,30 @@ components:
       - summary
       - template
       - title
+    ReportBug:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 2000
+        evidence_file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 1
+        release:
+          type: string
+          nullable: true
+          maxLength: 60
+        found_in_result:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - evidence_file_ids
+      - note
     ReportJob:
       type: object
       properties:
@@ -5648,6 +6187,197 @@ components:
       description: |-
         * `all` - all
         * `regression` - regression
+    Screen:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        position:
+          type: integer
+        name:
+          type: string
+        purpose:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        image_url:
+          type: string
+          nullable: true
+        ideas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScreenIdea'
+      required:
+      - height
+      - id
+      - ideas
+      - image_url
+      - label
+      - name
+      - position
+      - purpose
+      - width
+    ScreenIdea:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        region:
+          allOf:
+          - $ref: '#/components/schemas/Region'
+          nullable: true
+        assumption:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/ScreenIdeaStateEnum'
+        reject_reason:
+          type: string
+      required:
+      - assumption
+      - expected
+      - id
+      - kind
+      - region
+      - reject_reason
+      - state
+      - steps
+      - title
+    ScreenIdeaStateEnum:
+      enum:
+      - draft
+      - accepted
+      - rejected
+      - used
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `used` - Used
+    ScreenJob:
+      type: object
+      properties:
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - progress
+      - running
+      - state
+    ScreenSet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        state:
+          type: string
+        screens:
+          type: integer
+        ideas:
+          type: integer
+        flows:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        failure:
+          type: string
+        notice:
+          type: string
+        can_edit:
+          type: boolean
+        job:
+          allOf:
+          - $ref: '#/components/schemas/ScreenJob'
+          nullable: true
+        screen_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/Screen'
+        flow_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserFlow'
+      required:
+      - can_edit
+      - created_at
+      - failure
+      - flow_list
+      - flows
+      - id
+      - ideas
+      - job
+      - notice
+      - screen_list
+      - screens
+      - state
+      - title
+    ScreenSetCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+      required:
+      - file_ids
+    ScreenSetRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        state:
+          type: string
+        screens:
+          type: integer
+        ideas:
+          type: integer
+        flows:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - flows
+      - id
+      - ideas
+      - screens
+      - state
+      - title
     SeverityEnum:
       enum:
       - critical
@@ -6127,6 +6857,31 @@ components:
           $ref: '#/components/schemas/TrackerStatusEnum'
       required:
       - status
+    ToPlan:
+      type: object
+      properties:
+        plan:
+          type: string
+          description: The plan's number, TP-n or id
+        idea_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        flow_id:
+          type: string
+          format: uuid
+      required:
+      - plan
+    ToPlanResult:
+      type: object
+      properties:
+        cases:
+          type: array
+          items:
+            type: string
+      required:
+      - cases
     TrackerStatusEnum:
       enum:
       - open
@@ -6139,6 +6894,96 @@ components:
         * `in_progress` - In Progress
         * `fixed` - Fixed
         * `closed` - Closed
+    Triage:
+      type: object
+      properties:
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          maxLength: 200
+        steps:
+          type: string
+          maxLength: 10000
+        expected:
+          type: string
+          maxLength: 5000
+        actual:
+          type: string
+          maxLength: 5000
+        area:
+          type: string
+          maxLength: 80
+      required:
+      - severity
+    TriageJob:
+      type: object
+      properties:
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - progress
+      - running
+      - state
+    TriageView:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/TriageViewStateEnum'
+        note:
+          type: string
+        severity_suggestion:
+          type: string
+        severity_reason:
+          type: string
+        pointers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pointer'
+        duplicates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Duplicate'
+        suggested_assignee:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          nullable: true
+        job:
+          allOf:
+          - $ref: '#/components/schemas/TriageJob'
+          nullable: true
+      required:
+      - duplicates
+      - job
+      - note
+      - pointers
+      - severity_reason
+      - severity_suggestion
+      - state
+      - suggested_assignee
+    TriageViewStateEnum:
+      enum:
+      - waiting
+      - drafting
+      - drafted
+      - failed
+      type: string
+      description: |-
+        * `waiting` - waiting
+        * `drafting` - drafting
+        * `drafted` - drafted
+        * `failed` - failed
     TypeEnum:
       enum:
       - needs_retest
@@ -6227,6 +7072,22 @@ components:
       - headers
       - method
       - url
+    UserFlow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowStep'
+      required:
+      - id
+      - name
+      - steps
   securitySchemes:
     cookieAuth:
       type: apiKey

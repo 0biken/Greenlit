@@ -22,7 +22,7 @@ from apps.ai import usage
 from apps.ai.checks import matches_schema
 from apps.ai.features import GROUND_RULES, Feature
 from apps.ai.models import AiCall, AiDroppedItem, CallOutcome
-from apps.ai.providers import ProviderUnavailable, Reply, Request, get_provider
+from apps.ai.providers import Media, ProviderUnavailable, Reply, Request, get_provider
 from apps.core.services import ServiceError
 
 log = logging.getLogger("greenlit.ai")
@@ -45,8 +45,9 @@ def _existing_text(existing: list[dict]) -> str:
     return "\n".join(f"{r['display_id']}: {r['title']}" for r in existing)
 
 
-def _hash(feature: Feature, document: str, existing: str) -> str:
-    payload = json.dumps([feature.key, feature.prompt_version, document, existing])
+def _hash(feature: Feature, document: str, existing: str, images: tuple[Media, ...] = ()) -> str:
+    media = [[m.label, hashlib.sha256(m.data).hexdigest()] for m in images]
+    payload = json.dumps([feature.key, feature.prompt_version, document, existing, *media])
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -71,6 +72,7 @@ def run(
     existing: list[dict],
     source_id=None,
     job_id=None,
+    images: tuple[Media, ...] = (),
 ) -> Result:
     """One call for one organisation. `existing` are that organisation's own records the model
     should know about (`[{display_id, title, ...}]`); nothing else of anyone's is sent.
@@ -78,7 +80,7 @@ def run(
     Raises `usage.AllowanceUsedUp`, or `AiUnavailable` when the provider cannot be reached or
     answers outside the schema twice."""
     existing_text = _existing_text(existing)
-    input_hash = _hash(feature, document, existing_text)
+    input_hash = _hash(feature, document, existing_text, images)
     common = {
         "org_id": org_id,
         "feature": feature.key,
@@ -116,6 +118,7 @@ def run(
         document=document,
         existing=existing_text,
         schema=feature.schema,
+        images=images,
     )
     started = time.monotonic()
     tokens_in = tokens_out = 0

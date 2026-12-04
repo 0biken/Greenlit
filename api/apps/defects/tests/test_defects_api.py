@@ -171,7 +171,9 @@ def test_the_detail_offers_only_what_the_caller_may_do(lab):
         role: lab.call(lab.users[role], "get", url(d)).json()["actions"] for role in Role.values
     }
     assert actions[Role.VIEWER] == {
+        "triage": False,
         "edit": False,
+        "assign": False,
         "set_status": [],
         "retest": False,
         "decide": False,
@@ -183,7 +185,9 @@ def test_the_detail_offers_only_what_the_caller_may_do(lab):
         False,
     )
     assert actions[Role.QA_LEAD] == {
+        "triage": False,
         "edit": True,
+        "assign": True,
         "set_status": ["open", "in_progress", "closed"],
         "retest": True,
         "decide": True,

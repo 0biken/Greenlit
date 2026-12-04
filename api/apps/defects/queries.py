@@ -3,6 +3,7 @@
 from django.db.models import Case, IntegerField, Q, QuerySet, When
 from django.utils import timezone
 
+from apps.core.choices import Origin, ReviewState
 from apps.core.models import AuditEvent, CounterKind, Membership, Project, display_name
 from apps.core.numbering import format_display_id
 from apps.core.policy import Action, can
@@ -16,13 +17,18 @@ OPEN = (TrackerStatus.OPEN, TrackerStatus.IN_PROGRESS)
 FIXED_OR_CLOSED = (TrackerStatus.FIXED, TrackerStatus.CLOSED)
 DECIDED = (QaStatus.WONT_FIX, QaStatus.DEFERRED)
 
-# The list's `state` filter, in the order open work is shown.
+# The list's `state` filter, in the order open work is shown. Bugs reported from evidence
+# wait in Needs triage first (FR-DEF-08); dismissed ones are listed only when asked for.
+_TRIAGED = Q(review_state=ReviewState.ACCEPTED)
 STATES: dict[str, Q] = {
-    "retest_failed": Q(qa_status=QaStatus.RETEST_FAILED),
-    "needs_retest": Q(tracker_status__in=FIXED_OR_CLOSED, qa_status=QaStatus.NOT_RETESTED),
-    "open": Q(tracker_status__in=OPEN, qa_status=QaStatus.NOT_RETESTED),
-    "verified": Q(qa_status=QaStatus.VERIFIED),
-    "decided": Q(qa_status__in=DECIDED),
+    "needs_triage": Q(review_state=ReviewState.DRAFT),
+    "retest_failed": _TRIAGED & Q(qa_status=QaStatus.RETEST_FAILED),
+    "needs_retest": _TRIAGED
+    & Q(tracker_status__in=FIXED_OR_CLOSED, qa_status=QaStatus.NOT_RETESTED),
+    "open": _TRIAGED & Q(tracker_status__in=OPEN, qa_status=QaStatus.NOT_RETESTED),
+    "verified": _TRIAGED & Q(qa_status=QaStatus.VERIFIED),
+    "decided": _TRIAGED & Q(qa_status__in=DECIDED),
+    "dismissed": Q(review_state=ReviewState.REJECTED),
 }
 
 
@@ -36,6 +42,8 @@ def defect_list(
     rows = Defect.objects.filter(project=project).select_related("owner", "assignee", "release")
     if state in STATES:
         rows = rows.filter(STATES[state])
+    else:
+        rows = rows.exclude(review_state=ReviewState.REJECTED)
     if severity:
         rows = rows.filter(severity=severity)
     if release:
@@ -86,14 +94,28 @@ HISTORY = {
     ),
     "defect.assigned": lambda a: "assigned it" if a.get("assignee") else "removed the assignee",
     "defect.decided": lambda a: "marked it " + str(a.get("qa_status", "")).replace("_", " "),
+    "defect.triaged": lambda a: "triaged it as " + str(a.get("severity", "")),
+    "defect.dismissed": lambda a: "dismissed it: not a bug",
 }
 
 
 def allowed_actions(defect: Defect, membership: Membership) -> dict:
     """What this person may do to this defect now, so the page shows only real choices."""
     role = membership.role
+    draft = defect.review_state == ReviewState.DRAFT
+    if defect.review_state != ReviewState.ACCEPTED:
+        # Nothing moves until a person triages it (FR-DEF-08).
+        return {
+            "edit": draft and can(role, Action.FILE_DEFECT),
+            "assign": False,
+            "set_status": [],
+            "retest": False,
+            "decide": False,
+            "triage": draft and can(role, Action.FILE_DEFECT),
+        }
     can_set = can(role, Action.SET_FIXED)
     return {
+        "triage": False,
         "edit": can(role, Action.FILE_DEFECT),
         "assign": can(role, Action.ASSIGN),
         "set_status": [s for s in TrackerStatus.values if s != defect.tracker_status]
@@ -184,4 +206,41 @@ def detail(defect: Defect, membership: Membership) -> dict:
         ],
         "history": history,
         "actions": allowed_actions(defect, membership),
+        "triage": triage_view(defect),
+    }
+
+
+def triage_view(defect: Defect) -> dict | None:
+    """What the person triaging a bug reported from evidence is shown (FR-DEF-08)."""
+    if defect.origin != Origin.AI or not defect.reporter_note:
+        return None
+    from apps.core.jobs import describe
+    from apps.core.models import Job, User
+
+    info = defect.triage or {}
+    duplicates = []
+    for ident in info.get("duplicates", []):
+        number = ident.removeprefix("BUG-")
+        other = (
+            Defect.objects.filter(project_id=defect.project_id, display_no=int(number)).first()
+            if number.isdigit()
+            else None
+        )
+        if other is not None:
+            duplicates.append({"display_id": bug_id(other), "title": other.title})
+    suggested = None
+    if info.get("suggested_assignee"):
+        user = User.objects.filter(pk=info["suggested_assignee"]).first()
+        if user is not None:
+            suggested = {"id": user.pk, "name": display_name(user)}
+    job = Job.objects.filter(pk=defect.job_id).first() if defect.job_id else None
+    return {
+        "state": info.get("state", "waiting"),
+        "note": defect.reporter_note,
+        "severity_suggestion": info.get("severity_suggestion", ""),
+        "severity_reason": info.get("severity_reason", ""),
+        "pointers": info.get("pointers", []),
+        "duplicates": duplicates,
+        "suggested_assignee": suggested,
+        "job": describe(job),
     }

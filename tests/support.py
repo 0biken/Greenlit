@@ -27,6 +27,9 @@ PARAMS = {
     "link_id": "00000000-0000-0000-0000-000000000000",
     "result_id": "00000000-0000-0000-0000-000000000000",
     "item_id": "requirement.00000000-0000-0000-0000-000000000000",
+    "set_id": "00000000-0000-0000-0000-000000000000",
+    "screen_id": "00000000-0000-0000-0000-000000000000",
+    "idea_id": "00000000-0000-0000-0000-000000000000",
 }
 
 
@@ -163,7 +166,7 @@ class Browser:
 PNG_BYTES = bytes.fromhex("89504e470d0a1a0a") + b"0" * 32
 
 
-def stored_file(org, project, name: str, data: bytes = PNG_BYTES):
+def stored_file(org, project, name: str, data: bytes = PNG_BYTES, kind: str = "evidence"):
     """An uploaded, scanned, available file with its bytes in storage. Call in the org's scope."""
     import hashlib as _hashlib
     import uuid as _uuid
@@ -178,7 +181,7 @@ def stored_file(org, project, name: str, data: bytes = PNG_BYTES):
         id=file_id,
         org_id=org.id,
         project=project,
-        kind="evidence",
+        kind=kind,
         original_name=name,
         storage_key=key,
         declared_mime="image/png",
@@ -306,7 +309,26 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
     job = drafting.queue_case_drafting(plan, lead, [requirement])
     drafting.draft_cases(job, str(plan.pk), [str(requirement.pk)])
     case_draft = plans.TestCase.objects.filter(project=project).exclude(pk=case.pk).first()
+    # A screenshot set read by the stub provider: screens, ideas and a flow.
+    from apps.screens import jobs as screen_jobs
+    from apps.screens import services as screens
+    from apps.screens.models import Screen, ScreenIdea
+
+    shot_set = screens.create_set(
+        project,
+        lead,
+        title=f"{label} screens",
+        file_ids=[
+            stored_file(org, project, f"{label} basket.png", kind="screenshot").pk,
+            stored_file(org, project, f"{label} payment.png", kind="screenshot").pk,
+        ],
+    )
+    screen_jobs.read_screens(Job.objects.get(pk=shot_set.job_id), str(shot_set.pk))
+    screen = Screen.objects.filter(source=shot_set).first()
     return {
+        "screen_set": shot_set,
+        "screen": screen,
+        "screen_idea": ScreenIdea.objects.filter(screen=screen).first(),
         "source": source,
         "screenshot_set": screenshot_set,
         "screenshot_file": screenshot_file,

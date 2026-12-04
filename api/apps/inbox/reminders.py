@@ -39,6 +39,8 @@ DIGEST_WINDOW_HOURS = 3  # a late or retried job still sends it, but not in the 
 GROUP_TITLES = {
     "closed_failed_retest": "Closed with a failed retest",
     "needs_retest": "Fixed but not retested",
+    "needs_triage": "Bugs waiting for triage",
+    "assigned": "Assigned to you",
     "aging_defects": "Ageing defects",
     "unfiled_failures": "Failures without a defect",
     "missing_evidence": "Missing evidence",

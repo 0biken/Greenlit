@@ -107,6 +107,7 @@ def _jobs(documents: list[SourceDocument]) -> dict:
 def source_list(project: Project) -> list[dict]:
     documents = list(
         SourceDocument.objects.filter(project=project)
+        .exclude(kind=SourceKind.SCREENSHOT_SET)  # those are listed under Screens
         .select_related("file", "created_by")
         .prefetch_related("screenshots__file")
         .order_by("-created_at")[:200]

@@ -18,6 +18,7 @@ from apps.plans import views as plan_views
 from apps.reports import views as report_views
 from apps.requirements import views as requirement_views
 from apps.runs import views as run_views
+from apps.screens import views as screen_views
 from apps.sources import views as source_views
 
 urlpatterns = [
@@ -76,6 +77,32 @@ urlpatterns = [
         name="requirement-review",
     ),
     path("api/projects/<str:key>/sources/", source_views.sources, name="sources"),
+    path("api/projects/<str:key>/screens/", screen_views.screen_sets, name="screen-sets"),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/",
+        screen_views.screen_set,
+        name="screen-set",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/read/",
+        screen_views.read_again,
+        name="screen-set-read",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/to-plan/",
+        screen_views.to_plan,
+        name="screen-set-to-plan",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/screens/<uuid:screen_id>/",
+        screen_views.screen,
+        name="screen",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/ideas/<uuid:idea_id>/",
+        screen_views.idea,
+        name="screen-idea",
+    ),
     path(
         "api/projects/<str:key>/sources/<uuid:source_id>/",
         source_views.source_detail,
@@ -212,6 +239,8 @@ urlpatterns = [
         name="recommendations",
     ),
     path("api/projects/<str:key>/defects/", defect_views.defects, name="defects"),
+    # Before the detail route, which would otherwise read "report" as a defect ID.
+    path("api/projects/<str:key>/defects/report/", defect_views.report, name="defect-report"),
     path(
         "api/projects/<str:key>/defects/<str:defect_id>/",
         defect_views.defect_detail,
@@ -241,6 +270,21 @@ urlpatterns = [
         "api/projects/<str:key>/defects/<str:defect_id>/retests/",
         defect_views.retests,
         name="defect-retests",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/triage/",
+        defect_views.triage,
+        name="defect-triage",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/dismiss/",
+        defect_views.dismiss,
+        name="defect-dismiss",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/write-up/",
+        defect_views.write_up,
+        name="defect-write-up",
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
 ]

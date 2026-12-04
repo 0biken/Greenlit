@@ -467,6 +467,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/defects/{defect_id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Not a bug, or the same as another: the report is kept, marked as dismissed. */
+        post: operations["projects_defects_dismiss_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/defects/{defect_id}/fixed/": {
         parameters: {
             query?: never;
@@ -515,6 +532,63 @@ export interface paths {
         put?: never;
         /** @description Set the tracker status: open, in progress, fixed or closed (FR-DEF-02, FR-DEF-05). */
         post: operations["projects_defects_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/triage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Confirm a bug in Needs triage (FR-DEF-08): its fields, its severity and, for a lead or
+         *     project manager, its developer. From then on it counts, and the developer is told.
+         */
+        post: operations["projects_defects_triage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/write-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the AI to write up a bug in Needs triage again, after it could not. */
+        post: operations["projects_defects_write_up_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Report a bug from screenshots or a screen recording and a note (FR-DEF-07). It is filed
+         *     at once as Needs triage and the AI writes it up; it counts nowhere until triaged.
+         */
+        post: operations["projects_defects_report_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1210,6 +1284,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/screens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+         *     `screenshot`), read by the AI once every file has passed its checks.
+         */
+        get: operations["screen_sets_list"];
+        put?: never;
+        /**
+         * @description GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+         *     `screenshot`), read by the AI once every file has passed its checks.
+         */
+        post: operations["screen_sets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_screens_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/ideas/{idea_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_screens_ideas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the set again: screens without ideas are sent, the rest are kept. */
+        post: operations["projects_screens_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/screens/{screen_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["projects_screens_screens_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/to-plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepted ideas, or one flow, become cases in the plan's draft. */
+        post: operations["projects_screens_to_plan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/sources/": {
         parameters: {
             query?: never;
@@ -1535,6 +1715,7 @@ export interface components {
          */
         DecisionRequestDecisionEnum: "wont_fix" | "deferred";
         DefectActions: {
+            triage: boolean;
             edit: boolean;
             assign: boolean;
             set_status: components["schemas"]["TrackerStatusEnum"][];
@@ -1580,6 +1761,7 @@ export interface components {
             retests: components["schemas"]["RetestRow"][];
             history: components["schemas"]["HistoryLine"][];
             actions: components["schemas"]["DefectActions"];
+            triage: components["schemas"]["TriageView"] | null;
         };
         DefectRow: {
             /** Format: uuid */
@@ -1643,6 +1825,9 @@ export interface components {
             before: number | null;
             after: number | null;
         };
+        Dismiss: {
+            reason: string;
+        };
         Download: {
             url: string;
             /** Format: date-time */
@@ -1657,6 +1842,10 @@ export interface components {
             number: number;
             title: string;
             text: string;
+        };
+        Duplicate: {
+            display_id: string;
+            title: string;
         };
         Evidence: {
             display_id: string;
@@ -1692,6 +1881,13 @@ export interface components {
         Flags: {
             enabled: string[];
         };
+        FlowStep: {
+            /** Format: uuid */
+            screen_id: string;
+            label: string;
+            name: string;
+            action: string;
+        };
         FoundIn: {
             run: string;
             run_no: number;
@@ -1703,6 +1899,7 @@ export interface components {
         /**
          * @description * `closed_failed_retest` - closed_failed_retest
          *     * `needs_retest` - needs_retest
+         *     * `needs_triage` - needs_triage
          *     * `assigned` - assigned
          *     * `aging_defects` - aging_defects
          *     * `unfiled_failures` - unfiled_failures
@@ -1711,7 +1908,7 @@ export interface components {
          *     * `uncovered` - uncovered
          * @enum {string}
          */
-        GroupEnum: "closed_failed_retest" | "needs_retest" | "assigned" | "aging_defects" | "unfiled_failures" | "missing_evidence" | "stale_tests" | "uncovered";
+        GroupEnum: "closed_failed_retest" | "needs_retest" | "needs_triage" | "assigned" | "aging_defects" | "unfiled_failures" | "missing_evidence" | "stale_tests" | "uncovered";
         Health: {
             status: string;
         };
@@ -1721,6 +1918,17 @@ export interface components {
             actor: string;
             text: string;
         };
+        IdeaDecision: {
+            decision: components["schemas"]["IdeaDecisionDecisionEnum"];
+            reason?: string;
+        };
+        /**
+         * @description * `accepted` - accepted
+         *     * `rejected` - rejected
+         *     * `draft` - draft
+         * @enum {string}
+         */
+        IdeaDecisionDecisionEnum: "accepted" | "rejected" | "draft";
         Inbox: {
             items: components["schemas"]["InboxItem"][];
             counts: components["schemas"]["InboxCounts"];
@@ -1730,6 +1938,7 @@ export interface components {
         InboxCounts: {
             closed_failed_retest: number;
             needs_retest: number;
+            needs_triage: number;
             assigned: number;
             aging_defects: number;
             unfiled_failures: number;
@@ -1842,6 +2051,7 @@ export interface components {
         };
         /**
          * @description * `retest` - retest
+         *     * `triage` - triage
          *     * `run` - run
          *     * `add_case` - add_case
          *     * `open` - open
@@ -1849,7 +2059,7 @@ export interface components {
          *     * `attach_evidence` - attach_evidence
          * @enum {string}
          */
-        NextActionEnum: "retest" | "run" | "add_case" | "open" | "file_defect" | "attach_evidence";
+        NextActionEnum: "retest" | "triage" | "run" | "add_case" | "open" | "file_defect" | "attach_evidence";
         NextRelease: {
             project_key: string;
             version: string;
@@ -1948,6 +2158,14 @@ export interface components {
         PatchedRoleChange: {
             role?: components["schemas"]["RoleEnum"];
         };
+        PatchedScreenRename: {
+            name?: string;
+        };
+        Person: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         PlanActions: {
             edit: boolean;
             approve: boolean;
@@ -2021,6 +2239,15 @@ export interface components {
             /** Format: date-time */
             approved_at: string | null;
         };
+        Pointer: {
+            /** Format: uuid */
+            evidence_id: string;
+            label: string;
+            region: components["schemas"]["Region"] | null;
+            /** Format: double */
+            at_seconds: number | null;
+            note: string;
+        };
         Project: {
             /** Format: uuid */
             id: string;
@@ -2091,6 +2318,16 @@ export interface components {
             refs: string[];
             release: string | null;
         };
+        Region: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+        };
         /**
          * @description * `wrong` - Wrong
          *     * `duplicate` - Duplicate
@@ -2160,6 +2397,13 @@ export interface components {
             notice: string;
             edited_by: string | null;
             job: components["schemas"]["ReportJob"] | null;
+        };
+        ReportBug: {
+            note: string;
+            evidence_file_ids: string[];
+            release?: string | null;
+            /** Format: uuid */
+            found_in_result?: string | null;
         };
         ReportJob: {
             /** Format: uuid */
@@ -2441,6 +2685,76 @@ export interface components {
          * @enum {string}
          */
         ScopeEnum: "all" | "regression";
+        Screen: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            position: number;
+            name: string;
+            purpose: string;
+            width: number;
+            height: number;
+            image_url: string | null;
+            ideas: components["schemas"]["ScreenIdea"][];
+        };
+        ScreenIdea: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: string;
+            steps: string[];
+            expected: string;
+            region: components["schemas"]["Region"] | null;
+            assumption: boolean;
+            state: components["schemas"]["ScreenIdeaStateEnum"];
+            reject_reason: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `accepted` - Accepted
+         *     * `rejected` - Rejected
+         *     * `used` - Used
+         * @enum {string}
+         */
+        ScreenIdeaStateEnum: "draft" | "accepted" | "rejected" | "used";
+        ScreenJob: {
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
+        };
+        ScreenSet: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            state: string;
+            screens: number;
+            ideas: number;
+            flows: number;
+            /** Format: date-time */
+            created_at: string;
+            failure: string;
+            notice: string;
+            can_edit: boolean;
+            job: components["schemas"]["ScreenJob"] | null;
+            screen_list: components["schemas"]["Screen"][];
+            flow_list: components["schemas"]["UserFlow"][];
+        };
+        ScreenSetCreate: {
+            title?: string;
+            file_ids: string[];
+        };
+        ScreenSetRow: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            state: string;
+            screens: number;
+            ideas: number;
+            flows: number;
+            /** Format: date-time */
+            created_at: string;
+        };
         /**
          * @description * `critical` - Critical
          *     * `high` - High
@@ -2640,6 +2954,16 @@ export interface components {
         StatusChange: {
             status: components["schemas"]["TrackerStatusEnum"];
         };
+        ToPlan: {
+            /** @description The plan's number, TP-n or id */
+            plan: string;
+            idea_ids?: string[];
+            /** Format: uuid */
+            flow_id?: string;
+        };
+        ToPlanResult: {
+            cases: string[];
+        };
         /**
          * @description * `open` - Open
          *     * `in_progress` - In Progress
@@ -2648,6 +2972,40 @@ export interface components {
          * @enum {string}
          */
         TrackerStatusEnum: "open" | "in_progress" | "fixed" | "closed";
+        Triage: {
+            severity: components["schemas"]["SeverityEnum"];
+            /** Format: uuid */
+            assignee_id?: string | null;
+            title?: string;
+            steps?: string;
+            expected?: string;
+            actual?: string;
+            area?: string;
+        };
+        TriageJob: {
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
+        };
+        TriageView: {
+            state: components["schemas"]["TriageViewStateEnum"];
+            note: string;
+            severity_suggestion: string;
+            severity_reason: string;
+            pointers: components["schemas"]["Pointer"][];
+            duplicates: components["schemas"]["Duplicate"][];
+            suggested_assignee: components["schemas"]["Person"] | null;
+            job: components["schemas"]["TriageJob"] | null;
+        };
+        /**
+         * @description * `waiting` - waiting
+         *     * `drafting` - drafting
+         *     * `drafted` - drafted
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        TriageViewStateEnum: "waiting" | "drafting" | "drafted" | "failed";
         /**
          * @description * `needs_retest` - needs_retest
          *     * `open_critical` - open_critical
@@ -2690,6 +3048,12 @@ export interface components {
             };
             /** Format: date-time */
             expires_at: string;
+        };
+        UserFlow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            steps: components["schemas"]["FlowStep"][];
         };
     };
     responses: never;
@@ -3351,7 +3715,7 @@ export interface operations {
                 q?: string;
                 release?: string;
                 severity?: "critical" | "high" | "low" | "medium";
-                state?: "decided" | "needs_retest" | "open" | "retest_failed" | "verified";
+                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
             };
             header?: never;
             path: {
@@ -3386,7 +3750,7 @@ export interface operations {
                 q?: string;
                 release?: string;
                 severity?: "critical" | "high" | "low" | "medium";
-                state?: "decided" | "needs_retest" | "open" | "retest_failed" | "verified";
+                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
             };
             header?: never;
             path: {
@@ -3526,6 +3890,34 @@ export interface operations {
             };
         };
     };
+    projects_defects_dismiss_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismiss"];
+                "application/x-www-form-urlencoded": components["schemas"]["Dismiss"];
+                "multipart/form-data": components["schemas"]["Dismiss"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
     projects_defects_fixed_create: {
         parameters: {
             query?: never;
@@ -3600,6 +3992,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_triage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Triage"];
+                "application/x-www-form-urlencoded": components["schemas"]["Triage"];
+                "multipart/form-data": components["schemas"]["Triage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_write_up_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_report_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportBug"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportBug"];
+                "multipart/form-data": components["schemas"]["ReportBug"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
                 };
             };
         };
@@ -4884,6 +5353,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunEvidence"][];
+                };
+            };
+        };
+    };
+    screen_sets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSetRow"][];
+                };
+            };
+        };
+    };
+    screen_sets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenSetCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScreenSetCreate"];
+                "multipart/form-data": components["schemas"]["ScreenSetCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_ideas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idea_id: string;
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaDecision"];
+                "application/x-www-form-urlencoded": components["schemas"]["IdeaDecision"];
+                "multipart/form-data": components["schemas"]["IdeaDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_screens_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                screen_id: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScreenRename"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScreenRename"];
+                "multipart/form-data": components["schemas"]["PatchedScreenRename"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_to_plan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToPlan"];
+                "application/x-www-form-urlencoded": components["schemas"]["ToPlan"];
+                "multipart/form-data": components["schemas"]["ToPlan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToPlanResult"];
                 };
             };
         };
