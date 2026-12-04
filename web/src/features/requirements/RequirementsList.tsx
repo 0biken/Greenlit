@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useRequirements } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -19,7 +20,6 @@ const COVERAGE = [
   { id: 'covered', label: 'Covered' },
 ]
 // Drafts the AI wrote that nobody has accepted yet. They count nowhere until someone does.
-export const CAN_WRITE = ['owner', 'admin', 'qa_lead', 'qa_engineer']
 
 export function RequirementsList() {
   const { projectKey = '' } = useParams()
@@ -32,7 +32,7 @@ export function RequirementsList() {
   const drafts = params.get('state') === 'draft'
   const requirements = useRequirements(key, drafts ? { state: 'draft', q } : { coverage, q })
   const base = `/${projectKey.toLowerCase()}/requirements`
-  const canWrite = CAN_WRITE.includes(membership.role)
+  const canWrite = can(membership.role, 'write_testing')
 
   function setFilter(next: Record<string, string>) {
     const merged = { coverage, q, state: drafts ? 'draft' : '', ...next }

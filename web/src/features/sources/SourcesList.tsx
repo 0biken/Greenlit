@@ -9,7 +9,7 @@ import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
-import { CAN_WRITE } from '../requirements/RequirementsList'
+import { can } from '../../app/roles'
 import '../defects/defects.css'
 import '../plans/plans.css'
 import '../review/review.css'
@@ -37,7 +37,7 @@ export function SourcesList() {
   const base = `/${projectKey.toLowerCase()}/sources`
   const navigate = useNavigate()
   const { membership } = useOrg()
-  const canWrite = CAN_WRITE.includes(membership.role)
+  const canWrite = can(membership.role, 'write_testing')
   const sources = useSources(key)
   const add = useAddSource(key)
   const addScreens = useAddScreenshotSet(key)

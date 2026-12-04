@@ -5,6 +5,7 @@ import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Logo } from '../../design/Logo'
 import { Mark, type MarkKind } from '../../design/Mark'
+import { ReportSections } from '../../design/report/ReportSections'
 import '../releases/release.css'
 import './shared.css'
 
@@ -61,7 +62,7 @@ export function SharedReportPage() {
         <header className="shared-head">
           <Logo width={96} />
           <span className="overline">
-            Release report <span className="mono">{r.report.display_id}</span>
+            {r.report.title} <span className="mono">{r.report.display_id}</span>
           </span>
         </header>
 
@@ -97,23 +98,7 @@ export function SharedReportPage() {
           </section>
         ) : null}
 
-        {r.report.sections.map((section) => (
-          <section key={section.heading} className="report-section">
-            <h2 className="overline shared-h">{section.heading}</h2>
-            <ul>
-              {section.lines.map((line, i) => (
-                <li key={i}>
-                  {line.text}
-                  <span className="report-refs">
-                    {line.refs.map((ref) => (
-                      <IdTag key={ref} id={ref} />
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <ReportSections sections={r.report.sections} heading="h2" />
 
         <div className="sign-box signed">
           <div className="sign-line">

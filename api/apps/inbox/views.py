@@ -33,6 +33,7 @@ class InboxItemSerializer(serializers.Serializer):
 class InboxCountsSerializer(serializers.Serializer):
     closed_failed_retest = serializers.IntegerField()
     needs_retest = serializers.IntegerField()
+    assigned = serializers.IntegerField()
     aging_defects = serializers.IntegerField()
     unfiled_failures = serializers.IntegerField()
     missing_evidence = serializers.IntegerField()

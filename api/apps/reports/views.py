@@ -2,24 +2,29 @@ from datetime import datetime
 
 from django.http import HttpResponse
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
+from apps.ai import usage
 from apps.core.flags import flag_required
+from apps.core.jobs import describe
 from apps.core.models import CounterKind, display_name
 from apps.core.numbering import format_display_id
-from apps.core.policy import Action, TokenAccess, project_or_404, requires
+from apps.core.policy import Action, TokenAccess, can, project_or_404, requires
 from apps.core.services import ServiceError
 from apps.core.views_orgs import _run
-from apps.reports import services, sharing
+from apps.reports import drafting, services, sharing
 from apps.reports.facts import build_facts
 from apps.reports.models import SignOff
 from apps.reports.pdf import render_report
+from apps.reports.recommend import for_project, for_release
 from apps.reports.summary import project_summary
+from apps.reports.templates import RELEASE_REPORT
 from apps.runs.models import Release
+from apps.runs.services import update_release
 
 # --- response shapes (also what `pnpm gen:api` turns into the web app's types) -------------
 
@@ -104,15 +109,48 @@ class ReportLineSerializer(serializers.Serializer):
 
 
 class ReportSectionSerializer(serializers.Serializer):
+    key = serializers.CharField(allow_blank=True)
     heading = serializers.CharField()
     lines = ReportLineSerializer(many=True)
 
 
+class ReportJobSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    state = serializers.CharField()
+    running = serializers.BooleanField()
+    progress = serializers.CharField(allow_blank=True)
+    error = serializers.CharField(allow_blank=True)
+
+
 class ReportSerializer(serializers.Serializer):
-    display_id = serializers.CharField(allow_null=True)  # drafts are not stored, so have none
+    display_id = serializers.CharField(allow_null=True)  # Greenlit's own draft is not stored
     state = serializers.ChoiceField(choices=("draft", "signed"))
+    template = serializers.CharField()
+    title = serializers.CharField()
     summary = serializers.CharField()
     sections = ReportSectionSerializer(many=True)
+    origin = serializers.ChoiceField(
+        choices=("greenlit", "ai", "human"),
+        help_text="greenlit: written from the facts; ai: drafted by F5; human: edited",
+    )
+    stale = serializers.BooleanField(help_text="Records changed since the draft was written")
+    notice = serializers.CharField(allow_blank=True)
+    edited_by = serializers.CharField(allow_null=True)
+    job = ReportJobSerializer(allow_null=True)
+
+
+class ReportEditSerializer(serializers.Serializer):
+    summary = serializers.CharField(max_length=2000)
+    sections = ReportSectionSerializer(many=True)
+
+
+class RecommendationSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    rank = serializers.IntegerField()
+    text = serializers.CharField()
+    action = serializers.CharField()
+    refs = serializers.ListField(child=serializers.CharField())
+    release = serializers.CharField(allow_null=True)
 
 
 class SignOffSerializer(serializers.Serializer):
@@ -127,6 +165,8 @@ class ReleaseDetailSerializer(serializers.Serializer):
     version = serializers.CharField()
     name = serializers.CharField()
     due = serializers.DateField(allow_null=True)
+    days_left = serializers.IntegerField(allow_null=True)  # negative once the date has passed
+    can_edit = serializers.BooleanField()
     readiness = serializers.ChoiceField(choices=("ready", "not_ready"))
     blockers = BlockerSerializer(many=True)
     coverage = CoverageSerializer()
@@ -157,22 +197,56 @@ def _age(since: str, now: datetime) -> int:
     return max((now - datetime.fromisoformat(since)).days, 0)
 
 
+def job_is_live(job) -> bool:
+    return job.state in ("queued", "running")
+
+
+def _report(release: Release, facts) -> dict:
+    """The report the release page shows: the signed copy, else the stored draft, else
+    Greenlit's own wording from the facts. Always in its template's shape."""
+    signed = services.signed_report(release)
+    draft = None if signed else services.current_draft(release)
+    job = drafting.latest_job(release) if signed is None else None
+    if signed is not None:
+        stored, state, origin, stale = signed, "signed", signed.origin, False
+        body = signed.body
+    elif draft is not None:
+        stored, state, stale = draft, "draft", services.draft_is_stale(draft, facts)
+        origin = "human" if draft.edited_by_id else draft.origin
+        body = draft.body
+    else:
+        stored, state, origin, stale = None, "draft", "greenlit", False
+        body = services.report_body(facts, for_release(release, facts))
+    if job is not None and draft is not None and not job_is_live(job):
+        # A finished job older than the draft says nothing about what is on the page now.
+        if job.updated_at < draft.updated_at:
+            job = None
+    shown = describe(job) if job is not None else None
+    return {
+        "display_id": (
+            format_display_id(CounterKind.REPORT, stored.display_no) if stored else None
+        ),
+        "state": state,
+        "template": body.get("template", RELEASE_REPORT.key),
+        "title": body.get("title", RELEASE_REPORT.title),
+        "summary": body["summary"],
+        "sections": [
+            {"key": s.get("key", ""), "heading": s["heading"], "lines": s["lines"]}
+            for s in body["sections"]
+        ],
+        "origin": origin if origin in ("ai", "human") else "greenlit",
+        "stale": stale,
+        "notice": body.get("notice", ""),
+        "edited_by": display_name(stored.edited_by) if stored and stored.edited_by_id else None,
+        "job": shown,
+    }
+
+
 def release_detail_data(release: Release) -> dict:
     """Readiness and blockers are always live; the report is the signed copy once there is one."""
     now = timezone.now()
     facts = build_facts(release)
-    signed = services.signed_report(release)
-    report: dict[str, object]
-    if signed is not None:
-        body = signed.body
-        report = {
-            "display_id": format_display_id(CounterKind.REPORT, signed.display_no),
-            "state": "signed",
-        }
-    else:
-        body = services.report_body(facts)
-        report = {"display_id": None, "state": "draft"}
-    report.update(summary=body["summary"], sections=body["sections"])
+    report = _report(release, facts)
     record = (
         SignOff.objects.filter(release=release)
         .select_related("signed_by")
@@ -185,6 +259,10 @@ def release_detail_data(release: Release) -> dict:
         "version": release.name,
         "name": f"Release {release.name}",
         "due": release.target_date,
+        "days_left": (
+            (release.target_date - timezone.localdate()).days if release.target_date else None
+        ),
+        "can_edit": False,
         "readiness": facts.readiness,
         "blockers": [{**b, "age_days": _age(b["since"], now)} for b in data["blockers"]],
         "coverage": data["coverage"],
@@ -211,14 +289,103 @@ def summary(request, key: str):
     return Response(ProjectSummarySerializer(project_summary(project)).data)
 
 
-@extend_schema(responses=ReleaseDetailSerializer)
+class ReleaseEditSerializer(serializers.Serializer):
+    version = serializers.CharField(max_length=60, required=False)
+    due = serializers.DateField(required=False, allow_null=True)
+
+
+@extend_schema(request=ReleaseEditSerializer, responses=ReleaseDetailSerializer)
+@api_view(["GET", "PATCH"])
+@permission_classes(
+    [*requires({"GET": Action.VIEW, "PATCH": Action.MANAGE_RELEASE}), flag_required("rpt")]
+)
+def release_detail(request, key: str, version: str):
+    """GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+    PATCH: change the deadline or the version name (FR-RPT-05)."""
+    release = _release(request, key, version)
+    role = request._request.membership.role
+    if request.method == "PATCH":
+        body = ReleaseEditSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        changes: dict = {}
+        if "due" in data:
+            changes["target_date"] = data["due"]
+        if "version" in data:
+            changes["name"] = data["version"]
+        _run(update_release, release, request.user, **changes)
+        release.refresh_from_db()
+    data = release_detail_data(release)
+    data["can_edit"] = can(role, Action.MANAGE_RELEASE) and release.state == "open"
+    return Response(ReleaseDetailSerializer(data).data)
+
+
+def _detail_response(request, release: Release) -> Response:
+    release.refresh_from_db()
+    data = release_detail_data(release)
+    data["can_edit"] = (
+        can(request._request.membership.role, Action.MANAGE_RELEASE) and release.state == "open"
+    )
+    return Response(ReleaseDetailSerializer(data).data)
+
+
+@extend_schema(request=None, responses=ReleaseDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.SIGN_OFF), flag_required("rpt")])
+def draft_report(request, key: str, version: str):
+    """Draft the release report with AI (F5, F8). Runs as a job; the page shows its progress
+    and then the draft, which a person edits before signing off."""
+    release = _release(request, key, version)
+    try:
+        _run(drafting.queue, release, request.user)
+    except usage.AllowanceUsedUp as error:
+        raise ValidationError({"detail": error.message}) from error
+    return _detail_response(request, release)
+
+
+@extend_schema(request=ReportEditSerializer, responses=ReleaseDetailSerializer)
+@api_view(["PATCH", "DELETE"])
+@permission_classes([*requires(Action.SIGN_OFF), flag_required("rpt")])
+def report(request, key: str, version: str):
+    """PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+    of this release. DELETE: discard the draft and go back to Greenlit's own wording."""
+    release = _release(request, key, version)
+    if request.method == "DELETE":
+        _run(services.discard_draft, release, request.user)
+        return _detail_response(request, release)
+    body = ReportEditSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    sections = {
+        s["key"]: [dict(line) for line in s["lines"]]
+        for s in body.validated_data["sections"]
+        if s.get("key")
+    }
+    _run(
+        services.edit_draft,
+        release,
+        request.user,
+        summary=body.validated_data["summary"],
+        sections=sections,
+    )
+    return _detail_response(request, release)
+
+
+@extend_schema(
+    parameters=[OpenApiParameter("release", str, description="A release version, e.g. 2.4.1")],
+    responses=RecommendationSerializer(many=True),
+)
 @api_view(["GET"])
 @permission_classes([*requires(Action.VIEW), flag_required("rpt")])
-def release_detail(request, key: str, version: str):
-    """Readiness with blockers by type, verified coverage, the report and any sign-off."""
-    return Response(
-        ReleaseDetailSerializer(release_detail_data(_release(request, key, version))).data
-    )
+def recommendations(request, key: str):
+    """What to do next on the project, or on one release (FR-RPT-06). Computed from the
+    records; blockers first, then the deadline, then triage and coverage."""
+    project = project_or_404(request, key)
+    version = request.query_params.get("release")
+    if version:
+        rows = for_release(_release(request, key, version))
+    else:
+        rows = for_project(project)
+    return Response(RecommendationSerializer(rows, many=True).data)
 
 
 @extend_schema(request=SignOffRequestSerializer, responses=ReleaseDetailSerializer)
@@ -253,11 +420,23 @@ class ShareLinkRequestSerializer(serializers.Serializer):
     days = serializers.IntegerField(min_value=1, max_value=sharing.MAX_DAYS, required=False)
 
 
+class SharedReportBodySerializer(serializers.Serializer):
+    """The signed report as a link shows it: its words only. Who drafted or edited it and any
+    job state are for the team."""
+
+    display_id = serializers.CharField()
+    state = serializers.ChoiceField(choices=("signed",))
+    template = serializers.CharField()
+    title = serializers.CharField()
+    summary = serializers.CharField()
+    sections = ReportSectionSerializer(many=True)
+
+
 class SharedReportSerializer(serializers.Serializer):
     organisation = serializers.CharField()
     project = serializers.CharField()
     version = serializers.CharField()
-    report = ReportSerializer()
+    report = SharedReportBodySerializer()
     sign_off = SignOffSerializer()
     blockers = BlockerSerializer(many=True)
     coverage = CoverageSerializer()
@@ -383,8 +562,13 @@ def shared_report(request, token: str):
         "report": {
             "display_id": format_display_id(CounterKind.REPORT, shared.report.display_no),
             "state": "signed",
+            "template": shared.report.body.get("template", RELEASE_REPORT.key),
+            "title": shared.report.body.get("title", RELEASE_REPORT.title),
             "summary": shared.report.body["summary"],
-            "sections": shared.report.body["sections"],
+            "sections": [
+                {"key": s.get("key", ""), "heading": s["heading"], "lines": s["lines"]}
+                for s in shared.report.body["sections"]
+            ],
         },
         "sign_off": {
             "by": display_name(shared.sign_off.signed_by),

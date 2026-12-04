@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { InboxGroup, InboxItem, NextAction } from '../../api/records'
 import { useInbox, useUnsnooze } from '../../api/queries'
+import { useOrg } from '../../app/Gate'
 import { useHotkeys } from '../../app/hotkeys'
+import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
@@ -19,6 +21,7 @@ import './inbox.css'
 const GROUPS: { id: InboxGroup; label: string }[] = [
   { id: 'closed_failed_retest', label: 'Closed with a failed retest' },
   { id: 'needs_retest', label: 'Fixed but not retested' },
+  { id: 'assigned', label: 'Assigned to you' },
   { id: 'aging_defects', label: 'Ageing defects' },
   { id: 'unfiled_failures', label: 'Failures without a defect' },
   { id: 'missing_evidence', label: 'Missing evidence' },
@@ -59,10 +62,15 @@ export function InboxPage() {
   const [retesting, setRetesting] = useState<InboxItem | null>(null)
   const rowRefs = useRef<(HTMLLIElement | null)[]>([])
 
+  const { membership } = useOrg()
+  const canRetest = can(membership.role, 'write_testing')
   const items = useMemo(() => {
-    const all = inbox.data?.items ?? []
+    // A project manager watches retests but does not record them: the row opens the defect.
+    const all = (inbox.data?.items ?? []).map((i) =>
+      i.next_action === 'retest' && !canRetest ? { ...i, next_action: 'open' as NextAction } : i,
+    )
     return showSnoozed || !filter ? all : all.filter((i) => i.group === filter)
-  }, [inbox.data, filter, showSnoozed])
+  }, [inbox.data, filter, showSnoozed, canRetest])
 
   // Critical items sit on top in their own band; the rest follow in group order.
   const critical = showSnoozed ? [] : items.filter((i) => i.critical)

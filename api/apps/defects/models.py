@@ -41,9 +41,15 @@ class Defect(TenantModel):
     qa_status = models.CharField(
         max_length=14, choices=QaStatus.choices, default=QaStatus.NOT_RETESTED
     )
-    owner = models.ForeignKey(
+    owner = models.ForeignKey(  # the QA person who retests it
         "core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # The developer fixing it (FR-DEF-06). Set by triage or the assign action, never by AI.
+    assignee = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    assigned_at = models.DateTimeField(null=True, blank=True)
+    area = models.CharField(max_length=80, blank=True)  # e.g. "Checkout"; suggests an assignee
     fixed_at = models.DateTimeField(null=True, blank=True)
     fixed_by = models.ForeignKey(  # for the fixer-cannot-verify rule (M5-08)
         "core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"

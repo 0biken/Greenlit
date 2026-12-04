@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { serverMessage, useCreateDefect, useProjectMembers } from '../../api/queries'
 import type { Severity } from '../../api/records'
+import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { ProjectNav } from '../projects/ProjectNav'
@@ -45,6 +46,8 @@ export function NewDefectPage() {
         actual: text('actual'),
         severity,
         owner_id: text('owner') || null,
+        assignee_id: text('assignee') || null,
+        area: text('area'),
         release: prefill?.release || null,
         found_in_result: prefill?.resultId ?? null,
         files,
@@ -135,6 +138,30 @@ export function NewDefectPage() {
               ))}
             </select>
             <span className="field-hint">The person who retests it once it is fixed.</span>
+          </div>
+        </div>
+        <div className="form-pair">
+          <div className="field">
+            <label className="field-label" htmlFor="assignee">
+              Developer
+            </label>
+            <select className="input" id="assignee" name="assignee" defaultValue="">
+              <option value="">Not assigned yet</option>
+              {members.data
+                ?.filter((m) => can(m.role, 'set_fixed'))
+                .map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {m.name || m.email}
+                  </option>
+                ))}
+            </select>
+            <span className="field-hint">The person who fixes it. They are told it is theirs.</span>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="area">
+              Area
+            </label>
+            <input className="input" id="area" name="area" maxLength={80} placeholder="Checkout" />
           </div>
         </div>
         <div className="field">

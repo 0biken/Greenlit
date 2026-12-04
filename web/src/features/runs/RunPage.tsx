@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 import { attachResultEvidence, serverMessage, useCompleteRun, useRun } from '../../api/queries'
 import type { EvidenceFile, Outcome, RunCase, RunDetail } from '../../api/records'
 import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
 import { useHotkeys } from '../../app/hotkeys'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -28,7 +29,6 @@ const OUTCOMES: { id: Outcome; key: string; word: string; mark: MarkKind; status
   { id: 'not_run', key: 'N', word: 'Not run', mark: 'open', status: 'not_run' },
 ]
 const BY_ID = Object.fromEntries(OUTCOMES.map((o) => [o.id, o])) as Record<Outcome, (typeof OUTCOMES)[number]>
-const CAN_TEST = ['owner', 'admin', 'qa_lead', 'qa_engineer']
 
 export function RunPage() {
   const { projectKey = '', no = '' } = useParams()
@@ -58,7 +58,7 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
   const { membership } = useOrg()
   const complete = useCompleteRun(key, run.number)
   const [done, setDone] = useState(run.state === 'complete')
-  const editable = !done && CAN_TEST.includes(membership.role)
+  const editable = !done && can(membership.role, 'write_testing')
 
   // What the tester has recorded here, laid over what the server last sent: first what is
   // still waiting to be sent, then what this visit has saved. A result the server refused is
@@ -397,7 +397,7 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
                       <StatusChip status={d.chip} word={d.shown_as} />
                     </p>
                   ))}
-                  {!current.defects.length && CAN_TEST.includes(membership.role) ? (
+                  {!current.defects.length && can(membership.role, 'write_testing') ? (
                     <Button onClick={() => fileDefect(current)}>Create defect</Button>
                   ) : null}
                 </div>

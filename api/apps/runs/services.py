@@ -50,10 +50,49 @@ def create_release(
     return release
 
 
+def update_release(release: Release, actor, *, target_date=..., name: str | None = None) -> Release:
+    """Change a release's deadline or name (FR-RPT-05). A signed-off or cancelled release is
+    settled, so it keeps both. Pass `target_date=None` to clear the deadline."""
+    if release.state != ReleaseState.OPEN:
+        raise ServiceError(f"Release {release.name} is not open, so it cannot be changed.")
+    before = {
+        "name": release.name,
+        "due": str(release.target_date) if release.target_date else None,
+    }
+    if name is not None:
+        name = name.strip()
+        if not name:
+            raise ServiceError("Give the release a name, such as 2.4.1.")
+        taken = Release.objects.filter(project=release.project, name=name).exclude(pk=release.pk)
+        if taken.exists():
+            raise ServiceError(f"Release {name} already exists in this project.")
+        release.name = name
+    if target_date is not ...:
+        release.target_date = target_date
+    after = {"name": release.name, "due": str(release.target_date) if release.target_date else None}
+    if after == before:
+        return release
+    with transaction.atomic():
+        release.save(update_fields=["name", "target_date", "updated_at"])
+        audit.record(
+            "release.updated", "release", release.pk, actor=actor, before=before, after=after
+        )
+    return release
+
+
 def start_run(
-    release: Release, plan_version: PlanVersion, actor, *, build: str = "", environment: str = ""
+    release: Release,
+    plan_version: PlanVersion,
+    actor,
+    *,
+    build: str = "",
+    environment: str = "",
+    regression_only: bool = False,
 ) -> TestRun:
-    """A run is fixed to one published plan version for life; every case starts Not run."""
+    """A run is fixed to one published plan version for life; every case starts Not run.
+
+    `regression_only` runs just the cases marked Regression, as a Live project does on each
+    release (FR-ORG-05)."""
     if plan_version.state == VersionState.DRAFT:
         raise ServiceError("Runs use a published plan version, not a draft.")
     if plan_version.plan.project_id != release.project_id:
@@ -71,11 +110,12 @@ def start_run(
             environment=environment,
             created_by=actor,
         )
-        revisions = (
-            PlanVersionCase.objects.filter(plan_version=plan_version)
-            .order_by("position")
-            .values_list("case_revision_id", flat=True)
-        )
+        pointers = PlanVersionCase.objects.filter(plan_version=plan_version)
+        if regression_only:
+            pointers = pointers.filter(case_revision__regression=True)
+            if not pointers.exists():
+                raise ServiceError("This plan version has no cases marked Regression.")
+        revisions = pointers.order_by("position").values_list("case_revision_id", flat=True)
         # One insert for the whole plan. Each result is a microsecond after the one before, so
         # ordering by `created_at` still gives the plan's order.
         CaseResult.objects.bulk_create(
@@ -88,7 +128,11 @@ def start_run(
             for position, revision_id in enumerate(revisions, start=1)
         )
         audit.record(
-            "run.started", "test_run", run.pk, actor=actor, after={"release": release.name}
+            "run.started",
+            "test_run",
+            run.pk,
+            actor=actor,
+            after={"release": release.name, "regression_only": regression_only},
         )
     return run
 

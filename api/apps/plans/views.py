@@ -98,6 +98,7 @@ class PlanCaseSerializer(serializers.Serializer):
     steps = serializers.ListField(child=serializers.CharField())
     expected = serializers.CharField()
     priority = serializers.ChoiceField(choices=Priority.choices)
+    regression = serializers.BooleanField()
     requirements = CaseRequirementSerializer(many=True)
     stale = serializers.BooleanField(
         help_text="No passed or failed result within the project's stale window, or a linked "
@@ -126,6 +127,7 @@ class CaseEditSerializer(serializers.Serializer):
     )
     expected = serializers.CharField(max_length=5000, required=False)
     priority = serializers.ChoiceField(choices=Priority.choices, required=False)
+    regression = serializers.BooleanField(required=False)
     requirements = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
         required=False,
@@ -362,6 +364,7 @@ def draft_cases(request, key: str, plan_id: str):
             expected=data["expected"],
             preconditions=data.get("preconditions", ""),
             priority=data.get("priority", Priority.MEDIUM),
+            regression=data.get("regression", False),
             requirements=_linked(project, data.get("requirements", [])),
         )
 

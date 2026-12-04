@@ -824,6 +824,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/DefectDetail'
           description: ''
+  /api/projects/{key}/defects/{defect_id}/assign/:
+    post:
+      operationId: projects_defects_assign_create
+      description: Assign the defect to a developer, or clear the assignee (FR-DEF-06).
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Assign'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Assign'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Assign'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
   /api/projects/{key}/defects/{defect_id}/decision/:
     post:
       operationId: projects_defects_decision_create
@@ -1729,6 +1767,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanDetail'
           description: ''
+  /api/projects/{key}/recommendations/:
+    get:
+      operationId: projects_recommendations_list
+      description: |-
+        What to do next on the project, or on one release (FR-RPT-06). Computed from the
+        records; blockers first, then the deadline, then triage and coverage.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: release
+        schema:
+          type: string
+        description: A release version, e.g. 2.4.1
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
+          description: ''
   /api/projects/{key}/releases/:
     get:
       operationId: projects_releases_list
@@ -1801,8 +1869,9 @@ paths:
   /api/projects/{key}/releases/{version}/:
     get:
       operationId: projects_releases_retrieve
-      description: Readiness with blockers by type, verified coverage, the report
-        and any sign-off.
+      description: |-
+        GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+        PATCH: change the deadline or the version name (FR-RPT-05).
       parameters:
       - in: path
         name: key
@@ -1825,10 +1894,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReleaseDetail'
           description: ''
+    patch:
+      operationId: projects_releases_partial_update
+      description: |-
+        GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+        PATCH: change the deadline or the version name (FR-RPT-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
   /api/projects/{key}/releases/{version}/cancel/:
     post:
       operationId: projects_releases_cancel_create
       description: Cancel an open release. Owners, admins and QA leads.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/releases/{version}/report/:
+    patch:
+      operationId: projects_releases_report_partial_update
+      description: |-
+        PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+        of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+    delete:
+      operationId: projects_releases_report_destroy
+      description: |-
+        PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+        of this release. DELETE: discard the draft and go back to Greenlit's own wording.
       parameters:
       - in: path
         name: key
@@ -1874,6 +2043,34 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/projects/{key}/releases/{version}/report/draft/:
+    post:
+      operationId: projects_releases_report_draft_create
+      description: |-
+        Draft the release report with AI (F5, F8). Runs as a job; the page shows its progress
+        and then the draft, which a person edits before signing off.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
           description: ''
   /api/projects/{key}/releases/{version}/share-links/:
     get:
@@ -2771,6 +2968,15 @@ components:
         major:
           type: boolean
           default: false
+    Assign:
+      type: object
+      properties:
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - assignee_id
     AttachEvidence:
       type: object
       properties:
@@ -2827,6 +3033,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
         requirements:
           type: array
           items:
@@ -2856,6 +3064,7 @@ components:
       - plans
       - preconditions
       - priority
+      - regression
       - requirements
       - results
       - retired
@@ -3079,6 +3288,8 @@ components:
           maxLength: 5000
         priority:
           $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
         requirements:
           type: array
           items:
@@ -3193,6 +3404,8 @@ components:
       properties:
         edit:
           type: boolean
+        assign:
+          type: boolean
         set_status:
           type: array
           items:
@@ -3202,6 +3415,7 @@ components:
         decide:
           type: boolean
       required:
+      - assign
       - decide
       - edit
       - retest
@@ -3229,6 +3443,9 @@ components:
         owner_name:
           type: string
           nullable: true
+        assignee_name:
+          type: string
+          nullable: true
         release:
           type: string
           nullable: true
@@ -3247,6 +3464,20 @@ components:
           type: string
           format: uuid
           nullable: true
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_at:
+          type: string
+          format: date-time
+          nullable: true
+        area:
+          type: string
+        origin:
+          type: string
+        review_state:
+          type: string
         created_by:
           type: string
           nullable: true
@@ -3287,6 +3518,10 @@ components:
       - actions
       - actual
       - age_days
+      - area
+      - assigned_at
+      - assignee_id
+      - assignee_name
       - chip
       - created_at
       - created_by
@@ -3299,12 +3534,14 @@ components:
       - found_in
       - history
       - id
+      - origin
       - owner_id
       - owner_name
       - qa_status
       - release
       - requirements
       - retests
+      - review_state
       - severity
       - shown_as
       - steps
@@ -3333,6 +3570,9 @@ components:
         owner_name:
           type: string
           nullable: true
+        assignee_name:
+          type: string
+          nullable: true
         release:
           type: string
           nullable: true
@@ -3343,6 +3583,7 @@ components:
           format: date-time
       required:
       - age_days
+      - assignee_name
       - chip
       - created_at
       - display_id
@@ -3395,6 +3636,13 @@ components:
           type: string
           nullable: true
           maxLength: 60
+        area:
+          type: string
+          maxLength: 80
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
         found_in_result:
           type: string
           format: uuid
@@ -3615,6 +3863,7 @@ components:
       enum:
       - closed_failed_retest
       - needs_retest
+      - assigned
       - aging_defects
       - unfiled_failures
       - missing_evidence
@@ -3624,6 +3873,7 @@ components:
       description: |-
         * `closed_failed_retest` - closed_failed_retest
         * `needs_retest` - needs_retest
+        * `assigned` - assigned
         * `aging_defects` - aging_defects
         * `unfiled_failures` - unfiled_failures
         * `missing_evidence` - missing_evidence
@@ -3677,6 +3927,8 @@ components:
           type: integer
         needs_retest:
           type: integer
+        assigned:
+          type: integer
         aging_defects:
           type: integer
         unfiled_failures:
@@ -3689,6 +3941,7 @@ components:
           type: integer
       required:
       - aging_defects
+      - assigned
       - closed_failed_retest
       - missing_evidence
       - needs_retest
@@ -4054,7 +4307,7 @@ components:
       - id
       - name
       - slug
-    OriginEnum:
+    OriginEb5Enum:
       enum:
       - human
       - ai
@@ -4082,6 +4335,8 @@ components:
           maxLength: 5000
         priority:
           $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
         requirements:
           type: array
           items:
@@ -4117,6 +4372,9 @@ components:
           type: string
           nullable: true
           maxLength: 60
+        area:
+          type: string
+          maxLength: 80
     PatchedProjectUpdate:
       type: object
       properties:
@@ -4129,6 +4387,26 @@ components:
         settings:
           type: object
           additionalProperties: {}
+    PatchedReleaseEdit:
+      type: object
+      properties:
+        version:
+          type: string
+          maxLength: 60
+        due:
+          type: string
+          format: date
+          nullable: true
+    PatchedReportEdit:
+      type: object
+      properties:
+        summary:
+          type: string
+          maxLength: 2000
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSection'
     PatchedRequirementEdit:
       type: object
       properties:
@@ -4176,6 +4454,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
         requirements:
           type: array
           items:
@@ -4190,6 +4470,7 @@ components:
       - number
       - preconditions
       - priority
+      - regression
       - requirements
       - revision
       - stale
@@ -4429,9 +4710,13 @@ components:
           format: email
         name:
           type: string
+        role:
+          type: string
+          description: Their role in the organisation
       required:
       - email
       - name
+      - role
       - user_id
     ProjectMemberAdd:
       type: object
@@ -4502,6 +4787,31 @@ components:
       description: |-
         * `ready` - ready
         * `not_ready` - not_ready
+    Recommendation:
+      type: object
+      properties:
+        kind:
+          type: string
+        rank:
+          type: integer
+        text:
+          type: string
+        action:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+        release:
+          type: string
+          nullable: true
+      required:
+      - action
+      - kind
+      - rank
+      - refs
+      - release
+      - text
     RejectReasonEnum:
       enum:
       - wrong
@@ -4560,6 +4870,11 @@ components:
           type: string
           format: date
           nullable: true
+        days_left:
+          type: integer
+          nullable: true
+        can_edit:
+          type: boolean
         readiness:
           $ref: '#/components/schemas/ReadinessEnum'
         blockers:
@@ -4576,7 +4891,9 @@ components:
           nullable: true
       required:
       - blockers
+      - can_edit
       - coverage
+      - days_left
       - due
       - name
       - project_key
@@ -4620,17 +4937,69 @@ components:
           nullable: true
         state:
           $ref: '#/components/schemas/ReportStateEnum'
+        template:
+          type: string
+        title:
+          type: string
         summary:
           type: string
         sections:
           type: array
           items:
             $ref: '#/components/schemas/ReportSection'
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/ReportOriginEnum'
+          description: |-
+            greenlit: written from the facts; ai: drafted by F5; human: edited
+
+            * `greenlit` - greenlit
+            * `ai` - ai
+            * `human` - human
+        stale:
+          type: boolean
+          description: Records changed since the draft was written
+        notice:
+          type: string
+        edited_by:
+          type: string
+          nullable: true
+        job:
+          allOf:
+          - $ref: '#/components/schemas/ReportJob'
+          nullable: true
       required:
       - display_id
+      - edited_by
+      - job
+      - notice
+      - origin
       - sections
+      - stale
       - state
       - summary
+      - template
+      - title
+    ReportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - id
+      - progress
+      - running
+      - state
     ReportLine:
       type: object
       properties:
@@ -4643,9 +5012,21 @@ components:
       required:
       - refs
       - text
+    ReportOriginEnum:
+      enum:
+      - greenlit
+      - ai
+      - human
+      type: string
+      description: |-
+        * `greenlit` - greenlit
+        * `ai` - ai
+        * `human` - human
     ReportSection:
       type: object
       properties:
+        key:
+          type: string
         heading:
           type: string
         lines:
@@ -4654,6 +5035,7 @@ components:
             $ref: '#/components/schemas/ReportLine'
       required:
       - heading
+      - key
       - lines
     ReportStateEnum:
       enum:
@@ -4689,7 +5071,7 @@ components:
         review_state:
           $ref: '#/components/schemas/ReviewStateEnum'
         origin:
-          $ref: '#/components/schemas/OriginEnum'
+          $ref: '#/components/schemas/OriginEb5Enum'
         covered:
           type: boolean
         cases:
@@ -4789,7 +5171,7 @@ components:
         review_state:
           $ref: '#/components/schemas/ReviewStateEnum'
         origin:
-          $ref: '#/components/schemas/OriginEnum'
+          $ref: '#/components/schemas/OriginEb5Enum'
         covered:
           type: boolean
         cases:
@@ -4999,6 +5381,7 @@ components:
       enum:
       - owner
       - admin
+      - pm
       - qa_lead
       - qa_engineer
       - developer
@@ -5007,6 +5390,7 @@ components:
       description: |-
         * `owner` - Owner
         * `admin` - Admin
+        * `pm` - Pm
         * `qa_lead` - Qa Lead
         * `qa_engineer` - Qa Engineer
         * `developer` - Developer
@@ -5082,6 +5466,14 @@ components:
           type: string
           default: ''
           maxLength: 100
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/ScopeEnum'
+          description: |-
+            Which cases to run. A Live project defaults to its Regression cases.
+
+            * `all` - all
+            * `regression` - regression
       required:
       - plan
       - release
@@ -5248,6 +5640,14 @@ components:
       required:
       - file_id
       - title
+    ScopeEnum:
+      enum:
+      - all
+      - regression
+      type: string
+      description: |-
+        * `all` - all
+        * `regression` - regression
     SeverityEnum:
       enum:
       - critical
@@ -5327,7 +5727,7 @@ components:
         version:
           type: string
         report:
-          $ref: '#/components/schemas/Report'
+          $ref: '#/components/schemas/SharedReportBody'
         sign_off:
           $ref: '#/components/schemas/SignOff'
         blockers:
@@ -5348,6 +5748,38 @@ components:
       - report
       - sign_off
       - version
+    SharedReportBody:
+      type: object
+      description: |-
+        The signed report as a link shows it: its words only. Who drafted or edited it and any
+        job state are for the team.
+      properties:
+        display_id:
+          type: string
+        state:
+          $ref: '#/components/schemas/SharedReportBodyStateEnum'
+        template:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSection'
+      required:
+      - display_id
+      - sections
+      - state
+      - summary
+      - template
+      - title
+    SharedReportBodyStateEnum:
+      enum:
+      - signed
+      type: string
+      description: '* `signed` - signed'
     SignOff:
       type: object
       properties:
@@ -5526,7 +5958,7 @@ components:
         review_state:
           $ref: '#/components/schemas/ReviewStateEnum'
         origin:
-          $ref: '#/components/schemas/OriginEnum'
+          $ref: '#/components/schemas/OriginEb5Enum'
         page:
           type: integer
           nullable: true

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { serverMessage, usePlans, useReleases, useRuns, useStartRun } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
@@ -13,7 +14,6 @@ import './runs.css'
 
 // Test runs (UX screen 9): newest first, each with its plan version, release and counts.
 
-const CAN_TEST = ['owner', 'admin', 'qa_lead', 'qa_engineer']
 
 export function RunsList() {
   const { projectKey = '' } = useParams()
@@ -22,7 +22,7 @@ export function RunsList() {
   const runs = useRuns(key)
   const [starting, setStarting] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
-  const canTest = CAN_TEST.includes(membership.role)
+  const canTest = can(membership.role, 'write_testing')
 
   return (
     <div>

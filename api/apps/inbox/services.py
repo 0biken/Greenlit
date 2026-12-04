@@ -33,14 +33,15 @@ from apps.runs.models import CaseResult, Release, ReleaseState
 GROUPS = (
     "closed_failed_retest",
     "needs_retest",
+    "assigned",
     "aging_defects",
     "unfiled_failures",
     "missing_evidence",
     "stale_tests",
     "uncovered",
 )
-LEADS = {Role.OWNER, Role.ADMIN, Role.QA_LEAD}
-TESTERS = LEADS | {Role.QA_ENGINEER}
+LEADS = {Role.OWNER, Role.ADMIN, Role.PM, Role.QA_LEAD}
+TESTERS = {Role.OWNER, Role.ADMIN, Role.QA_LEAD, Role.QA_ENGINEER}
 MAX_SNOOZE = timedelta(days=90)
 
 
@@ -50,7 +51,12 @@ def _sees(item: Item, membership: Membership, now: datetime) -> bool:
     if item.group == "needs_retest":
         escalate_after = project_settings(item.project)["retest_escalation_hours"][1]
         return mine or (lead and now - item.since >= timedelta(hours=escalate_after))
-    if item.group in ("closed_failed_retest", "aging_defects"):
+    assignee = item.assignee_id is not None and item.assignee_id == str(membership.user_id)
+    if item.group == "assigned":
+        return assignee
+    if item.group == "aging_defects":  # the developer fixing it first, then the leads
+        return mine or assignee or lead
+    if item.group == "closed_failed_retest":
         return mine or lead
     if item.group in ("unfiled_failures", "missing_evidence"):
         return mine

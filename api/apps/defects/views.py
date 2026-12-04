@@ -10,7 +10,7 @@ from apps.core.choices import Priority
 from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Membership, MembershipStatus, Project
 from apps.core.numbering import parse_display_id
-from apps.core.policy import Action, project_or_404, requires, visible_projects
+from apps.core.policy import Action, can, project_or_404, requires, visible_projects
 from apps.core.services import ServiceError
 from apps.core.views_orgs import _run
 from apps.defects import queries, status
@@ -37,6 +37,7 @@ class DefectRowSerializer(serializers.Serializer):
     shown_as = serializers.CharField()
     chip = serializers.CharField()
     owner_name = serializers.CharField(allow_null=True)
+    assignee_name = serializers.CharField(allow_null=True)
     release = serializers.CharField(allow_null=True)
     age_days = serializers.IntegerField()
     created_at = serializers.DateTimeField()
@@ -87,6 +88,7 @@ class HistoryLineSerializer(serializers.Serializer):
 
 class DefectActionsSerializer(serializers.Serializer):
     edit = serializers.BooleanField()
+    assign = serializers.BooleanField()
     set_status = serializers.ListField(child=serializers.ChoiceField(choices=TrackerStatus.choices))
     retest = serializers.BooleanField()
     decide = serializers.BooleanField()
@@ -97,6 +99,11 @@ class DefectDetailSerializer(DefectRowSerializer):
     expected = serializers.CharField(allow_blank=True)
     actual = serializers.CharField(allow_blank=True)
     owner_id = serializers.UUIDField(allow_null=True)
+    assignee_id = serializers.UUIDField(allow_null=True)
+    assigned_at = serializers.DateTimeField(allow_null=True)
+    area = serializers.CharField(allow_blank=True)
+    origin = serializers.CharField()
+    review_state = serializers.CharField()
     created_by = serializers.CharField(allow_null=True)
     fixed_at = serializers.DateTimeField(allow_null=True)
     fixed_by = serializers.CharField(allow_null=True)
@@ -119,10 +126,16 @@ class DefectEditSerializer(serializers.Serializer):
     release = serializers.CharField(
         max_length=60, required=False, allow_null=True, allow_blank=True
     )
+    area = serializers.CharField(max_length=80, required=False, allow_blank=True)
+
+
+class AssignSerializer(serializers.Serializer):
+    assignee_id = serializers.UUIDField(allow_null=True)
 
 
 class DefectWriteSerializer(DefectEditSerializer):
     title = serializers.CharField(max_length=200)
+    assignee_id = serializers.UUIDField(required=False, allow_null=True)
     # Where it was found is set once, when the defect is filed.
     found_in_result = serializers.UUIDField(required=False, allow_null=True)
     evidence_file_ids = serializers.ListField(
@@ -177,26 +190,37 @@ def _state(defect: Defect) -> dict:
     }
 
 
+def member_on_project(project: Project, user_id, *, action: Action | None = None, what: str):
+    """The user, if they are an active member who can see this project (and, given `action`,
+    whose role allows it). Anyone else is a plain validation error: it names nobody."""
+    member = (
+        Membership.objects.filter(user_id=user_id, status=MembershipStatus.ACTIVE)
+        .select_related("user")
+        .first()
+    )
+    ok = (
+        member is not None
+        and visible_projects(Project.objects.filter(pk=project.pk), member).exists()
+        and (action is None or can(member.role, action))
+    )
+    if not ok:
+        raise ServiceError(f"Choose {what} who is on this project.")
+    return member.user
+
+
 def _references(request, project: Project, data: dict) -> dict:
-    """Turn the owner, release and result named in a request into records of this project.
+    """Turn the people, release and result named in a request into records of this project.
     Anything that is not in the project is a plain validation error: it names nothing."""
     out: dict = {}
     if "owner_id" in data:
         owner = None
         if data["owner_id"] is not None:
-            member = (
-                Membership.objects.filter(user_id=data["owner_id"], status=MembershipStatus.ACTIVE)
-                .select_related("user")
-                .first()
-            )
-            on_project = (
-                member is not None
-                and visible_projects(Project.objects.filter(pk=project.pk), member).exists()
-            )
-            if not on_project:
-                raise ServiceError("Choose an owner who is on this project.")
-            owner = member.user
+            owner = member_on_project(project, data["owner_id"], what="an owner")
         out["owner"] = owner
+    if data.get("assignee_id") is not None:
+        out["assignee"] = member_on_project(
+            project, data["assignee_id"], action=Action.SET_FIXED, what="a developer"
+        )
     if "release" in data:
         release = None
         if data["release"]:
@@ -219,6 +243,7 @@ def _references(request, project: Project, data: dict) -> dict:
 def _detail(request, defect: Defect) -> Response:
     defect = Defect.objects.select_related(
         "owner",
+        "assignee",
         "release",
         "created_by",
         "fixed_by",
@@ -245,7 +270,7 @@ def _detail(request, defect: Defect) -> Response:
 )
 @api_view(["GET", "POST"])
 @permission_classes(
-    [*requires({"GET": Action.VIEW, "POST": Action.WRITE_TESTING}), flag_required("def")]
+    [*requires({"GET": Action.VIEW, "POST": Action.FILE_DEFECT}), flag_required("def")]
 )
 def defects(request, key: str):
     """GET: the project's defects, open work first. POST: file a defect (FR-DEF-01)."""
@@ -275,6 +300,7 @@ def defects(request, key: str):
             actual=data.get("actual", ""),
             severity=data.get("severity", Priority.MEDIUM),
             evidence_file_ids=data.get("evidence_file_ids", []),
+            area=data.get("area", ""),
             **refs,
         )
 
@@ -286,7 +312,7 @@ def defects(request, key: str):
 @extend_schema(request=DefectEditSerializer, responses=DefectDetailSerializer)
 @api_view(["GET", "PATCH"])
 @permission_classes(
-    [*requires({"GET": Action.VIEW, "PATCH": Action.WRITE_TESTING}), flag_required("def")]
+    [*requires({"GET": Action.VIEW, "PATCH": Action.FILE_DEFECT}), flag_required("def")]
 )
 def defect_detail(request, key: str, defect_id: str):
     """GET: one defect with its retests, evidence and history. PATCH: edit its own fields."""
@@ -301,7 +327,7 @@ def defect_detail(request, key: str, defect_id: str):
             changes = {
                 k: v
                 for k, v in data.items()
-                if k in ("title", "steps", "expected", "actual", "severity")
+                if k in ("title", "steps", "expected", "actual", "severity", "area")
             }
             changes.update(_references(request, project, data))
             return status.update_defect(defect, request.user, **changes)
@@ -366,3 +392,25 @@ def retests(request, key: str, defect_id: str):
     )
     defect.refresh_from_db()
     return Response(_state(defect), status=201)
+
+
+@extend_schema(request=AssignSerializer, responses=DefectDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.ASSIGN), flag_required("def")])
+def assign(request, key: str, defect_id: str):
+    """Assign the defect to a developer, or clear the assignee (FR-DEF-06)."""
+    project = project_or_404(request, key)
+    defect = defect_or_404(project, defect_id)
+    body = AssignSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    user_id = body.validated_data["assignee_id"]
+
+    def change() -> Defect:
+        assignee = (
+            member_on_project(project, user_id, action=Action.SET_FIXED, what="a developer")
+            if user_id
+            else None
+        )
+        return status.assign_defect(defect, request.user, assignee)
+
+    return _detail(request, _run(change))

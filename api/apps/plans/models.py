@@ -102,6 +102,10 @@ class CaseRevision(TenantModel):
     origin = models.CharField(max_length=10, choices=Origin.choices, default=Origin.HUMAN)
     # What kind of check it is (AI §3 F2). Empty for cases nobody has classified.
     case_type = models.CharField(max_length=15, choices=CaseType.choices, blank=True)
+    # Rerun on every release of a Live project (FR-ORG-05).
+    regression = models.BooleanField(default=False)
+    # For a case drafted from a screenshot (FR-SHOT-03): {"screen": id, "region": {x,y,w,h}}.
+    source_locator = models.JSONField(null=True, blank=True)
 
     class Meta:
         constraints = [

@@ -15,6 +15,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.core.choices import Priority, ReviewState
 from apps.core.models import CounterKind, Project
@@ -84,6 +85,8 @@ class Facts:
     runs: list[RunFacts]
     open_defects: list[dict]
     risks: list[dict]
+    due: str | None = None  # the release's deadline (FR-RPT-05)
+    days_left: int | None = None  # negative once the deadline has passed
 
     def as_dict(self) -> dict:
         data = asdict(self)
@@ -277,4 +280,8 @@ def build_facts(release: Release) -> Facts:
         runs=run_facts,
         open_defects=open_defects,
         risks=risks,
+        due=release.target_date.isoformat() if release.target_date else None,
+        days_left=(
+            (release.target_date - timezone.localdate()).days if release.target_date else None
+        ),
     )

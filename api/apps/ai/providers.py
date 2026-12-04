@@ -76,10 +76,62 @@ class StubProvider:
             answer = self._requirements(request.document)
         elif request.feature == "draft_cases":
             answer = self._cases(request.document)
+        elif request.feature == "draft_release_report":
+            answer = self._release_report(request.document)
+        elif request.feature == "recommend":
+            answer = self._recommend(request.document)
         else:
             raise ProviderUnavailable(f"The stub provider cannot do {request.feature}.")
         text = json.dumps(answer)
         return Reply(text, self.model, len(prompt(request)) // 4, len(text) // 4)
+
+    def _release_report(self, document: str) -> dict:
+        """F5 by rule: the facts restated plainly, every line citing its records."""
+        try:
+            facts = json.loads(document)
+        except ValueError:
+            return {"summary": "Not ready yet.", "sections": [], "gaps": ["No facts given."]}
+        cov = facts.get("coverage", {})
+        blockers = facts.get("blockers", [])
+        ready = facts.get("readiness") == "ready"
+        state = "Ready." if ready else f"Not ready yet. {len(blockers)} blockers remain."
+        summary = (
+            f"{cov.get('verified_pct', 0)}% of requirements are verified with evidence "
+            f"({cov.get('verified', 0)} of {cov.get('total_requirements', 0)}). {state}"
+        )
+        results = [
+            {
+                "text": f"{r['plan']}: {r['passed']} of {r['total']} cases passed in "
+                f"{r['display_id']}; {r['failed']} failed.",
+                "refs": [r["display_id"], *r.get("filed_defects", [])],
+            }
+            for r in facts.get("runs", [])
+        ]
+        open_defects = [
+            {
+                "text": f"{d['display_id']}: {d['title']} ({d['severity']}).",
+                "refs": [d["display_id"]],
+            }
+            for d in facts.get("open_defects", [])
+        ]
+        risks = [
+            {"text": f"{r['display_id']} has no test case yet.", "refs": [r["display_id"]]}
+            for r in facts.get("risks", [])
+        ]
+        sections = [{"key": "results", "lines": results}]
+        if open_defects:
+            sections.append({"key": "open_defects", "lines": open_defects})
+        if risks:
+            sections.append({"key": "risks", "lines": risks})
+        return {"summary": summary, "sections": sections, "gaps": []}
+
+    def _recommend(self, document: str) -> dict:
+        try:
+            items = json.loads(document).get("items", [])
+        except ValueError:
+            items = []
+        lines = [{"text": i["text"], "refs": i.get("refs", [])} for i in items[:8]]
+        return {"lines": lines, "gaps": []}
 
     def _requirements(self, document: str) -> dict:
         requirements, gaps = [], []

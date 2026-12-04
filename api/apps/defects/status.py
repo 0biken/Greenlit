@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core import audit
-from apps.core.choices import Priority
+from apps.core.choices import Origin, Priority, ReviewState
 from apps.core.jobs import enqueue
 from apps.core.models import CounterKind, Project
 from apps.core.numbering import next_number
@@ -66,9 +66,13 @@ def create_defect(
     actual: str = "",
     severity: str = Priority.MEDIUM,
     owner=None,
+    assignee=None,
+    area: str = "",
     release: Release | None = None,
     found_in_result: CaseResult | None = None,
     evidence_file_ids: Iterable[UUID] = (),
+    origin: str = Origin.HUMAN,
+    review_state: str = ReviewState.ACCEPTED,
 ) -> Defect:
     if not title.strip():
         raise ServiceError("Give the defect a title.")
@@ -94,8 +98,13 @@ def create_defect(
             actual=actual,
             severity=severity,
             owner=owner,
+            assignee=assignee,
+            assigned_at=timezone.now() if assignee else None,
+            area=area,
             found_in_result=found_in_result,
             created_by=actor,
+            origin=origin,
+            review_state=review_state,
         )
         if file_ids:
             attach_evidence(project, actor, file_ids, [(EvidenceTarget.DEFECT, defect.pk)])
@@ -115,8 +124,16 @@ def create_defect(
             "defect",
             defect.pk,
             actor=actor,
-            after={"display_no": defect.display_no, "severity": severity, **_snapshot(defect)},
+            after={
+                "display_no": defect.display_no,
+                "severity": severity,
+                "origin": origin,
+                "review_state": review_state,
+                **_snapshot(defect),
+            },
         )
+        if assignee is not None and review_state == ReviewState.ACCEPTED:
+            tell_assignee(defect, timezone.now())
     return defect
 
 
@@ -227,7 +244,51 @@ def decide(defect: Defect, actor, decision: str, reason: str) -> Defect:
     return defect
 
 
-EDITABLE = ("title", "steps", "expected", "actual", "severity", "owner", "release")
+EDITABLE = ("title", "steps", "expected", "actual", "severity", "owner", "release", "area")
+
+
+def assign_defect(defect: Defect, actor, assignee) -> Defect:
+    """Give a defect to the developer who will fix it, or take it away (assignee None).
+
+    The assignee must be able to set it Fixed and see the project; the caller checks that
+    (`views._member_on_project`). The assignee is told once per assignment, so assigning the
+    same person again does not tell them twice."""
+    if defect.assignee_id == (assignee.pk if assignee else None):
+        return defect
+    now = timezone.now()
+    with transaction.atomic():
+        before = {"assignee": str(defect.assignee_id) if defect.assignee_id else None}
+        defect.assignee = assignee
+        defect.assigned_at = now if assignee else None
+        defect.save(update_fields=["assignee", "assigned_at", "updated_at"])
+        audit.record(
+            "defect.assigned",
+            "defect",
+            defect.pk,
+            actor=actor,
+            before=before,
+            after={"assignee": str(assignee.pk) if assignee else None},
+        )
+        if assignee is not None and defect.review_state == ReviewState.ACCEPTED:
+            tell_assignee(defect, now)
+    return defect
+
+
+def tell_assignee(defect: Defect, now) -> None:
+    """A notification record for the assignee. Delivery (email, in-app list) reads these rows;
+    the cycle is the assignment time, so a later reassignment back to them tells them again."""
+    from apps.inbox.models import NotificationLevel
+    from apps.inbox.reminders import notify_once
+
+    notify_once(
+        defect.org_id,
+        defect.assignee_id,
+        NotificationLevel.ASSIGNED,
+        "defect",
+        defect.pk,
+        defect.assigned_at.isoformat() if defect.assigned_at else now.isoformat(),
+        now,
+    )
 
 
 def update_defect(defect: Defect, actor, **changes) -> Defect:

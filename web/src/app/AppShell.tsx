@@ -4,18 +4,10 @@ import { Logo } from '../design/Logo'
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../design/overlays'
 import { useSignOut } from '../features/auth/session'
 import { useOrg } from './Gate'
+import { ROLE_WORD } from './roles'
 import { useHotkeys } from './hotkeys'
 import { ShortcutOverlay } from './ShortcutOverlay'
 import './shell.css'
-
-const ROLE_WORD: Record<string, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  qa_lead: 'QA lead',
-  qa_engineer: 'QA engineer',
-  developer: 'Developer',
-  viewer: 'Viewer',
-}
 
 export function AppShell() {
   const navigate = useNavigate()

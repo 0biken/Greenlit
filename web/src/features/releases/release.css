@@ -135,6 +135,65 @@
   margin-top: 16px;
   font-size: 13px;
 }
+.report-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--hold-line);
+  border-radius: var(--radius);
+  background: var(--hold-bg);
+  font-size: 13px;
+}
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.report-editor {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.report-editor fieldset {
+  border: 0;
+  padding: 0;
+}
+.report-editor legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+.report-editor textarea {
+  width: 100%;
+  font: inherit;
+}
+.report-edit-line {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.report-edit-line .btn {
+  justify-self: start;
+}
+.recs {
+  margin-top: 20px;
+}
+.recs ol {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  list-style: none;
+}
+.recs li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
 
 .sign-box {
   display: grid;
@@ -263,4 +322,15 @@
   .sign-line {
     grid-template-columns: 1fr;
   }
+}
+
+.deadline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.deadline-form .input {
+  width: auto;
 }

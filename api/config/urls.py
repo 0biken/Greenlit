@@ -196,6 +196,21 @@ urlpatterns = [
         report_views.sign_off,
         name="release-sign-off",
     ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/report/draft/",
+        report_views.draft_report,
+        name="release-report-draft",
+    ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/report/",
+        report_views.report,
+        name="release-report",
+    ),
+    path(
+        "api/projects/<str:key>/recommendations/",
+        report_views.recommendations,
+        name="recommendations",
+    ),
     path("api/projects/<str:key>/defects/", defect_views.defects, name="defects"),
     path(
         "api/projects/<str:key>/defects/<str:defect_id>/",
@@ -216,6 +231,11 @@ urlpatterns = [
         "api/projects/<str:key>/defects/<str:defect_id>/fixed/",
         defect_views.mark_fixed,
         name="defect-fixed",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/assign/",
+        defect_views.assign,
+        name="defect-assign",
     ),
     path(
         "api/projects/<str:key>/defects/<str:defect_id>/retests/",

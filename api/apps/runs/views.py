@@ -11,8 +11,9 @@ from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Project
 from apps.core.numbering import format_display_id, parse_display_id
 from apps.core.policy import Action, project_or_404, requires
+from apps.core.project_settings import project_settings
 from apps.core.views_orgs import _run
-from apps.plans.models import TestPlan
+from apps.plans.models import PlanVersionCase, TestPlan
 from apps.runs import queries, services
 from apps.runs.models import (
     CaseResult,
@@ -99,6 +100,11 @@ class RunCreateSerializer(serializers.Serializer):
     environment = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
+    scope = serializers.ChoiceField(
+        choices=("all", "regression"),
+        required=False,
+        help_text="Which cases to run. A Live project defaults to its Regression cases.",
+    )
 
 
 class ResultWriteSerializer(serializers.Serializer):
@@ -161,7 +167,7 @@ def _detail(run: TestRun) -> Response:
 )
 @api_view(["GET", "POST"])
 @permission_classes(
-    [*requires({"GET": Action.VIEW, "POST": Action.WRITE_TESTING}), flag_required("run")]
+    [*requires({"GET": Action.VIEW, "POST": Action.MANAGE_RELEASE}), flag_required("run")]
 )
 def releases(request, key: str):
     """GET: the project's releases, newest first. POST: create one (M4-01)."""
@@ -232,6 +238,13 @@ def runs(request, key: str):
         raise ValidationError(
             {"detail": "Choose a plan with a published version and a release in this project."}
         )
+    scope = data.get("scope")
+    if scope is None:  # a Live project reruns its regression set, if it has one
+        live = project_settings(project)["stage"] == "live"
+        has_set = PlanVersionCase.objects.filter(
+            plan_version=plan.current_version, case_revision__regression=True
+        ).exists()
+        scope = "regression" if live and has_set else "all"
     run = _run(
         services.start_run,
         release,
@@ -239,6 +252,7 @@ def runs(request, key: str):
         request.user,
         build=data["build"],
         environment=data["environment"],
+        regression_only=scope == "regression",
     )
     response = _detail(run_or_404(project, str(run.pk)))
     response.status_code = status.HTTP_201_CREATED

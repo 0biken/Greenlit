@@ -9,6 +9,7 @@ import { NotFound } from '../NotFound'
 import { ReadinessChip } from '../releases/ReadinessChip'
 import { ProjectNav } from './ProjectNav'
 import './projects.css'
+import { Recommendations } from '../reports/Recommendations'
 
 // Project home: the dashboard (UX screen 4). A ledger, not a wall of charts: the release,
 // how much is verified with evidence, and the open work, each linking to the records.
@@ -111,6 +112,8 @@ export function ProjectHome() {
               </ul>
             </section>
           </div>
+
+          <Recommendations projectKey={s.key} />
 
           <section className="dash-section activity" aria-labelledby="activity-h">
             <h2 id="activity-h" className="overline dash-h">
