@@ -47,8 +47,8 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | --- | --- | --- |
 | organisation | name, slug, plan\_tier, ai\_allowance | Root of every tenant; `org_id` on its own row equals `id` |
 | user | email, name, auth\_provider | Global; not scoped to one organisation |
-| membership | user\_id, role (enum: owner, admin, qa\_lead, qa\_engineer, developer, viewer), status | One row per user per organisation |
-| project | name, client\_name, key (text, 2 to 6 letters), settings (json) | `key` is unique in the organisation; `settings` holds the per-project thresholds in section 9: `stale_after_days` (30), `retest_escalation_hours` (48, then 96), `aging_days` per severity (2, 7, 14, 30) and `fixer_cannot_verify` (true); missing keys take those defaults |
+| membership | user\_id, role (enum: owner, admin, pm, qa\_lead, qa\_engineer, developer, viewer), status | One row per user per organisation |
+| project | name, client\_name, key (text, 2 to 6 letters), settings (json) | `key` is unique in the organisation; `settings` holds the per-project thresholds in section 9: `stale_after_days` (30), `retest_escalation_hours` (48, then 96), `aging_days` per severity (2, 7, 14, 30), `fixer_cannot_verify` (true) and `stage` (pre\_launch or live; pre\_launch); missing keys take those defaults |
 | project\_member | project\_id, user\_id | Who sees a project; owners and admins see all |
 | invitation | email, role, token\_hash, expires\_at, accepted\_at, revoked\_at, invited\_by | Only a hash of the emailed token is stored; a new invitation to the same address revokes the earlier one; the holder of a token can read that one row before joining (section 8) |
 
@@ -62,6 +62,9 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | ai\_dropped\_item *(proposed, closes G-05)* | call\_id, reason, item (json) | A draft the checks refused. Kept for quality review; never shown as a record |
 | ai\_draft *(proposed, closes G-06)* | target\_type, target\_id, call\_id, flags (json), decision (enum: accepted, rejected), reject\_reason (enum: wrong, duplicate, too\_vague, not\_testable), decided\_by, decided\_at, fast\_accept | What the AI flagged about one drafted record and what a person decided. One row per drafted record of any kind |
 | requirement | project\_id, display\_no, title, text, priority, revision (int), source\_document\_id, source\_locator (json), review\_state, origin | `revision` goes up when `text` changes; `source_locator` holds page and passage, or image region |
+| screen *(phase 1)* | source\_document\_id, file\_ref, position, name, width, height, summary | One screenshot in a screenshot set, in order. `summary` is the AI's one-line purpose of the screen |
+| screen\_idea *(phase 1)* | screen\_id, title, kind (enum: happy, validation, empty, error, loading, long\_content, navigation), region (json: x, y, width, height, 0 to 1), assumption, state (enum: open, converted, dismissed), case\_id | An F3 test idea. Converting it creates a draft case whose source locator is this screen and region |
+| user\_flow *(phase 1)* | source\_document\_id, name, steps (json list: screen\_id, action, assumption) | An F3 flow across the set's screens |
 | requirement\_revision *(proposed, closes G-07)* | requirement\_id, revision (int), text, source\_locator (json) | The text a requirement had at one revision. A row is written when a revision becomes current and never changed, so the passage a case was written against stays readable. Unique per requirement and revision |
 
 **Plans**
@@ -71,7 +74,7 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | test\_plan | project\_id, display\_no, title, scope, current\_version\_id, draft\_job\_id | One plan per release or feature area `draft_job_id` is the newest AI case-drafting job, for progress |
 | plan\_version | plan\_id, number (e.g. 1.0, 1.1), state (enum: draft, published, superseded), approved\_by, approved\_at, submitted\_by, submitted\_at | Only one draft per plan at a time; published rows never change. The submitted pair marks a draft handed to a lead, and any later edit clears it |
 | test\_case | project\_id, display\_no, retired\_at | Identity only; content lives in revisions |
-| case\_revision | test\_case\_id, rev\_no, title, preconditions, steps (json list), expected, priority, review\_state, origin, case\_type (enum: positive, negative, edge, accessibility; empty if unclassified) | Immutable once its plan version is published A revision in `review_state` draft that no plan version points at is an AI draft waiting for review |
+| case\_revision | test\_case\_id, rev\_no, title, preconditions, steps (json list), expected, priority, review\_state, origin, case\_type (enum: positive, negative, edge, accessibility; empty if unclassified), regression (bool), source\_locator (json: screen and region, for cases drafted from a screen) | Immutable once its plan version is published A revision in `review_state` draft that no plan version points at is an AI draft waiting for review |
 | plan\_version\_case | plan\_version\_id, case\_revision\_id, position | Which revisions make up a version |
 
 **Execution**
@@ -88,7 +91,7 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 
 | Table | Key fields | Rules |
 | --- | --- | --- |
-| defect | project\_id, display\_no, title, steps, expected, actual, severity (enum: critical, high, medium, low), tracker\_status, qa\_status, owner\_id, fixed\_at, found\_in\_result\_id, review\_state, origin, merged\_into\_id | Two statuses kept apart (see section 7). `merged_into_id` is set only on an imported draft merged into another defect of the same project (see "Merging an imported defect") |
+| defect | project\_id, display\_no, title, steps, expected, actual, severity (enum: critical, high, medium, low), tracker\_status, qa\_status, owner\_id, assignee\_id, assigned\_at, area, fixed\_at, found\_in\_result\_id, review\_state, origin, merged\_into\_id | Two statuses kept apart (see section 7). `owner_id` is the QA person who retests it; `assignee_id` is the developer fixing it. An AI-filed bug (F6) is a defect with origin ai and review\_state draft, shown as Needs triage, until a person triages it. `merged_into_id` is set only on an imported draft merged into another defect of the same project (see "Merging an imported defect") |
 | retest | defect\_id, outcome (enum: passed, failed), tested\_by, tested\_at, build, environment | Evidence required for both outcomes; each retest is a row, never overwritten |
 
 **Reporting**
@@ -96,14 +99,22 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | Table | Key fields | Rules |
 | --- | --- | --- |
 | report | release\_id, display\_no, body (json), state (enum: draft, signed), snapshot\_at | Signed reports are frozen copies, never recomputed |
+| report\_draft *(phase 1)* | release\_id, facts\_hash, body (json), call\_id, edited\_by, edited\_at | The working draft of a release report (F5), in the `release_report` template's shape. Redrafting is offered when the facts hash changes; signing off copies it into a frozen `report` |
 | sign\_off | release\_id, report\_id, signed\_by, signed\_at, readiness\_at\_signing (enum: ready, not\_ready), override\_reason | Reason is required when readiness was not\_ready |
+
+**Change requests** *(phase 1)*
+
+| Table | Key fields | Rules |
+| --- | --- | --- |
+| change\_request | project\_id, display\_no (CR-), title, description, release\_id, raised\_by, state (enum: draft, analysed, approved, in\_progress, done, rejected), impact (json), call\_id | `impact` holds F7's affected requirements, cases to rerun and risk note. Done when every accepted task is done |
+| change\_task | change\_request\_id, kind (enum: add\_requirement, change\_requirement, write\_case, update\_case, rerun\_case, dev\_task), title, detail, refs (json: record IDs), assignee\_id, state (enum: todo, done), review\_state, origin | One task. Only accepted tasks count; open ones on a release are readiness risks |
 
 **System**
 
 | Table | Key fields | Rules |
 | --- | --- | --- |
 | snooze | user\_id, target\_type, target\_id, until, reason | Hides one Inbox item for one user until a date |
-| notification *(proposed, closes G-01)* | user\_id, level (enum: 48h, 96h, critical, digest), target\_type, target\_id, cycle, sent\_at, read\_at | One row per thing one person was told. Unique per user, level, target and cycle, so a reminder is sent once however often the job runs. `cycle` is when the current wait began (a defect fixed again later is reminded again), or the person's local date for a digest |
+| notification *(proposed, closes G-01)* | user\_id, level (enum: 48h, 96h, critical, digest, assigned, triage), target\_type, target\_id, cycle, sent\_at, read\_at | One row per thing one person was told. Unique per user, level, target and cycle, so a reminder is sent once however often the job runs. `cycle` is when the current wait began (a defect fixed again later is reminded again), or the person's local date for a digest |
 | share\_link *(proposed, closes G-02)* | report\_id, token\_hash, expires\_at, revoked\_at | A read-only link to a signed report. Only a hash of the token is stored. The holder of a token can read that one row before any organisation is known (section 8), the same way as an invitation; expired and revoked links answer "not found" |
 | audit\_event | actor\_id, action, target\_type, target\_id, before (json), after (json), at | Append-only (section 10) |
 | external\_ref | target\_type, target\_id, provider (enum: jira, github, figma), external\_key, external\_url, last\_synced\_at | Unused in v1; ready for phase 2 sync |
@@ -135,6 +146,7 @@ Every record has two IDs: an internal `uuid` that never appears in the interface
 | Evidence | EV-nnnn | EV-0310 | Per project |
 | Defect | BUG-n | BUG-1042 | Per project |
 | Report | RPT-n | RPT-008 | Per project |
+| Change request | CR-n | CR-12 | Per project |
 | Plan version | major.minor | 1.4 | Per plan |
 
 **Rules**

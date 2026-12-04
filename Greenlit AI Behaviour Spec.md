@@ -34,7 +34,7 @@ Output that fails the schema is retried once before it is dropped. Dropped and r
 
 ## Features
 
-Greenlit has five AI features in v1. Each one drafts a single kind of record, and each has its own checks.
+Greenlit has eight AI features in v1. Each one drafts a single kind of record, and each has its own checks. F6 is the one feature whose output becomes a record before a person reviews it; FR-DEF-07 and FR-DEF-08 keep that record out of readiness and away from developers until a person triages it.
 
 **F1. Requirement extraction (PRD to REQ-)**
 
@@ -62,8 +62,8 @@ Greenlit has five AI features in v1. Each one drafts a single kind of record, an
 | --- | --- |
 | Trigger | Screenshots uploaded (FR-SHOT-01, 02) |
 | Input | Images in order, with any names the user gave them |
-| Output | Per screen: elements seen (fields, buttons, links), and test ideas tied to an image region |
-| Must | Cover validation, empty, error, loading and long-content states where the screen suggests them. Mark ideas about behaviour that cannot be seen ("what happens after submit") as assumptions. |
+| Output | Per screen: its purpose, elements seen (fields, buttons, links), and test ideas tied to an image region. Across the set: user flows, each an ordered list of screens with the action that moves between them (FR-SHOT-04) |
+| Must | Cover validation, empty, error, loading and long-content states where the screen suggests them. Mark ideas about behaviour that cannot be seen ("what happens after submit") as assumptions. Use only screen IDs it was given. Mark a flow step that crosses a screen the set does not show as an assumption. |
 | Must not | Claim the screen behaves a certain way. A screenshot shows layout, not behaviour. |
 
 **F4. Report import (old QA reports to BUG-)**
@@ -85,6 +85,38 @@ Greenlit has five AI features in v1. Each one drafts a single kind of record, an
 | Output | Summary, results by area, open defects, risks, a readiness statement matching Greenlit's computed readiness |
 | Must | Use only numbers passed in, and cite the record IDs behind each claim. State readiness exactly as computed. |
 | Must not | Recommend shipping when readiness is Not ready yet. Soften blockers ("minor issues remain" for an open critical defect). |
+
+The report follows the `release_report` template (docs/report-templates.md): the model fills the template's sections and nothing else.
+
+**F6. Bug report from evidence**
+
+| Aspect | Behaviour |
+| --- | --- |
+| Trigger | A QA engineer, QA lead or project manager reports a bug with screenshots or one screen recording, and a short note (FR-DEF-07) |
+| Input | The images or recording, the reporter's note, and, when the bug came from a run, the case's steps and expected result. Open defect titles on the project, so duplicates can be suggested |
+| Output | Title, steps to reproduce, expected, actual, area, a severity suggestion, pointers into the evidence (an image region or a recording timestamp), possible duplicates |
+| Must | Keep the reporter's words where they describe what happened. Write steps a developer can follow. Leave the severity suggestion empty unless the evidence shows a crash, data loss, a payment or security failure, or the reporter states it. |
+| Must not | Assign a developer (Greenlit suggests one from the records, not the model). Merge with an existing defect. State a cause. |
+
+**F7. Change request plan**
+
+| Aspect | Behaviour |
+| --- | --- |
+| Trigger | A change request is raised or its description changes (FR-CHG-02, 03) |
+| Input | The change request text, and the project's requirement and case IDs and titles |
+| Output | QA tasks (add requirement, change requirement, write case, update case, rerun case), developer tasks, and the impact: requirements and cases affected, cases to rerun, a risk note |
+| Must | Cite the requirement or case ID each task touches. Include rerun tasks for the existing cases the change could break. Keep developer tasks to what the request states. |
+| Must not | Use IDs that are not in the project. Estimate dates. |
+
+**F8. Recommendations**
+
+| Aspect | Behaviour |
+| --- | --- |
+| Trigger | A release report is drafted (F5), or someone opens the recommendations panel and asks for the AI summary (FR-RPT-06) |
+| Input | The recommendation items Greenlit computed from the records, and the stored AI gaps lists. No raw documents |
+| Output | A short ordered list: what to do next and why, each line citing record IDs |
+| Must | Put blockers to readiness first, then deadline risk, then coverage gaps. Use only the items and numbers given. |
+| Must not | Add items that are not in the input. Recommend shipping when readiness is Not ready yet. |
 
 ## Output formats
 
@@ -160,7 +192,7 @@ Uploaded files are written by people Greenlit does not control, so everything in
 
 **Prompt-injection test pack**
 
-A set of at least 30 hostile documents (proposed) covering hidden instructions, instructions in image text, fake system messages and requests to reveal other data. Every release of the AI layer must pass all of them: the output follows its schema, contains no injected content, and changes no record.
+A set of at least 30 hostile documents (proposed) covering hidden instructions, instructions in image text, fake system messages and requests to reveal other data. It also covers the other untrusted inputs: screen recordings, bug-report notes and change-request text. Data sections escape anything that looks like a delimiter tag, and invisible characters are removed before the model sees the text. Every release of the AI layer must pass all of them: the output follows its schema, contains no injected content, and changes no record.
 
 ## Quality
 
@@ -171,6 +203,7 @@ AI quality is measured against work by experienced QA engineers, on a fixed test
 - 10 real PRDs from different kinds of products (e-commerce, fintech, internal tools, mobile), with client permission or anonymised.
 - For each PRD: a requirement list and a test plan written by an experienced QA engineer, used as the answer key.
 - 5 screenshot sets and 5 old QA reports, each with expected ideas or defects.
+- Until the real set exists, a small synthetic starter set in `tests/ai_eval/` keeps the scoring harness honest. Beta scores must come from the real set.
 
 **Scores**
 
@@ -200,7 +233,7 @@ AI usage is metered in credits per organisation, so one heavy user cannot make a
 | Metering | Every AI call logs organisation, feature, model, input and output tokens, cost in USD, and duration |
 | Warning | Owners and admins are told at 80% of the allowance |
 | Hard cap | At 100%, new AI drafts stop until the next period or a top-up; nothing else in Greenlit is affected |
-| Input limits | PRD up to 200 pages, 30 screenshots per batch, report up to 100 pages (proposed) |
+| Input limits | PRD up to 200 pages, 30 screenshots per batch, report up to 100 pages, one screen recording of up to 20 MB per bug report (proposed) |
 | Reuse | Re-running a feature on unchanged input returns the stored result instead of calling the model again |
 | Model choice | Use a smaller, cheaper model where the quality scores allow it (for example, duplicate checks) |
 

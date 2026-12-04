@@ -77,7 +77,8 @@ The first customers are QA agencies and freelance QA engineers testing three or 
 | QA engineer | Daily user: writes cases, records runs, attaches evidence, retests fixes | "Show me what I still need to test or retest today." |
 | QA lead | Approves plans, owns release readiness, signs off | "Tell me if this release is safe to ship, with proof I can show the client." |
 | Agency lead | Sees all client projects, sends reports | "Show each client what was tested without hours of report writing." |
-| Developer | Reads tests and defects linked to their work, marks fixes ready | "Tell me exactly what failed and how to reproduce it." |
+| Project manager or head of product | Sets release deadlines, raises change requests, reports bugs, triages and assigns them, signs off | "Will we hit the date, and who is fixing what?" |
+| Developer | Reads tests and defects assigned to them, marks fixes ready, works change-request tasks | "Tell me exactly what failed and how to reproduce it." |
 | Client stakeholder | Reads reports and readiness, may co-sign | "Can I trust this release, and who signed it off?" |
 
 Developers and client stakeholders are light users in v1. Every screen is designed for the QA engineer and QA lead first.
@@ -97,11 +98,14 @@ Version 1 has nine modules, and none of them needs a third-party integration. Ev
 | Defects with a separate QA verification status | Yes | DEF |
 | QA Inbox, reminders and daily digest | Yes | INB |
 | Release report with recorded sign-off | Yes | RPT |
+| Change requests with generated task lists | Yes | CHG |
 
 **Deferred**
 
 - Phase 2: Jira sync (read-only first, then two-way), Figma import, CSV and JSON result import, weighted QA debt score.
 - Phase 3: GitHub change impact, Playwright and Cypress adapters, MCP connector, SSO, SOC 2.
+
+Phase 1 takes no access to code and connects to no other tool: everything enters by upload (PRDs, screenshots, screen recordings, past reports) or by hand.
 
 **Never**
 
@@ -163,6 +167,7 @@ Each requirement has an ID, the behaviour, and the check that proves it is done.
 | FR-ORG-02 | A user can belong to several organisations and switch between them | Switching shows only that organisation's projects, files and search results |
 | FR-ORG-03 | Admins create projects inside an organisation | A project has a name, client name (optional) and members |
 | FR-ORG-04 | Every change to a plan, case, defect status or sign-off is logged | The audit log shows who, what, when, old and new value |
+| FR-ORG-05 | A project has a stage: Pre-launch (working towards a first release) or Live (launched and still in development) | On a Live project a new release starts with the cases tagged Regression selected to rerun |
 
 **PLAN: PRD to test plan**
 
@@ -182,6 +187,7 @@ Each requirement has an ID, the behaviour, and the check that proves it is done.
 | FR-SHOT-01 | Upload up to 30 screenshots (proposed) to a project | Images appear in order and can be renamed |
 | FR-SHOT-02 | AI suggests test ideas per screen (fields, actions, validation, empty and error states) | Each idea points to the screenshot and region it came from |
 | FR-SHOT-03 | Suggestions convert to draft test cases in one click | Converted cases follow FR-PLAN-04 review |
+| FR-SHOT-04 | AI proposes user flows across the screens (for example sign in, add to cart, pay) | Each flow lists its screens in order; a whole flow converts to draft cases in one click |
 
 **IMP: Import past QA reports**
 
@@ -219,6 +225,9 @@ Each requirement has an ID, the behaviour, and the check that proves it is done.
 | FR-DEF-03 | QA records a retest as passed or failed, with evidence | Both outcomes require evidence. A pass sets QA verification to Verified. A fail sets it to Retest failed and, while Greenlit owns the tracker status (v1), sets tracker status back to Open. Once a tracker is synced (phase 2), Greenlit leaves the tracker status alone and offers an explicit Reopen in tracker action |
 | FR-DEF-04 | Won't fix and Deferred need a reason and a QA lead | The reason and approver are logged |
 | FR-DEF-05 | Closing a defect whose last retest failed raises a critical flag | The flag shows in the QA Inbox and on release readiness |
+| FR-DEF-06 | A defect can be assigned to a developer (any member allowed to set it Fixed) | The assignee is told, sees it under Assigned to you, and aging reminders go to them first, then the leads |
+| FR-DEF-07 | A QA engineer, QA lead or project manager reports a bug from screenshots or a screen recording plus a short note; AI files it | The bug is created at once with the evidence attached, marked Needs triage, with a suggested severity left empty unless the evidence shows it |
+| FR-DEF-08 | A bug in Needs triage is confirmed by a person, who sets severity and assignee | Until then it does not count towards readiness and no developer is notified |
 
 **INB: QA Inbox and reminders**
 
@@ -237,6 +246,18 @@ Each requirement has an ID, the behaviour, and the check that proves it is done.
 | FR-RPT-02 | AI drafts the release report: summary, results, open defects, risks | The draft cites the runs and defects it describes |
 | FR-RPT-03 | A QA lead signs off a release | Sign-off while Not ready yet requires a written reason, which appears in the report |
 | FR-RPT-04 | Export the report as PDF and share a read-only link | The link shows the signed version, not later edits |
+| FR-RPT-05 | A project manager or QA lead sets and changes a release's deadline | Readiness shows days left; the change is logged |
+| FR-RPT-06 | A recommendations panel lists what to do next on a project and a release | Each item comes from the records (uncovered critical requirements, screens without cases, unfiled failures, bugs awaiting triage, stale cases, open change-request tasks, deadline at risk) or from AI gaps lists, links to the record, and names its next action |
+| FR-RPT-07 | Every report follows a fixed template for its type, in the app's visual style | The web page, share link and PDF draw the same document |
+
+**CHG: Change requests**
+
+| ID | Requirement | Done when |
+| --- | --- | --- |
+| FR-CHG-01 | A project manager or QA lead raises a change request (title, description, optional release) | It gets a CR- ID and is logged |
+| FR-CHG-02 | AI turns a change request into a task list: QA tasks (add or change requirements, write or update cases, rerun cases) and developer tasks | Each task cites the requirements and cases it touches; IDs not in the project are dropped |
+| FR-CHG-03 | AI states the impact on the release: requirements and cases affected, cases to rerun, risk | The impact is shown beside the tasks and every ID links to its record |
+| FR-CHG-04 | A person reviews the tasks; approving the request accepts them. Developer tasks are assigned like bugs | Open tasks on a release show as risks on readiness and in recommendations |
 
 ## AI requirements
 
@@ -269,18 +290,24 @@ Greenlit holds client data for several companies at once, so tenant isolation an
 
 **Roles and permissions**
 
-| Action | Owner | Admin | QA lead | QA engineer | Developer | Viewer |
-| --- | --- | --- | --- | --- | --- | --- |
-| Manage members and billing | Yes | Members only | No | No | No | No |
-| Create projects | Yes | Yes | No | No | No | No |
-| Approve a test plan version | Yes | Yes | Yes | No | No | No |
-| Write cases, record runs, attach evidence | Yes | Yes | Yes | Yes | No | No |
-| Set a defect to Fixed | Yes | Yes | Yes | Yes | Yes | No |
-| Mark a defect Verified | Yes | Yes | Yes | Yes | No | No |
-| Approve Won't fix or Deferred | Yes | Yes | Yes | No | No | No |
-| Sign off a release | Yes | Yes | Yes | No | No | No |
-| View plans, runs, defects, reports | Yes | Yes | Yes | Yes | Yes | Yes |
-| Re-run failed background jobs | Yes | Yes | No | No | No | No |
+| Action | Owner | Admin | Project manager | QA lead | QA engineer | Developer | Viewer |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Manage members and billing | Yes | Members only | No | No | No | No | No |
+| Create projects | Yes | Yes | No | No | No | No | No |
+| Approve a test plan version | Yes | Yes | Yes | Yes | No | No | No |
+| Write cases, record runs, attach evidence | Yes | Yes | No | Yes | Yes | No | No |
+| Report a bug, triage a bug | Yes | Yes | Yes | Yes | Yes | No | No |
+| Assign a bug or task to a developer | Yes | Yes | Yes | Yes | No | No | No |
+| Set a defect to Fixed | Yes | Yes | No | Yes | Yes | Yes | No |
+| Mark a defect Verified | Yes | Yes | No | Yes | Yes | No | No |
+| Approve Won't fix or Deferred | Yes | Yes | Yes | Yes | No | No | No |
+| Create a release, set its deadline | Yes | Yes | Yes | Yes | No | No | No |
+| Raise and approve change requests | Yes | Yes | Yes | Yes | No | No | No |
+| Sign off a release | Yes | Yes | Yes | Yes | No | No | No |
+| View plans, runs, defects, reports | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Re-run failed background jobs | Yes | Yes | No | No | No | No | No |
+
+A project manager does not record test results or verify fixes: those stay with QA, so the person who decides the date is not the person who proves the quality. Two-step verification is required for owners and admins; it is offered to project managers.
 
 **Other requirements**
 

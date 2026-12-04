@@ -255,6 +255,24 @@ Not engineering work, but the build gate depends on it.
 - [ ] **M9-09** `usage_rollup` hourly; AI usage page in Settings for owners and admins (AI §8).
 - [ ] **M9-10** Compliance paperwork for beta: data processing agreement, sub-processor list, security page, incident response runbook (SEC §9, §10).
 
+## M11. Phase 1 additions (owner's brief, 2026-11-29)
+
+Scope set by the product owner: no integrations in phase 1 (Figma, Jira and GitHub are phase 2 or later); email delivery, hosting and billing belong to other work. Plan: `PHASE1-BACKLOG.md`.
+
+- [ ] **M11-01** Project manager role (`pm`) and the new actions in the PRD role table: report and triage bugs, assign bugs and tasks, create releases and set deadlines, raise change requests. PM never records results or verifies fixes (PRD §9).
+  - Done when: the permission table test covers every route for the PM column.
+- [ ] **M11-02** Developer assignee on defects: assign endpoint, Assigned to you Inbox group, aging reminders to the assignee first, an `assigned` notification record (FR-DEF-06; DATA §3).
+- [ ] **M11-03** Release deadline edit and days left on readiness (FR-RPT-05).
+- [ ] **M11-04** Project stage Pre-launch or Live; regression flag on cases; a Live project's new release preselects regression cases (FR-ORG-05).
+- [ ] **M11-05** Report template engine: one document shape, the `release_report` and `change_request` templates, one web renderer used by the release page and the share link, the PDF drawn from the same shape (FR-RPT-07; docs/report-templates.md).
+- [ ] **M11-06** Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
+- [ ] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3).
+- [ ] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6).
+- [ ] **M11-09** Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).
+- [ ] **M11-10** Starter AI test set (synthetic, 3 PRDs, 2 screenshot sets, 1 recording) until P0-02 delivers the real one.
+
+---
+
 ## M10. Beta gate (week 14)
 
 All must be true before the private beta (PRD §10).
@@ -292,6 +310,7 @@ All must be true before the private beta (PRD §10).
 | FR-SHOT-01 | M7-01 |
 | FR-SHOT-02 | M7-02 |
 | FR-SHOT-03 | M7-03 |
+| FR-SHOT-04 | M11-07 |
 | FR-IMP-01 | M7-04 |
 | FR-IMP-02 | M7-05 |
 | FR-TC-01 | M3-02 |
