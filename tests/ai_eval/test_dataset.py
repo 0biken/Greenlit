@@ -18,6 +18,11 @@ def test_prd_answer_keys_cite_real_source_text_in_supported_lengths():
         source = " ".join(source_path.read_text(encoding="utf-8").split())
         key = json.loads(key_path.read_text(encoding="utf-8"))
         assert key["requirements"]
+        ids = [item["id"] for item in key["requirements"]]
+        assert len(ids) == len(set(ids))
+        case_ids = [item["id"] for item in key["cases"]]
+        assert len(case_ids) == len(set(case_ids))
+        assert all(set(case["requirement_ids"]) <= set(ids) for case in key["cases"])
         for requirement in key["requirements"]:
             quote = requirement["quote"]
             assert 5 <= len(quote.split()) <= 30

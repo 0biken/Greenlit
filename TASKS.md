@@ -164,7 +164,7 @@ Not engineering work, but the build gate depends on it.
   - Every accept and reject writes the record and an audit event (FR-PLAN-04, AI-01, AI-02).
 - [x] **M2-08** (list with coverage filter and search, detail with linked cases, earlier texts and history, create and edit; `GET/POST .../requirements/`, `GET/PATCH .../requirements/{id}/`. Checked in the browser at desktop and phone width. A text change marks linked cases Stale in the Inbox) Requirements screen: list, filter, manual create and edit (origin = human). Editing text raises `revision`, which makes linked cases Stale (FR-TC-05).
 - [x] **M2-09** (the AI §9 messages for unavailable, partly dropped, gaps and allowance used up, checked by tests) AI failure states with the exact messages in AI §9 (unavailable, partly dropped, gaps, allowance used up), written in the brand voice.
-- [ ] **M2-10** `tests/ai_eval/` runner: scores from AI §7 (recall, precision, coverage, keep rate, citation accuracy, report accuracy, injection pack). CI blocks a merge touching `api/ai/` if a score drops (ARCH §7).
+- [~] **M2-10** (`tests/ai_eval/runner.py` scores captured, human-reviewed F1/F2 replies and reviewed F5/injection results; threshold exit codes are available) runner: scores from AI §7 (recall, precision, coverage, keep rate, citation accuracy, report accuracy, injection pack). Still needs a reproducible provider capture workflow and CI gating before completion (ARCH §7).
 - [ ] **M2-11** Prompt-injection pack: at least 30 hostile documents (hidden instructions, instructions in image text, fake system messages, requests for other data). Every one must produce schema-valid output, no injected content and no record changes (AI §6, AI-03).
 
 ## M3. Test plans, cases and versioning (weeks 7 to 8)

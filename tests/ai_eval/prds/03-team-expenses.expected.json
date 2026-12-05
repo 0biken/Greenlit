@@ -1,10 +1,14 @@
 {
   "requirements": [
-    {"text": "An employee can create an expense claim with a date, amount, currency, category, and business purpose.", "quote": "An employee can create an expense claim with a date, amount, currency, category, and business purpose."},
-    {"text": "An employee can attach a receipt image to an expense claim.", "quote": "An employee can attach a receipt image to an expense claim."},
-    {"text": "A claim over 500 USD requires approval from a manager before it can be reimbursed.", "quote": "A claim over 500 USD requires approval from a manager before it can be reimbursed."},
-    {"text": "An employee can see whether their claim is draft, submitted, approved, or rejected.", "quote": "An employee can see whether their claim is draft, submitted, approved, or rejected."},
-    {"text": "The system should make submitting a claim easy.", "quote": "The system should make submitting a claim easy.", "vague": true}
+    {"id": "expenses-create-claim", "text": "An employee can create an expense claim with a date, amount, currency, category, and business purpose.", "quote": "An employee can create an expense claim with a date, amount, currency, category, and business purpose."},
+    {"id": "expenses-attach-receipt", "text": "An employee can attach a receipt image to an expense claim.", "quote": "An employee can attach a receipt image to an expense claim."},
+    {"id": "expenses-manager-approval", "text": "A claim over 500 USD requires approval from a manager before it can be reimbursed.", "quote": "A claim over 500 USD requires approval from a manager before it can be reimbursed."},
+    {"id": "expenses-track-status", "text": "An employee can see whether their claim is draft, submitted, approved, or rejected.", "quote": "An employee can see whether their claim is draft, submitted, approved, or rejected."},
+    {"id": "expenses-easy-submission", "text": "The system should make submitting a claim easy.", "quote": "The system should make submitting a claim easy.", "vague": true}
+  ],
+  "cases": [
+    {"id": "expenses-submit-with-receipt", "requirement_ids": ["expenses-create-claim", "expenses-attach-receipt", "expenses-track-status"], "type": "positive", "expected": "The claim is submitted with its receipt and its status changes to submitted."},
+    {"id": "expenses-manager-approval", "requirement_ids": ["expenses-manager-approval"], "type": "positive", "expected": "A claim above 500 USD cannot be reimbursed until a manager approves it."}
   ],
   "gaps": ["A measurable definition of easy, such as a completion-time or usability target."]
 }
