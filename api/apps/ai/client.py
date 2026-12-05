@@ -93,6 +93,7 @@ def run(
     # Unchanged input: hand back what was stored, and spend nothing (AI §8 "Reuse").
     earlier = (
         AiCall.objects.filter(
+            org_id=org_id,
             feature=feature.key,
             prompt_version=feature.prompt_version,
             input_hash=input_hash,

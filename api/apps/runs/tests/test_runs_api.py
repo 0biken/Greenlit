@@ -44,9 +44,10 @@ def put(lab, run, case, outcome, user=None, note=""):
 
 
 def test_releases_are_listed_created_and_cancelled(lab):
-    made = lab.call(lab.tester, "post", f"{P}/releases/", {"version": "2.5.0", "due": "2026-12-01"})
+    assert lab.call(lab.tester, "post", f"{P}/releases/", {"version": "2.5.0"}).status_code == 403
+    made = lab.call(lab.lead, "post", f"{P}/releases/", {"version": "2.5.0", "due": "2026-12-01"})
     assert made.status_code == 201 and made.json()["state"] == "open"
-    again = lab.call(lab.tester, "post", f"{P}/releases/", {"version": "2.5.0"})
+    again = lab.call(lab.lead, "post", f"{P}/releases/", {"version": "2.5.0"})
     assert again.status_code == 400
     listed = lab.call(lab.viewer, "get", f"{P}/releases/").json()
     assert [r["version"] for r in listed] == ["2.5.0", "2.4.1"]

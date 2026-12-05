@@ -36,10 +36,14 @@ def karma_id():
 
 def test_the_seed_builds_karma_groups_with_every_role_on_every_project():
     seed()
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL ROLE greenlit_app")
     with org_scope(karma_id()):
         assert sorted(Membership.objects.values_list("role", flat=True)) == sorted(Role.values)
         assert sorted(Project.objects.values_list("key", flat=True)) == ["HUBE", "KOLA", "MARA"]
         assert ProjectMember.objects.count() == 6 * 3
+    with connection.cursor() as cursor:
+        cursor.execute("RESET ROLE")
 
 
 def test_the_seeded_release_is_not_ready_for_the_reasons_the_screens_show():

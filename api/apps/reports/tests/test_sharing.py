@@ -206,8 +206,12 @@ def test_a_token_opens_only_its_own_organisations_report(lab):
     assert anonymous(f"/api/shared/{mine}/").json()["organisation"] == "Lab"
     assert anonymous(f"/api/shared/{theirs}/").json()["organisation"] == "Other"
     # Lab's lead cannot list or revoke Other's links through Lab's own release.
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL ROLE greenlit_app")
     with other.scope():
         their_link = ShareLink.objects.get()
+    with connection.cursor() as cursor:
+        cursor.execute("RESET ROLE")
     response = lab.call(lab.lead, "delete", f"{REL}/share-links/{their_link.pk}/")
     assert response.status_code == 404
     assert anonymous(f"/api/shared/{theirs}/").status_code == 200
