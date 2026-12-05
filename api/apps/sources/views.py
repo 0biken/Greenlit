@@ -106,11 +106,14 @@ class SourceCreateSerializer(serializers.Serializer):
 # --- lookups ---------------------------------------------------------------------------------
 
 
-def source_or_404(project: Project, source_id: UUID) -> SourceDocument:
+def source_or_404(
+    project: Project, source_id: UUID, *, include_screenshot_sets: bool = False
+) -> SourceDocument:
+    documents = SourceDocument.objects.filter(project=project, pk=source_id)
+    if not include_screenshot_sets:
+        documents = documents.exclude(kind=SourceKind.SCREENSHOT_SET)
     document = (
-        SourceDocument.objects.filter(project=project, pk=source_id)
-        .exclude(kind=SourceKind.SCREENSHOT_SET)
-        .select_related("file", "created_by", "project")
+        documents.select_related("file", "created_by", "project")
         .prefetch_related("screenshots__file")
         .first()
     )
@@ -171,7 +174,12 @@ def sources(request, key: str):
             title=data.get("title", ""),
             text=data["text"],
         )
-    response = _detail(request, source_or_404(project, made.pk))
+    response = _detail(
+        request,
+        source_or_404(
+            project, made.pk, include_screenshot_sets=made.kind == SourceKind.SCREENSHOT_SET
+        ),
+    )
     response.status_code = status.HTTP_201_CREATED
     return response
 
