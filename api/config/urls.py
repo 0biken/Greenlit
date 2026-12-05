@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.changes import views as change_views
 from apps.core import views_jobs, views_orgs
 from apps.core.views import (
     PublicSchemaView,
@@ -63,6 +64,42 @@ urlpatterns = [
     path("api/inbox/<str:item_id>/snooze/", inbox_views.snooze, name="inbox-snooze"),
     path("api/inbox/<str:item_id>/unsnooze/", inbox_views.unsnooze, name="inbox-unsnooze"),
     path("api/projects/<str:key>/summary/", report_views.summary, name="project-summary"),
+    path("api/projects/<str:key>/changes/", change_views.changes, name="changes"),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/",
+        change_views.change_detail,
+        name="change-detail",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/replan/",
+        change_views.replan,
+        name="change-replan",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/",
+        change_views.tasks,
+        name="change-tasks",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/review/",
+        change_views.task_review,
+        name="change-task-review",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/assign/",
+        change_views.assign,
+        name="change-task-assign",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/done/",
+        change_views.task_done,
+        name="change-task-done",
+    ),
+    path(
+        "api/projects/<str:key>/changes/<uuid:change_id>/decision/",
+        change_views.decide,
+        name="change-decision",
+    ),
     path(
         "api/projects/<str:key>/requirements/", requirement_views.requirements, name="requirements"
     ),

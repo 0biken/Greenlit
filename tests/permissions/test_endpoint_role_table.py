@@ -11,12 +11,10 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from django.db import connection
-from django.test import Client
-from django.utils import timezone
-
 from apps.ai.models import AiDraft
+from apps.changes.models import ChangeRequest, ChangeState, ChangeTask, TaskKind
 from apps.core.models import (
+    CounterKind,
     Invitation,
     Job,
     JobState,
@@ -28,6 +26,7 @@ from apps.core.models import (
     Role,
     User,
 )
+from apps.core.numbering import next_number
 from apps.core.policy import can
 from apps.core.tenancy import org_scope
 from apps.defects.reporting import report_bug
@@ -39,6 +38,10 @@ from apps.requirements.services import create_requirement
 from apps.runs.models import CaseResult
 from apps.runs.services import create_release, start_run
 from apps.sources import services as sources
+from django.db import connection
+from django.test import Client
+from django.utils import timezone
+
 from tests.support import HANDLED, api_endpoints, declared, stored_file, url_for
 
 pytestmark = pytest.mark.django_db
@@ -212,6 +215,33 @@ SAMPLES = {
         "outcome": "passed",
         "evidence_file_ids": [ctx["file_id"]],
     },
+    ("api/projects/<str:key>/changes/", "post"): lambda ctx: {
+        "title": "Sample change",
+        "description": "Update the checkout flow.",
+    },
+    ("api/projects/<str:key>/changes/<uuid:change_id>/", "patch"): lambda ctx: {
+        "title": "Updated sample change",
+    },
+    ("api/projects/<str:key>/changes/<uuid:change_id>/replan/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/changes/<uuid:change_id>/tasks/", "post"): lambda ctx: {
+        "kind": "dev_task",
+        "title": "Update checkout flow",
+    },
+    (
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/review/",
+        "patch",
+    ): lambda ctx: {"decision": "accepted"},
+    (
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/assign/",
+        "post",
+    ): lambda ctx: {"assignee_id": None},
+    (
+        "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/done/",
+        "post",
+    ): lambda ctx: {"done": True},
+    ("api/projects/<str:key>/changes/<uuid:change_id>/decision/", "post"): lambda ctx: {
+        "approve": True,
+    },
 }
 
 
@@ -342,6 +372,53 @@ def _org_with_a_member_of_each_role():
             )
         return str(invitation.id)
 
+    change_target: dict = {}
+
+    def fresh_change() -> str:
+        with org_scope(org.id):
+            change = ChangeRequest.objects.create(
+                org_id=org.id,
+                project=project,
+                display_no=next_number(project.pk, org.pk, CounterKind.CHANGE_REQUEST),
+                title="Sample change",
+                description="Update the checkout flow.",
+                raised_by=users[Role.OWNER.value],
+            )
+            ChangeTask.objects.create(
+                org_id=org.id,
+                change_request=change,
+                position=1,
+                kind=TaskKind.DEV_TASK,
+                title="Update checkout flow",
+            )
+            change_target["change"] = change
+        return str(change.pk)
+
+    def fresh_task() -> str:
+        with org_scope(org.id):
+            change = change_target["change"]
+            position = change.tasks.count() + 1
+            return str(
+                ChangeTask.objects.create(
+                    org_id=org.id,
+                    change_request=change,
+                    position=position,
+                    kind=TaskKind.DEV_TASK,
+                    title="Update checkout flow",
+                    review_state=(
+                        "accepted" if change.state == ChangeState.APPROVED else "draft"
+                    ),
+                ).pk
+            )
+
+    def fresh_workable_change() -> str:
+        change_id = fresh_change()
+        with org_scope(org.id):
+            change_target["change"].state = ChangeState.APPROVED
+            change_target["change"].save(update_fields=["state"])
+            change_target["change"].tasks.update(review_state="accepted")
+        return change_id
+
     last_case: dict = {"no": "1"}
 
     def fresh_plan(drafted: bool = True) -> str:
@@ -467,6 +544,30 @@ def _org_with_a_member_of_each_role():
     signed_release = {"version": "6.0", "link_id": fresh_link}
     ctx = {
         "route_params": {
+            "api/projects/<str:key>/changes/<uuid:change_id>/": {
+                "change_id": fresh_change
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/replan/": {
+                "change_id": fresh_change
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/": {
+                "change_id": fresh_change
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/review/": {
+                "change_id": fresh_change,
+                "task_id": fresh_task,
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/assign/": {
+                "change_id": fresh_change,
+                "task_id": fresh_task,
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/done/": {
+                "change_id": fresh_workable_change,
+                "task_id": fresh_task,
+            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/decision/": {
+                "change_id": fresh_change,
+            },
             case_drafts + "accept/": {"plan_id": drafted_for},
             case_drafts + "<str:case_id>/": {"plan_id": drafted_for, "case_id": fresh_case_draft},
             case_drafts + "<str:case_id>/review/": {
@@ -509,6 +610,7 @@ def _org_with_a_member_of_each_role():
         "flow_id": str(flow.pk),
         "fresh_draft": fresh_draft,
         "fresh_case_draft": fresh_case_draft,
+        "fresh_change": fresh_change,
         "requirement_no": requirement.display_no,
         "file_id": str(upload.id),
         "plan_no": plan.display_no,

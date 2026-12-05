@@ -633,6 +633,373 @@ paths:
               schema:
                 $ref: '#/components/schemas/CaseDetail'
           description: ''
+  /api/projects/{key}/changes/:
+    get:
+      operationId: projects_changes_list
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Change'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+    post:
+      operationId: projects_changes_create
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Change'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/:
+    get:
+      operationId: projects_changes_retrieve
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+    patch:
+      operationId: projects_changes_partial_update
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/decision/:
+    post:
+      operationId: projects_changes_decision_create
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeDecision'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/replan/:
+    post:
+      operationId: projects_changes_replan_create
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/tasks/:
+    post:
+      operationId: projects_changes_tasks_create
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/tasks/{task_id}/assign/:
+    post:
+      operationId: projects_changes_tasks_assign_create
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskAssign'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskAssign'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskAssign'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/tasks/{task_id}/done/:
+    post:
+      operationId: projects_changes_tasks_done_create
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskDone'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskDone'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskDone'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/projects/{key}/changes/{change_id}/tasks/{task_id}/review/:
+    patch:
+      operationId: projects_changes_tasks_review_partial_update
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskReview'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
   /api/projects/{key}/defects/:
     get:
       operationId: projects_defects_list
@@ -3688,6 +4055,92 @@ components:
       - expected
       - steps
       - title
+    Change:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        state:
+          $ref: '#/components/schemas/ChangeStateEnum'
+        release:
+          type: string
+          nullable: true
+        release_name:
+          type: string
+          nullable: true
+        raised_by:
+          type: string
+          nullable: true
+        impact:
+          type: object
+          additionalProperties: {}
+        job_id:
+          type: string
+          format: uuid
+          nullable: true
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+      required:
+      - description
+      - display_id
+      - id
+      - impact
+      - job_id
+      - raised_by
+      - release
+      - release_name
+      - state
+      - tasks
+      - title
+    ChangeDecision:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - approve
+    ChangeInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 8000
+        release:
+          type: string
+      required:
+      - description
+      - title
+    ChangeStateEnum:
+      enum:
+      - draft
+      - analysed
+      - approved
+      - in_progress
+      - done
+      - rejected
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `analysed` - Analysed
+        * `approved` - Approved
+        * `in_progress` - In Progress
+        * `done` - Done
+        * `rejected` - Rejected
     Counts:
       type: object
       properties:
@@ -3764,6 +4217,16 @@ components:
       - by
       - decision
       - reason
+    DecisionFfcEnum:
+      enum:
+      - accepted
+      - rejected
+      - draft
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `rejected` - rejected
+        * `draft` - draft
     DecisionRequest:
       type: object
       properties:
@@ -4333,22 +4796,12 @@ components:
       type: object
       properties:
         decision:
-          $ref: '#/components/schemas/IdeaDecisionDecisionEnum'
+          $ref: '#/components/schemas/DecisionFfcEnum'
         reason:
           type: string
           maxLength: 300
       required:
       - decision
-    IdeaDecisionDecisionEnum:
-      enum:
-      - accepted
-      - rejected
-      - draft
-      type: string
-      description: |-
-        * `accepted` - accepted
-        * `rejected` - rejected
-        * `draft` - draft
     Inbox:
       type: object
       properties:
@@ -4565,6 +5018,22 @@ components:
         * `prd` - Prd
         * `screenshot_set` - Screenshot Set
         * `qa_report` - Qa Report
+    KindFe5Enum:
+      enum:
+      - add_requirement
+      - change_requirement
+      - write_case
+      - update_case
+      - rerun_case
+      - dev_task
+      type: string
+      description: |-
+        * `add_requirement` - Add Requirement
+        * `change_requirement` - Change Requirement
+        * `write_case` - Write Case
+        * `update_case` - Update Case
+        * `rerun_case` - Rerun Case
+        * `dev_task` - Dev Task
     LinkedCase:
       type: object
       properties:
@@ -4801,6 +5270,18 @@ components:
           type: integer
           minimum: 1
           description: 1 is first
+    PatchedChangeEdit:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 8000
+        release:
+          type: string
+          nullable: true
     PatchedDefectEdit:
       type: object
       properties:
@@ -4883,6 +5364,16 @@ components:
         name:
           type: string
           maxLength: 120
+    PatchedTaskReview:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionFfcEnum'
+        title:
+          type: string
+          maxLength: 200
+        detail:
+          type: string
     Person:
       type: object
       properties:
@@ -6857,6 +7348,82 @@ components:
           $ref: '#/components/schemas/TrackerStatusEnum'
       required:
       - status
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/KindFe5Enum'
+        title:
+          type: string
+        detail:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        assignee:
+          type: string
+          nullable: true
+        state:
+          type: string
+        review_state:
+          type: string
+        origin:
+          type: string
+      required:
+      - assignee
+      - assignee_id
+      - detail
+      - id
+      - kind
+      - origin
+      - position
+      - refs
+      - review_state
+      - state
+      - title
+    TaskAssign:
+      type: object
+      properties:
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - assignee_id
+    TaskDone:
+      type: object
+      properties:
+        done:
+          type: boolean
+          default: true
+    TaskInput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindFe5Enum'
+        title:
+          type: string
+          maxLength: 200
+        detail:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+            maxLength: 30
+      required:
+      - kind
+      - title
     ToPlan:
       type: object
       properties:
