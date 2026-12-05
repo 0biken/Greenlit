@@ -9,9 +9,6 @@ When search, file routes and exports exist, add them to the discovery here.
 """
 
 import pytest
-from django.db import connection
-from django.test import Client
-
 from apps.changes.models import ChangeRequest, ChangeTask, TaskKind
 from apps.core import services
 from apps.core.models import (
@@ -27,6 +24,9 @@ from apps.core.models import (
 )
 from apps.core.numbering import next_number
 from apps.core.tenancy import org_scope, set_scope
+from django.db import connection
+from django.test import Client
+
 from tests.support import (
     api_endpoints,
     declared,
@@ -76,7 +76,7 @@ def world():
                 description=f"Update the {display} checkout flow.",
                 raised_by=owner,
             )
-            ChangeTask.objects.create(
+            change_task = ChangeTask.objects.create(
                 org_id=org.id,
                 change_request=change,
                 position=1,
@@ -88,6 +88,8 @@ def world():
             upload = stored_file(org, shared, f"{display} evidence.png")
             spine = seed_spine(org, shared, owner, engineer, upload, label=display)
         setattr(w, tag, org)
+        setattr(w, f"{tag}_change", change)
+        setattr(w, f"{tag}_task", change_task)
         setattr(w, f"{tag}_file", upload)
         setattr(w, f"{tag}_job", job)
         setattr(w, f"{tag}_owner", owner)
@@ -229,6 +231,8 @@ def test_no_alpha_response_contains_any_of_bravos_data(world):
                         "token": world.alpha_spine["share_token"],
                         "link_id": str(world.alpha_spine["share_link"].pk),
                         "result_id": str(world.alpha_spine["result"].pk),
+                        "change_id": str(world.alpha_change.pk),
+                        "task_id": str(world.alpha_task.pk),
                         "item_id": f"requirement.{world.alpha_spine['requirement'].pk}",
                     },
                 ),
@@ -272,6 +276,8 @@ def test_bravos_identifiers_are_not_found_under_alpha(world):
                         "token": world.bravo_spine["share_token"],
                         "link_id": str(world.bravo_spine["share_link"].pk),
                         "result_id": str(world.bravo_spine["result"].pk),
+                        "change_id": str(world.bravo_change.pk),
+                        "task_id": str(world.bravo_task.pk),
                         "item_id": f"requirement.{world.bravo_spine['requirement'].pk}",
                     },
                 ),
