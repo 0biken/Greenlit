@@ -397,6 +397,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/changes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_changes_list"];
+        put?: never;
+        post: operations["projects_changes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_changes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["projects_changes_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_changes_decision_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/replan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_changes_replan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_changes_tasks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/tasks/{task_id}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_changes_tasks_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/tasks/{task_id}/done/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_changes_tasks_done_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/changes/{change_id}/tasks/{task_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["projects_changes_tasks_review_partial_update"];
+        trace?: never;
+    };
     "/api/projects/{key}/defects/": {
         parameters: {
             query?: never;
@@ -1675,6 +1803,42 @@ export interface components {
             /** @description 1 is first */
             position?: number;
         };
+        Change: {
+            /** Format: uuid */
+            id: string;
+            display_id: string;
+            title: string;
+            description: string;
+            state: components["schemas"]["ChangeStateEnum"];
+            release: string | null;
+            release_name: string | null;
+            raised_by: string | null;
+            impact: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            job_id: string | null;
+            tasks: components["schemas"]["Task"][];
+        };
+        ChangeDecision: {
+            approve: boolean;
+            reason?: string;
+        };
+        ChangeInput: {
+            title: string;
+            description: string;
+            release?: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `analysed` - Analysed
+         *     * `approved` - Approved
+         *     * `in_progress` - In Progress
+         *     * `done` - Done
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ChangeStateEnum: "draft" | "analysed" | "approved" | "in_progress" | "done" | "rejected";
         Counts: {
             requirements: number;
             cases: number;
@@ -1704,6 +1868,13 @@ export interface components {
             reason: string;
             by: string | null;
         };
+        /**
+         * @description * `accepted` - accepted
+         *     * `rejected` - rejected
+         *     * `draft` - draft
+         * @enum {string}
+         */
+        DecisionFfcEnum: "accepted" | "rejected" | "draft";
         DecisionRequest: {
             decision: components["schemas"]["DecisionRequestDecisionEnum"];
             reason: string;
@@ -1919,16 +2090,9 @@ export interface components {
             text: string;
         };
         IdeaDecision: {
-            decision: components["schemas"]["IdeaDecisionDecisionEnum"];
+            decision: components["schemas"]["DecisionFfcEnum"];
             reason?: string;
         };
-        /**
-         * @description * `accepted` - accepted
-         *     * `rejected` - rejected
-         *     * `draft` - draft
-         * @enum {string}
-         */
-        IdeaDecisionDecisionEnum: "accepted" | "rejected" | "draft";
         Inbox: {
             items: components["schemas"]["InboxItem"][];
             counts: components["schemas"]["InboxCounts"];
@@ -2016,6 +2180,16 @@ export interface components {
          * @enum {string}
          */
         Kind452Enum: "prd" | "screenshot_set" | "qa_report";
+        /**
+         * @description * `add_requirement` - Add Requirement
+         *     * `change_requirement` - Change Requirement
+         *     * `write_case` - Write Case
+         *     * `update_case` - Update Case
+         *     * `rerun_case` - Rerun Case
+         *     * `dev_task` - Dev Task
+         * @enum {string}
+         */
+        KindFe5Enum: "add_requirement" | "change_requirement" | "write_case" | "update_case" | "rerun_case" | "dev_task";
         LinkedCase: {
             display_id: string;
             number: number;
@@ -2123,6 +2297,11 @@ export interface components {
             /** @description 1 is first */
             position?: number;
         };
+        PatchedChangeEdit: {
+            title?: string;
+            description?: string;
+            release?: string | null;
+        };
         PatchedDefectEdit: {
             title?: string;
             steps?: string;
@@ -2160,6 +2339,11 @@ export interface components {
         };
         PatchedScreenRename: {
             name?: string;
+        };
+        PatchedTaskReview: {
+            decision?: components["schemas"]["DecisionFfcEnum"];
+            title?: string;
+            detail?: string;
         };
         Person: {
             /** Format: uuid */
@@ -2954,6 +3138,35 @@ export interface components {
         StatusChange: {
             status: components["schemas"]["TrackerStatusEnum"];
         };
+        Task: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            kind: components["schemas"]["KindFe5Enum"];
+            title: string;
+            detail: string;
+            refs: string[];
+            /** Format: uuid */
+            assignee_id: string | null;
+            assignee: string | null;
+            state: string;
+            review_state: string;
+            origin: string;
+        };
+        TaskAssign: {
+            /** Format: uuid */
+            assignee_id: string | null;
+        };
+        TaskDone: {
+            /** @default true */
+            done: boolean;
+        };
+        TaskInput: {
+            kind: components["schemas"]["KindFe5Enum"];
+            title: string;
+            detail?: string;
+            refs?: string[];
+        };
         ToPlan: {
             /** @description The plan's number, TP-n or id */
             plan: string;
@@ -3704,6 +3917,293 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+        };
+    };
+    projects_changes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangeInput"];
+                "multipart/form-data": components["schemas"]["ChangeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChangeEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChangeEdit"];
+                "multipart/form-data": components["schemas"]["PatchedChangeEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_decision_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeDecision"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangeDecision"];
+                "multipart/form-data": components["schemas"]["ChangeDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_replan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+        };
+    };
+    projects_changes_tasks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskInput"];
+                "multipart/form-data": components["schemas"]["TaskInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    projects_changes_tasks_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskAssign"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskAssign"];
+                "multipart/form-data": components["schemas"]["TaskAssign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    projects_changes_tasks_done_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskDone"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskDone"];
+                "multipart/form-data": components["schemas"]["TaskDone"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    projects_changes_tasks_review_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                key: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTaskReview"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTaskReview"];
+                "multipart/form-data": components["schemas"]["PatchedTaskReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
                 };
             };
         };

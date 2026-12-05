@@ -82,7 +82,7 @@ class TaskAssign(serializers.Serializer):
     assignee_id = serializers.UUIDField(allow_null=True)
 
 
-class Decision(serializers.Serializer):
+class ChangeDecision(serializers.Serializer):
     approve = serializers.BooleanField()
     reason = serializers.CharField(max_length=1000, required=False, allow_blank=True)
 
@@ -265,13 +265,13 @@ def task_review(request, key: str, change_id: UUID, task_id: UUID):
     return Response(TaskSerializer(_task_data(task)).data)
 
 
-@extend_schema(request=Decision, responses=ChangeSerializer)
+@extend_schema(request=ChangeDecision, responses=ChangeSerializer)
 @api_view(["POST"])
 @permission_classes([*requires(Action.RAISE_CHANGE), flag_required("chg")])
 def decide(request, key: str, change_id: UUID):
     project = project_or_404(request, key)
     change = _change_or_404(project, change_id)
-    body = Decision(data=request.data)
+    body = ChangeDecision(data=request.data)
     body.is_valid(raise_exception=True)
     values = body.validated_data
     change = _run(
