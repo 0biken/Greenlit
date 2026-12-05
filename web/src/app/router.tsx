@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, useRouteError } from 'react-router'
 import { ErrorState } from '../design/states'
 import { EnrolTotp, RequestReset, ResetPassword, SignIn, SignUp, TwoStep, VerifyEmail } from '../features/auth/AuthPages'
 import { DefectDetailPage } from '../features/defects/DefectDetailPage'
+import { ChangesPage } from '../features/changes/ChangesPage'
 import { DefectsList } from '../features/defects/DefectsList'
 import { NewDefectPage } from '../features/defects/NewDefectPage'
 import { ReportBugPage } from '../features/defects/ReportBugPage'
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
       { path: ':projectKey/bugs/new', element: <NewDefectPage /> },
       { path: ':projectKey/bugs/report', element: <ReportBugPage /> },
       { path: ':projectKey/bugs/:no', element: <DefectDetailPage /> },
+      { path: ':projectKey/changes', element: <ChangesPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
