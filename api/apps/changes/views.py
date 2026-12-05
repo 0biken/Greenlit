@@ -113,7 +113,7 @@ def _data(change: ChangeRequest) -> dict:
         "description": change.description,
         "state": change.state,
         "release": str(change.release_id) if change.release_id else None,
-        "release_name": change.release.name if change.release_id else None,
+        "release_name": change.release.name if change.release is not None else None,
         "raised_by": display_name(change.raised_by),
         "impact": change.impact,
         "job_id": change.job_id,
@@ -213,6 +213,7 @@ def change_detail(request, key: str, change_id: UUID):
     return Response(ChangeSerializer(_data(row)).data)
 
 
+@extend_schema(request=None, responses={202: ChangeSerializer})
 @api_view(["POST"])
 @permission_classes([*requires(Action.RAISE_CHANGE), flag_required("chg")])
 def replan(request, key: str, change_id: UUID):
@@ -249,6 +250,7 @@ def _task_data(task):
     }
 
 
+@extend_schema(request=TaskReview, responses=TaskSerializer)
 @api_view(["PATCH"])
 @permission_classes([*requires(Action.RAISE_CHANGE), flag_required("chg")])
 def task_review(request, key: str, change_id: UUID, task_id: UUID):
@@ -263,6 +265,7 @@ def task_review(request, key: str, change_id: UUID, task_id: UUID):
     return Response(TaskSerializer(_task_data(task)).data)
 
 
+@extend_schema(request=Decision, responses=ChangeSerializer)
 @api_view(["POST"])
 @permission_classes([*requires(Action.RAISE_CHANGE), flag_required("chg")])
 def decide(request, key: str, change_id: UUID):
@@ -281,6 +284,7 @@ def decide(request, key: str, change_id: UUID):
     return Response(ChangeSerializer(_data(change)).data)
 
 
+@extend_schema(request=TaskAssign, responses=TaskSerializer)
 @api_view(["POST"])
 @permission_classes([*requires(Action.ASSIGN), flag_required("chg")])
 def assign(request, key: str, change_id: UUID, task_id: UUID):
@@ -293,6 +297,7 @@ def assign(request, key: str, change_id: UUID, task_id: UUID):
     return Response(TaskSerializer(_task_data(task)).data)
 
 
+@extend_schema(request=TaskDone, responses=TaskSerializer)
 @api_view(["POST"])
 @permission_classes([*requires(Action.RAISE_CHANGE), flag_required("chg")])
 def task_done(request, key: str, change_id: UUID, task_id: UUID):
