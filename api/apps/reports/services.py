@@ -73,7 +73,11 @@ def report_body(facts: Facts, recommendations: list[dict] | None = None) -> dict
     ]
     risk_lines = [
         {
-            "text": f"{r['display_id']} has no test case yet: {r['title']}.",
+            "text": (
+                f"{r['display_id']} has an open change task: {r['title']}."
+                if r.get("kind") == "change_task"
+                else f"{r['display_id']} has no test case yet: {r['title']}."
+            ),
             "refs": [r["display_id"]],
         }
         for r in facts.risks

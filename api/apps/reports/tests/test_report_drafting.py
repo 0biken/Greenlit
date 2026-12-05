@@ -6,6 +6,8 @@ from tests.lab import Lab
 
 from apps.ai.models import AiDroppedItem
 from apps.ai.tests.fakes import SCRIPTED, Scripted
+from apps.changes.models import ChangeRequest, ChangeState, ChangeTask, TaskKind, TaskState
+from apps.core.choices import ReviewState
 from apps.core.models import AuditEvent, Role
 from apps.reports.models import Report, ReportState
 from apps.reports.templates import RELEASE_REPORT
@@ -190,3 +192,44 @@ def test_recommendations_put_blockers_first_then_the_deadline(lab):
     assert "due in 2 days" in deadline["text"]
     project = lab.call(lab.viewer, "get", "/api/projects/lab/recommendations/").json()
     assert [r["rank"] for r in project] == sorted(r["rank"] for r in project)
+
+
+def test_open_approved_change_tasks_are_release_risks_and_recommendations(lab):
+    release = lab.release("1.0")
+    with lab.scope():
+        change = ChangeRequest.objects.create(
+            org_id=lab.id,
+            project=lab.project,
+            release=release,
+            display_no=1,
+            title="Support account credits",
+            description="Allow credits during checkout.",
+            raised_by=lab.lead,
+            state=ChangeState.APPROVED,
+        )
+        ChangeTask.objects.create(
+            org_id=lab.id,
+            change_request=change,
+            position=1,
+            kind=TaskKind.DEV_TASK,
+            title="Apply account credit at checkout",
+            review_state=ReviewState.ACCEPTED,
+            state=TaskState.TODO,
+        )
+
+    detail = lab.call(lab.viewer, "get", f"{R}/").json()
+    assert detail["readiness"] == "ready"  # a risk is reported without changing blocker rules
+    assert detail["risks"] == [
+        {"display_id": "CR-1", "title": "Apply account credit at checkout", "kind": "change_task"}
+    ]
+    report_risks = next(s for s in detail["report"]["sections"] if s["key"] == "risks")
+    assert report_risks["lines"][0]["text"] == (
+        "CR-1 has an open change task: Apply account credit at checkout."
+    )
+
+    recommendations = lab.call(
+        lab.viewer, "get", "/api/projects/lab/recommendations/?release=1.0"
+    ).json()
+    change_rec = next(row for row in recommendations if row["kind"] == "change_task")
+    assert change_rec["release"] == "1.0"
+    assert change_rec["refs"] == ["CR-1"]

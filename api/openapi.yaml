@@ -5887,6 +5887,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Blocker'
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
         coverage:
           $ref: '#/components/schemas/Coverage'
         report:
@@ -5905,6 +5909,7 @@ components:
       - project_key
       - readiness
       - report
+      - risks
       - sign_off
       - version
     ReleaseRow:
@@ -6407,6 +6412,19 @@ components:
         * `draft` - Draft
         * `accepted` - Accepted
         * `rejected` - Rejected
+    Risk:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+        kind:
+          type: string
+      required:
+      - display_id
+      - kind
+      - title
     RoleEnum:
       enum:
       - owner

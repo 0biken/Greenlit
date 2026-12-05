@@ -103,6 +103,12 @@ class BlockerSerializer(serializers.Serializer):
     owner_name = serializers.CharField(allow_null=True)
 
 
+class RiskSerializer(serializers.Serializer):
+    display_id = serializers.CharField()
+    title = serializers.CharField()
+    kind = serializers.CharField()
+
+
 class ReportLineSerializer(serializers.Serializer):
     text = serializers.CharField()
     refs = serializers.ListField(child=serializers.CharField())
@@ -169,6 +175,7 @@ class ReleaseDetailSerializer(serializers.Serializer):
     can_edit = serializers.BooleanField()
     readiness = serializers.ChoiceField(choices=("ready", "not_ready"))
     blockers = BlockerSerializer(many=True)
+    risks = RiskSerializer(many=True)
     coverage = CoverageSerializer()
     report = ReportSerializer()
     sign_off = SignOffSerializer(allow_null=True)
@@ -265,6 +272,7 @@ def release_detail_data(release: Release) -> dict:
         "can_edit": False,
         "readiness": facts.readiness,
         "blockers": [{**b, "age_days": _age(b["since"], now)} for b in data["blockers"]],
+        "risks": data["risks"],
         "coverage": data["coverage"],
         "report": report,
         "sign_off": (
