@@ -190,7 +190,10 @@ def sources(request, key: str):
 def source_detail(request, key: str, source_id: UUID):
     """One source: its text by page, the requirements drafted from it with where each is stated,
     the questions the AI could not answer, and the progress of any job still running."""
-    return _detail(request, source_or_404(project_or_404(request, key), source_id))
+    return _detail(
+        request,
+        source_or_404(project_or_404(request, key), source_id, include_screenshot_sets=True),
+    )
 
 
 @extend_schema(request=None, responses=SourceDetailSerializer)
