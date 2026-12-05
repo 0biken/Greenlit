@@ -5,6 +5,8 @@ import type {
   CaseDraftsDetail,
   CaseEdit,
   CaseWrite,
+  ChangeRequest,
+  ChangeTask,
   DefectDetail,
   DefectRow,
   DefectWrite,
@@ -83,6 +85,8 @@ export const keys = {
   runs: (key: string) => ['org', org(), 'project', key, 'runs'] as const,
   run: (key: string, id: string) => ['org', org(), 'project', key, 'run', id] as const,
   shareLinks: (key: string, version: string) => ['org', org(), 'project', key, 'release', version, 'links'] as const,
+  changes: (key: string) => ['org', org(), 'project', key, 'changes'] as const,
+  job: (id: string) => ['org', org(), 'job', id] as const,
   shared: (token: string) => ['shared', token] as const,
 }
 
@@ -90,6 +94,80 @@ export const useMe = (enabled = true) =>
   useQuery({ queryKey: keys.me, queryFn: () => api<Me>('/api/me/', { noOrg: true }), enabled })
 
 export const useProjects = () => useQuery({ queryKey: keys.projects(), queryFn: () => api<Project[]>('/api/projects/') })
+
+// ---- change requests (M11-09) -----------------------------------------------------------------
+
+const changesUrl = (key: string) => `/api/projects/${encodeURIComponent(key)}/changes/`
+
+export const useChanges = (key: string) =>
+  useQuery({ queryKey: keys.changes(key), queryFn: () => api<ChangeRequest[]>(changesUrl(key)) })
+
+export const useJobProgress = (id: string | null) =>
+  useQuery({
+    queryKey: keys.job(id ?? ''),
+    queryFn: () => api<components['schemas']['Job']>(`/api/jobs/${encodeURIComponent(id!)}/`),
+    enabled: Boolean(id),
+    refetchInterval: (query) =>
+      (query.state.data?.state === 'queued' || query.state.data?.state === 'running' ? 1500 : false),
+  })
+
+export function useCreateChange(key: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: components['schemas']['ChangeInput']) =>
+      api<ChangeRequest>(changesUrl(key), { method: 'POST', body }),
+    onSuccess: invalidate,
+  })
+}
+
+function changeUrl(key: string, id: string) {
+  return `${changesUrl(key)}${encodeURIComponent(id)}/`
+}
+
+export function useChangeAction(key: string, id: string, action: 'replan' | 'decision' | 'tasks') {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      api<ChangeRequest | ChangeTask>(`${changeUrl(key, id)}${action}/`, { method: 'POST', body }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useReviewChangeTask(key: string, changeId: string, taskId: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (body: components['schemas']['PatchedTaskReview']) =>
+      api<ChangeTask>(`${changeUrl(key, changeId)}tasks/${encodeURIComponent(taskId)}/review/`, {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAssignChangeTask(key: string, changeId: string, taskId: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (assignee_id: string | null) =>
+      api<ChangeTask>(`${changeUrl(key, changeId)}tasks/${encodeURIComponent(taskId)}/assign/`, {
+        method: 'POST',
+        body: { assignee_id },
+      }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useCompleteChangeTask(key: string, changeId: string, taskId: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: (done: boolean) =>
+      api<ChangeTask>(`${changeUrl(key, changeId)}tasks/${encodeURIComponent(taskId)}/done/`, {
+        method: 'POST',
+        body: { done },
+      }),
+    onSuccess: invalidate,
+  })
+}
 
 export const useMembers = () => useQuery({ queryKey: keys.members(), queryFn: () => api<Member[]>('/api/members/') })
 

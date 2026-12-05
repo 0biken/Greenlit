@@ -64,5 +64,8 @@ export type SourceRow = S['SourceRow']
 export type SourceDetail = S['SourceDetail']
 export type SourceItem = S['SourceItem']
 
+export type ChangeRequest = S['Change']
+export type ChangeTask = S['Task']
+
 export type CaseDraftsDetail = S['CaseDrafts']
 export type CaseDraft = S['CaseDraft']

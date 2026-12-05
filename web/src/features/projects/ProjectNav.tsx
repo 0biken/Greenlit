@@ -15,6 +15,7 @@ export function ProjectNav({ projectKey }: { projectKey: string }) {
       <NavLink to={`${base}/plans`}>Plans</NavLink>
       <NavLink to={`${base}/runs`}>Runs</NavLink>
       <NavLink to={`${base}/bugs`}>Defects</NavLink>
+      <NavLink to={`${base}/changes`}>Changes</NavLink>
       <NavLink to={`${base}/releases`}>Releases</NavLink>
     </nav>
   )

@@ -1,0 +1,179 @@
+.change-list {
+  display: grid;
+  gap: 18px;
+}
+
+.change-card {
+  min-width: 0;
+  padding: 20px;
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.change-head,
+.change-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.change-head h2 {
+  margin: 6px 0 2px;
+  font-family: var(--serif, inherit);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.change-kicker,
+.change-meta,
+.change-description,
+.change-task p {
+  margin: 0;
+}
+
+.change-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.change-kicker .mono {
+  color: var(--ink);
+}
+
+.change-meta,
+.task-state,
+.task-assignee,
+.job-progress {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.change-description {
+  margin-top: 14px;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.change-impact,
+.change-tasks {
+  padding-top: 16px;
+  margin-top: 18px;
+  border-top: var(--hairline);
+}
+
+.change-impact h3,
+.change-section-head h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.change-impact p {
+  margin: 5px 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.impact-refs > span:first-child {
+  color: var(--ink-3);
+}
+
+.change-reference {
+  display: inline-block;
+  margin: 0 4px;
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.change-task-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.change-task {
+  display: grid;
+  gap: 7px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.change-task-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 10px;
+}
+
+.change-task-title strong {
+  font-weight: 500;
+}
+
+.change-task > p,
+.change-ref-list {
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.change-assign {
+  display: grid;
+  grid-template-columns: 80px minmax(160px, 260px);
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.change-assign .input {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
+.change-task-actions,
+.change-decisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.change-decisions {
+  justify-content: flex-end;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: var(--hairline);
+}
+
+.change-task-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  margin-top: 12px;
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.change-task-form .btn {
+  justify-self: end;
+}
+
+@media (max-width: 640px) {
+  .change-card {
+    padding: 14px;
+  }
+
+  .change-head {
+    flex-direction: column;
+  }
+
+  .change-assign {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
