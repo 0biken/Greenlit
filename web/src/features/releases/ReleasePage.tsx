@@ -246,6 +246,31 @@ function ReadinessPanel({ release, onRetest }: { release: ReleaseDetail; onRetes
           </div>
         )
       })}
+
+      {release.risks.some((risk) => risk.kind === 'change_task') ? (
+        <section className="blocker-group" aria-labelledby="change-risks-h">
+          <div className="ledger-group">
+            <h3 id="change-risks-h" className="overline">
+              Open change tasks · {release.risks.filter((risk) => risk.kind === 'change_task').length}
+            </h3>
+          </div>
+          <ul className="blocker-list">
+            {release.risks
+              .filter((risk) => risk.kind === 'change_task')
+              .map((risk, index) => (
+                <li key={`${risk.display_id}-${index}`} className="ledger-row">
+                  <span className="ledger-margin"><Mark kind="hold" /></span>
+                  <span className="ledger-body blocker-body">
+                    <span className="blocker-main">
+                      <IdTag id={risk.display_id} to={`/${release.project_key.toLowerCase()}/changes`} />
+                      <span className="blocker-title">{risk.title}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   )
 }

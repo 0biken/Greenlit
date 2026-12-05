@@ -246,6 +246,7 @@ export function Linkified({ text, refs, projectKey }: { text: string; refs: stri
       {text.split(pattern).map((part, i) => {
         if (!refs.includes(part)) return <span key={i}>{part}</span>
         const [prefix, no] = part.split('-')
+        if (prefix === 'CR') return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/changes`} />
         return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/${ROUTE_FOR[prefix] ?? 'records'}/${no}`} />
       })}
     </>

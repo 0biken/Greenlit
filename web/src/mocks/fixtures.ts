@@ -105,6 +105,9 @@ export function hubeRelease(blockers: Blocker[], signOff: ReleaseDetail['sign_of
     can_edit: true,
     readiness: ready ? 'ready' : 'not_ready',
     blockers,
+    risks: [
+      { display_id: 'CR-12', title: 'Add fallback for unavailable card network', kind: 'change_task' },
+    ],
     coverage: { verified_pct: 82, verified: 18, on_hold: 3, failed: 1, not_run: 0, total_requirements: 22 },
     report: {
       display_id: 'RPT-14',
@@ -135,6 +138,7 @@ export function hubeRelease(blockers: Blocker[], signOff: ReleaseDetail['sign_of
           lines: [
             { text: 'Refunds to the original card have no test case yet.', refs: ['REQ-118'] },
             { text: 'Guest checkout has not been run in 42 days.', refs: ['TC-0021'] },
+            { text: 'CR-12 has an open change task: Add fallback for unavailable card network.', refs: ['CR-12'] },
           ],
         },
       ],
