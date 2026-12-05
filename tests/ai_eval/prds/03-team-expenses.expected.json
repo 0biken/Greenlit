@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {"text": "An employee can create an expense claim with a date, amount, currency, category, and business purpose.", "quote": "An employee can create an expense claim with a date, amount, currency, category, and business purpose."},
+    {"text": "An employee can attach a receipt image to an expense claim.", "quote": "An employee can attach a receipt image to an expense claim."},
+    {"text": "A claim over 500 USD requires approval from a manager before it can be reimbursed.", "quote": "A claim over 500 USD requires approval from a manager before it can be reimbursed."},
+    {"text": "An employee can see whether their claim is draft, submitted, approved, or rejected.", "quote": "An employee can see whether their claim is draft, submitted, approved, or rejected."},
+    {"text": "The system should make submitting a claim easy.", "quote": "The system should make submitting a claim easy.", "vague": true}
+  ],
+  "gaps": ["A measurable definition of easy, such as a completion-time or usability target."]
+}
