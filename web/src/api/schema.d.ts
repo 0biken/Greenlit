@@ -2543,6 +2543,7 @@ export interface components {
             can_edit: boolean;
             readiness: components["schemas"]["ReadinessEnum"];
             blockers: components["schemas"]["Blocker"][];
+            risks: components["schemas"]["Risk"][];
             coverage: components["schemas"]["Coverage"];
             report: components["schemas"]["Report"];
             sign_off: components["schemas"]["SignOff"] | null;
@@ -2757,6 +2758,11 @@ export interface components {
          * @enum {string}
          */
         ReviewStateEnum: "draft" | "accepted" | "rejected";
+        Risk: {
+            display_id: string;
+            title: string;
+            kind: string;
+        };
         /**
          * @description * `owner` - Owner
          *     * `admin` - Admin

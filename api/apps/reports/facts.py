@@ -270,6 +270,18 @@ def build_facts(release: Release) -> Facts:
         for req in requirements
         if req.pk not in covered
     ]
+    from apps.changes.services import open_tasks_for_release
+
+    risks.extend(
+        {
+            "display_id": format_display_id(
+                CounterKind.CHANGE_REQUEST, task.change_request.display_no
+            ),
+            "title": task.title,
+            "kind": "change_task",
+        }
+        for task in open_tasks_for_release(release)
+    )
 
     return Facts(
         project_key=project.key,
