@@ -35,27 +35,39 @@ class Action(StrEnum):
     SIGN_OFF = "sign_off"
     VIEW = "view"
     MANAGE_JOBS = "manage_jobs"  # re-run failed background jobs (everyone can watch progress)
+    FILE_DEFECT = "file_defect"  # report a bug, by hand or from evidence (F6), and triage it
+    ASSIGN = "assign"  # assign a bug or a change-request task to a developer
+    MANAGE_RELEASE = "manage_release"  # create a release, set its deadline
+    RAISE_CHANGE = "raise_change"  # raise and approve change requests
 
 
 _OWNER = {Role.OWNER}
 _OWNER_ADMIN = _OWNER | {Role.ADMIN}
 _LEADS = _OWNER_ADMIN | {Role.QA_LEAD}
+# A project manager decides and plans with the leads, but never records results or verifies
+# fixes: the person who sets the date is not the person who proves the quality (PRD §9).
+_DECIDERS = _LEADS | {Role.PM}
 _TESTERS = _LEADS | {Role.QA_ENGINEER}
+_REPORTERS = _TESTERS | {Role.PM}
 _FIXERS = _TESTERS | {Role.DEVELOPER}
-_EVERYONE = _FIXERS | {Role.VIEWER}
+_EVERYONE = _FIXERS | {Role.PM, Role.VIEWER}
 
 MATRIX: dict[Action, frozenset[str]] = {
     Action.MANAGE_MEMBERS: frozenset(_OWNER_ADMIN),
     Action.MANAGE_BILLING: frozenset(_OWNER),
     Action.CREATE_PROJECT: frozenset(_OWNER_ADMIN),
-    Action.APPROVE_PLAN: frozenset(_LEADS),
+    Action.APPROVE_PLAN: frozenset(_DECIDERS),
     Action.WRITE_TESTING: frozenset(_TESTERS),
     Action.SET_FIXED: frozenset(_FIXERS),
     Action.MARK_VERIFIED: frozenset(_TESTERS),
-    Action.APPROVE_WONTFIX: frozenset(_LEADS),
-    Action.SIGN_OFF: frozenset(_LEADS),
+    Action.APPROVE_WONTFIX: frozenset(_DECIDERS),
+    Action.SIGN_OFF: frozenset(_DECIDERS),
     Action.VIEW: frozenset(_EVERYONE),
     Action.MANAGE_JOBS: frozenset(_OWNER_ADMIN),
+    Action.FILE_DEFECT: frozenset(_REPORTERS),
+    Action.ASSIGN: frozenset(_DECIDERS),
+    Action.MANAGE_RELEASE: frozenset(_DECIDERS),
+    Action.RAISE_CHANGE: frozenset(_DECIDERS),
 }
 
 
@@ -128,6 +140,15 @@ _ALL_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 
 class Public(BasePermission):
     """Marks an endpoint as deliberately open to anyone (health check, API schema)."""
+
+    def has_permission(self, request, view) -> bool:
+        return True
+
+
+class TokenAccess(BasePermission):
+    """Marks an endpoint whose only credential is an unguessable token in its URL (a share
+    link). Anyone holding the token gets in, signed in or not; the view itself answers "not
+    found" for a token that is unknown, expired or revoked."""
 
     def has_permission(self, request, view) -> bool:
         return True

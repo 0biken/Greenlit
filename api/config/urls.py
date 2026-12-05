@@ -14,7 +14,12 @@ from apps.core.views import (
 from apps.defects import views as defect_views
 from apps.files import views as file_views
 from apps.inbox import views as inbox_views
+from apps.plans import views as plan_views
 from apps.reports import views as report_views
+from apps.requirements import views as requirement_views
+from apps.runs import views as run_views
+from apps.screens import views as screen_views
+from apps.sources import views as source_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -59,14 +64,197 @@ urlpatterns = [
     path("api/inbox/<str:item_id>/unsnooze/", inbox_views.unsnooze, name="inbox-unsnooze"),
     path("api/projects/<str:key>/summary/", report_views.summary, name="project-summary"),
     path(
+        "api/projects/<str:key>/requirements/", requirement_views.requirements, name="requirements"
+    ),
+    path(
+        "api/projects/<str:key>/requirements/<str:requirement_id>/",
+        requirement_views.requirement_detail,
+        name="requirement-detail",
+    ),
+    path(
+        "api/projects/<str:key>/requirements/<str:requirement_id>/review/",
+        source_views.review,
+        name="requirement-review",
+    ),
+    path("api/projects/<str:key>/sources/", source_views.sources, name="sources"),
+    path("api/projects/<str:key>/screens/", screen_views.screen_sets, name="screen-sets"),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/",
+        screen_views.screen_set,
+        name="screen-set",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/read/",
+        screen_views.read_again,
+        name="screen-set-read",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/to-plan/",
+        screen_views.to_plan,
+        name="screen-set-to-plan",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/screens/<uuid:screen_id>/",
+        screen_views.screen,
+        name="screen",
+    ),
+    path(
+        "api/projects/<str:key>/screens/<uuid:set_id>/ideas/<uuid:idea_id>/",
+        screen_views.idea,
+        name="screen-idea",
+    ),
+    path(
+        "api/projects/<str:key>/sources/<uuid:source_id>/",
+        source_views.source_detail,
+        name="source-detail",
+    ),
+    path(
+        "api/projects/<str:key>/sources/<uuid:source_id>/draft/",
+        source_views.draft,
+        name="source-draft",
+    ),
+    path(
+        "api/projects/<str:key>/sources/<uuid:source_id>/accept/",
+        source_views.accept,
+        name="source-accept",
+    ),
+    path("api/projects/<str:key>/plans/", plan_views.plans, name="plans"),
+    path("api/projects/<str:key>/plans/<str:plan_id>/", plan_views.plan_detail, name="plan-detail"),
+    path("api/projects/<str:key>/plans/<str:plan_id>/draft/", plan_views.draft, name="plan-draft"),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/cases/",
+        plan_views.draft_cases,
+        name="plan-draft-cases",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/cases/<str:case_id>/",
+        plan_views.draft_case,
+        name="plan-draft-case",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/submit/",
+        plan_views.submit,
+        name="plan-submit",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/approve/",
+        plan_views.approve,
+        name="plan-approve",
+    ),
+    path("api/projects/<str:key>/plans/<str:plan_id>/diff/", plan_views.diff, name="plan-diff"),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/",
+        plan_views.case_drafts,
+        name="plan-case-drafts",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/accept/",
+        plan_views.case_drafts_accept,
+        name="plan-case-drafts-accept",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/<str:case_id>/",
+        plan_views.case_draft,
+        name="plan-case-draft",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/<str:case_id>/review/",
+        plan_views.case_draft_review,
+        name="plan-case-draft-review",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/versions/<str:version>/",
+        plan_views.version_detail,
+        name="plan-version",
+    ),
+    path(
+        "api/projects/<str:key>/plans/<str:plan_id>/versions/<str:version>/roll-back/",
+        plan_views.roll_back,
+        name="plan-roll-back",
+    ),
+    path("api/projects/<str:key>/cases/<str:case_id>/", plan_views.case_detail, name="case-detail"),
+    path("api/projects/<str:key>/releases/", run_views.releases, name="releases"),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/cancel/",
+        run_views.cancel_release,
+        name="release-cancel",
+    ),
+    path("api/projects/<str:key>/runs/", run_views.runs, name="runs"),
+    path("api/projects/<str:key>/runs/<str:run_id>/", run_views.run_detail, name="run-detail"),
+    path(
+        "api/projects/<str:key>/runs/<str:run_id>/complete/",
+        run_views.complete,
+        name="run-complete",
+    ),
+    path(
+        "api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/",
+        run_views.result,
+        name="run-result",
+    ),
+    path(
+        "api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/evidence/",
+        run_views.result_evidence,
+        name="run-result-evidence",
+    ),
+    path(
         "api/projects/<str:key>/releases/<str:version>/",
         report_views.release_detail,
         name="release-detail",
     ),
     path(
+        "api/projects/<str:key>/releases/<str:version>/report.pdf",
+        report_views.report_pdf,
+        name="release-report-pdf",
+    ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/share-links/",
+        report_views.share_links,
+        name="release-share-links",
+    ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/share-links/<uuid:link_id>/",
+        report_views.share_link_detail,
+        name="release-share-link",
+    ),
+    path("api/shared/<str:token>/", report_views.shared_report, name="shared-report"),
+    path("api/shared/<str:token>/report.pdf", report_views.shared_report_pdf, name="shared-pdf"),
+    path(
         "api/projects/<str:key>/releases/<str:version>/sign-off/",
         report_views.sign_off,
         name="release-sign-off",
+    ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/report/draft/",
+        report_views.draft_report,
+        name="release-report-draft",
+    ),
+    path(
+        "api/projects/<str:key>/releases/<str:version>/report/",
+        report_views.report,
+        name="release-report",
+    ),
+    path(
+        "api/projects/<str:key>/recommendations/",
+        report_views.recommendations,
+        name="recommendations",
+    ),
+    path("api/projects/<str:key>/defects/", defect_views.defects, name="defects"),
+    # Before the detail route, which would otherwise read "report" as a defect ID.
+    path("api/projects/<str:key>/defects/report/", defect_views.report, name="defect-report"),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/",
+        defect_views.defect_detail,
+        name="defect-detail",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/status/",
+        defect_views.set_status,
+        name="defect-status",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/decision/",
+        defect_views.decision,
+        name="defect-decision",
     ),
     path(
         "api/projects/<str:key>/defects/<str:defect_id>/fixed/",
@@ -74,9 +262,29 @@ urlpatterns = [
         name="defect-fixed",
     ),
     path(
+        "api/projects/<str:key>/defects/<str:defect_id>/assign/",
+        defect_views.assign,
+        name="defect-assign",
+    ),
+    path(
         "api/projects/<str:key>/defects/<str:defect_id>/retests/",
         defect_views.retests,
         name="defect-retests",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/triage/",
+        defect_views.triage,
+        name="defect-triage",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/dismiss/",
+        defect_views.dismiss,
+        name="defect-dismiss",
+    ),
+    path(
+        "api/projects/<str:key>/defects/<str:defect_id>/write-up/",
+        defect_views.write_up,
+        name="defect-write-up",
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
 ]

@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     "apps.inbox",
     "apps.reports",
     "apps.ai",
+    "apps.sources",
+    "apps.screens",
+    "apps.changes",
     "apps.files",
 ]
 
@@ -183,6 +186,20 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Greenlit API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Names for choice lists that would otherwise collide in the schema (several are called
+    # "outcome", "state" or "status"), so the generated TypeScript types keep stable names.
+    "ENUM_NAME_OVERRIDES": {
+        "ResultOutcomeEnum": "apps.runs.models.Outcome",
+        "RetestOutcomeEnum": "apps.defects.models.RetestOutcome",
+        "TrackerStatusEnum": "apps.defects.models.TrackerStatus",
+        "QaStatusEnum": "apps.defects.models.QaStatus",
+        "SeverityEnum": "apps.core.choices.Priority",
+        "ReleaseStateEnum": "apps.runs.models.ReleaseState",
+        "RunStateEnum": "apps.runs.models.RunState",
+        "CaseTypeEnum": "apps.plans.models.CaseType",
+        "ReviewDecisionEnum": "apps.ai.models.Decision",
+        "RejectReasonEnum": "apps.ai.models.RejectReason",
+    },
 }
 
 # Job queue (ARCH §3). Redis is the broker only, not an application cache.
@@ -190,6 +207,25 @@ CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_TIMEZONE = "UTC"
+# Schedules (ARCH §6). Each entry queues one job per organisation; the job then runs inside
+# that organisation's scope. Run `celery -A config beat` beside the worker.
+CELERY_BEAT_SCHEDULE = {
+    "reminders": {
+        "task": "greenlit.for_each_org",
+        "schedule": 15 * 60,  # every 15 minutes
+        "args": ["reminders"],
+    },
+    "digest": {
+        "task": "greenlit.for_each_org",
+        "schedule": 60 * 60,  # hourly; each run sends to whoever's local time has reached 07:00
+        "args": ["digest"],
+    },
+    "stale_check": {
+        "task": "greenlit.for_each_org",
+        "schedule": 24 * 60 * 60,  # nightly
+        "args": ["stale_check"],
+    },
+}
 
 # Feature flags (apps/core/flags.py). Empty by default: a module is off until a deployment lists it.
 FEATURE_FLAGS = env.list("FEATURE_FLAGS", default=[])
@@ -276,6 +312,18 @@ FILE_STORAGE_REGION = env("FILE_STORAGE_REGION", default="")
 FILE_STORAGE_ACCESS_KEY = env("FILE_STORAGE_ACCESS_KEY", default="")
 FILE_STORAGE_SECRET_KEY = env("FILE_STORAGE_SECRET_KEY", default="")
 FILE_LINK_TTL_SECONDS = 15 * 60
+# AI drafting (apps/ai, docs/ai.md). The stub provider answers from the document itself, with no
+# network call, until a provider is chosen (D-008). Credit size and the default allowance are
+# stand-ins until real costs are measured (AI §8).
+AI_PROVIDER = env("AI_PROVIDER", default="apps.ai.providers.StubProvider")
+# Set AI_PROVIDER=apps.ai.providers.GeminiProvider and GEMINI_API_KEY in api/.env to use Gemini.
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-flash-latest")
+AI_REQUEST_TIMEOUT_SECONDS = env.int("AI_REQUEST_TIMEOUT_SECONDS", default=60)
+AI_TOKENS_PER_CREDIT = env.int("AI_TOKENS_PER_CREDIT", default=1000)
+AI_DEFAULT_ALLOWANCE = env.int("AI_DEFAULT_ALLOWANCE", default=2000)  # credits a month
+AI_RETRY_WAITS = (2, 4, 8)  # seconds between tries when the provider cannot be reached
+
 ORG_STORAGE_QUOTA_BYTES = env.int("ORG_STORAGE_QUOTA_BYTES", default=10 * 1024**3)  # starter plan
 
 # "clamav" outside development; "stub" only flags the EICAR test file (apps/files/scanner.py).

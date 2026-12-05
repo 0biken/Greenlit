@@ -114,6 +114,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/inbox/:
+    get:
+      operationId: inbox_retrieve
+      description: Everything that needs you across your projects, grouped by urgency
+        (FR-INB-01).
+      parameters:
+      - in: query
+        name: snoozed
+        schema:
+          type: boolean
+        description: Show only snoozed items
+      tags:
+      - inbox
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inbox'
+          description: ''
+  /api/inbox/{item_id}/snooze/:
+    post:
+      operationId: inbox_snooze_create
+      description: Hide an item from your Inbox until a date, with a reason (FR-INB-04).
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - inbox
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Snooze'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Snooze'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Snooze'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/inbox/{item_id}/unsnooze/:
+    post:
+      operationId: inbox_unsnooze_create
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - inbox
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/invites/:
     get:
       operationId: invites_list
@@ -539,6 +606,551 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectDetail'
           description: ''
+  /api/projects/{key}/cases/{case_id}/:
+    get:
+      operationId: projects_cases_retrieve
+      description: 'A test case: what it says now, the plans it is in, its revisions
+        and recent results.'
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+          description: ''
+  /api/projects/{key}/defects/:
+    get:
+      operationId: projects_defects_list
+      description: 'GET: the project''s defects, open work first. POST: file a defect
+        (FR-DEF-01).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Part of the title, or a BUG number
+      - in: query
+        name: release
+        schema:
+          type: string
+      - in: query
+        name: severity
+        schema:
+          type: string
+          enum:
+          - critical
+          - high
+          - low
+          - medium
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - decided
+          - dismissed
+          - needs_retest
+          - needs_triage
+          - open
+          - retest_failed
+          - verified
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DefectRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+    post:
+      operationId: projects_defects_create
+      description: 'GET: the project''s defects, open work first. POST: file a defect
+        (FR-DEF-01).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Part of the title, or a BUG number
+      - in: query
+        name: release
+        schema:
+          type: string
+      - in: query
+        name: severity
+        schema:
+          type: string
+          enum:
+          - critical
+          - high
+          - low
+          - medium
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - decided
+          - dismissed
+          - needs_retest
+          - needs_triage
+          - open
+          - retest_failed
+          - verified
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefectWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DefectWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DefectWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DefectRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/:
+    get:
+      operationId: projects_defects_retrieve
+      description: 'GET: one defect with its retests, evidence and history. PATCH:
+        edit its own fields.'
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+    patch:
+      operationId: projects_defects_partial_update
+      description: 'GET: one defect with its retests, evidence and history. PATCH:
+        edit its own fields.'
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDefectEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDefectEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDefectEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/assign/:
+    post:
+      operationId: projects_defects_assign_create
+      description: Assign the defect to a developer, or clear the assignee (FR-DEF-06).
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Assign'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Assign'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Assign'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/decision/:
+    post:
+      operationId: projects_defects_decision_create
+      description: Won't fix or Deferred, with a reason; the approver is recorded
+        (FR-DEF-04).
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/dismiss/:
+    post:
+      operationId: projects_defects_dismiss_create
+      description: 'Not a bug, or the same as another: the report is kept, marked
+        as dismissed.'
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Dismiss'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/fixed/:
+    post:
+      operationId: projects_defects_fixed_create
+      description: Set the defect to Fixed (FR-DEF-02). It moves to Needs retest.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/retests/:
+    post:
+      operationId: projects_defects_retests_create
+      description: |-
+        Record a retest with evidence (FR-DEF-03). Passed: Verified. Failed: Retest failed,
+        and the tracker status goes back to Open.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Retest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Retest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Retest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/status/:
+    post:
+      operationId: projects_defects_status_create
+      description: 'Set the tracker status: open, in progress, fixed or closed (FR-DEF-02,
+        FR-DEF-05).'
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/triage/:
+    post:
+      operationId: projects_defects_triage_create
+      description: |-
+        Confirm a bug in Needs triage (FR-DEF-08): its fields, its severity and, for a lead or
+        project manager, its developer. From then on it counts, and the developer is told.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Triage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Triage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Triage'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/write-up/:
+    post:
+      operationId: projects_defects_write_up_create
+      description: Ask the AI to write up a bug in Needs triage again, after it could
+        not.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+  /api/projects/{key}/defects/report/:
+    post:
+      operationId: projects_defects_report_create
+      description: |-
+        Report a bug from screenshots or a screen recording and a note (FR-DEF-07). It is filed
+        at once as Needs triage and the AI writes it up; it counts nowhere until triaged.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportBug'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
   /api/projects/{key}/files/:
     post:
       operationId: projects_files_create
@@ -659,6 +1271,1983 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/projects/{key}/plans/:
+    get:
+      operationId: projects_plans_list
+      description: 'GET: the project''s plans. POST: a new plan, which starts as an
+        empty draft.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+    post:
+      operationId: projects_plans_create
+      description: 'GET: the project''s plans. POST: a new plan, which starts as an
+        empty draft.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/:
+    get:
+      operationId: projects_plans_retrieve
+      description: 'The plan: its versions, its draft if it has one, and the requirements
+        nothing covers.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/case-drafts/:
+    get:
+      operationId: projects_plans_case_drafts_retrieve
+      description: |-
+        GET: the cases AI drafted for this plan, with the requirements each covers. POST: draft
+        cases for the given requirements, or for every accepted requirement nothing covers yet
+        (FR-PLAN-03). Drafts count nowhere until a person accepts them.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDrafts'
+          description: ''
+    post:
+      operationId: projects_plans_case_drafts_create
+      description: |-
+        GET: the cases AI drafted for this plan, with the requirements each covers. POST: draft
+        cases for the given requirements, or for every accepted requirement nothing covers yet
+        (FR-PLAN-03). Drafts count nowhere until a person accepts them.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftCasesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DraftCasesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DraftCasesRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDrafts'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/case-drafts/{case_id}/:
+    patch:
+      operationId: projects_plans_case_drafts_partial_update
+      description: Edit a drafted case before deciding on it. It stays a draft.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDrafts'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/case-drafts/{case_id}/review/:
+    post:
+      operationId: projects_plans_case_drafts_review_create
+      description: |-
+        Accept or reject a drafted case (FR-PLAN-04). An accepted case joins the plan's draft
+        version, which is opened if the plan has none.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/plans/{plan_id}/case-drafts/accept/:
+    post:
+      operationId: projects_plans_case_drafts_accept_create
+      description: Accept up to 20 drafted cases at once (AI §6).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDrafts'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/diff/:
+    get:
+      operationId: projects_plans_diff_retrieve
+      description: |-
+        What changed between two versions of the plan: cases added, removed and changed, down
+        to the step (FR-TC-03). Without `from` and `to` it compares the draft with the current
+        version or, when there is no draft, the current version with the one before it.
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: 'A version number. Default: see below'
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: 'A version number, or draft. Default: see below'
+      - in: query
+        name: unchanged
+        schema:
+          type: boolean
+        description: Also list the cases that did not change
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDiff'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/draft/:
+    post:
+      operationId: projects_plans_draft_create
+      description: |-
+        POST: open a draft of a published plan to edit it (FR-TC-02); if someone already
+        opened one, that draft is the answer. DELETE: discard the draft; the published version is
+        untouched.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+    delete:
+      operationId: projects_plans_draft_destroy
+      description: |-
+        POST: open a draft of a published plan to edit it (FR-TC-02); if someone already
+        opened one, that draft is the answer. DELETE: discard the draft; the published version is
+        untouched.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/draft/approve/:
+    post:
+      operationId: projects_plans_draft_approve_create
+      description: |-
+        Approve the draft, which publishes it as the next version (FR-PLAN-05). Owners, admins
+        and QA leads.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Approve'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Approve'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Approve'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/draft/cases/:
+    post:
+      operationId: projects_plans_draft_cases_create
+      description: Add a case to the draft (FR-TC-01). The answer is the whole draft,
+        in order.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaseWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaseWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersionDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/draft/cases/{case_id}/:
+    patch:
+      operationId: projects_plans_draft_cases_partial_update
+      description: |-
+        PATCH: edit the case in the draft, or move it with `position`. DELETE: take it out of
+        the draft (the case and its history remain). The answer is the whole draft, in order.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersionDetail'
+          description: ''
+    delete:
+      operationId: projects_plans_draft_cases_destroy
+      description: |-
+        PATCH: edit the case in the draft, or move it with `position`. DELETE: take it out of
+        the draft (the case and its history remain). The answer is the whole draft, in order.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/plans/{plan_id}/draft/submit/:
+    post:
+      operationId: projects_plans_draft_submit_create
+      description: Submit the draft for a lead's approval.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/versions/{version}/:
+    get:
+      operationId: projects_plans_versions_retrieve
+      description: The cases of one version, in order. `version` is a number such
+        as 1.2, or `draft`.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersionDetail'
+          description: ''
+  /api/projects/{key}/plans/{plan_id}/versions/{version}/roll-back/:
+    post:
+      operationId: projects_plans_versions_roll_back_create
+      description: |-
+        Roll back to an earlier version: publishes a new version with that version's cases
+        (FR-TC-04). Owners, admins and QA leads.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetail'
+          description: ''
+  /api/projects/{key}/recommendations/:
+    get:
+      operationId: projects_recommendations_list
+      description: |-
+        What to do next on the project, or on one release (FR-RPT-06). Computed from the
+        records; blockers first, then the deadline, then triage and coverage.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: release
+        schema:
+          type: string
+        description: A release version, e.g. 2.4.1
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
+          description: ''
+  /api/projects/{key}/releases/:
+    get:
+      operationId: projects_releases_list
+      description: 'GET: the project''s releases, newest first. POST: create one (M4-01).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReleaseRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseRow'
+          description: ''
+    post:
+      operationId: projects_releases_create
+      description: 'GET: the project''s releases, newest first. POST: create one (M4-01).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReleaseCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReleaseCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReleaseRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseRow'
+          description: ''
+  /api/projects/{key}/releases/{version}/:
+    get:
+      operationId: projects_releases_retrieve
+      description: |-
+        GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+        PATCH: change the deadline or the version name (FR-RPT-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+    patch:
+      operationId: projects_releases_partial_update
+      description: |-
+        GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+        PATCH: change the deadline or the version name (FR-RPT-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReleaseEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+  /api/projects/{key}/releases/{version}/cancel/:
+    post:
+      operationId: projects_releases_cancel_create
+      description: Cancel an open release. Owners, admins and QA leads.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/releases/{version}/report/:
+    patch:
+      operationId: projects_releases_report_partial_update
+      description: |-
+        PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+        of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+    delete:
+      operationId: projects_releases_report_destroy
+      description: |-
+        PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+        of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/releases/{version}/report.pdf:
+    get:
+      operationId: projects_releases_report.pdf_retrieve
+      description: The signed report as a PDF (FR-RPT-04). Not found until the release
+        is signed off.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/projects/{key}/releases/{version}/report/draft/:
+    post:
+      operationId: projects_releases_report_draft_create
+      description: |-
+        Draft the release report with AI (F5, F8). Runs as a job; the page shows its progress
+        and then the draft, which a person edits before signing off.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+  /api/projects/{key}/releases/{version}/share-links/:
+    get:
+      operationId: projects_releases_share_links_list
+      description: |-
+        GET: the release's share links, for anyone on the project (never their tokens). POST:
+        make one (owners, admins and QA leads); its token is in the answer once and cannot be
+        fetched again.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShareLink'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkCreated'
+          description: ''
+    post:
+      operationId: projects_releases_share_links_create
+      description: |-
+        GET: the release's share links, for anyone on the project (never their tokens). POST:
+        make one (owners, admins and QA leads); its token is in the answer once and cannot be
+        fetched again.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareLinkRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShareLink'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkCreated'
+          description: ''
+  /api/projects/{key}/releases/{version}/share-links/{link_id}/:
+    delete:
+      operationId: projects_releases_share_links_destroy
+      description: Revoke a share link. It stops working at once.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: link_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/releases/{version}/sign-off/:
+    post:
+      operationId: projects_releases_sign_off_create
+      description: Sign off the release (M8-06). Not ready yet needs a written reason,
+        kept on the record.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignOffRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignOffRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignOffRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+          description: ''
+  /api/projects/{key}/requirements/:
+    get:
+      operationId: projects_requirements_list
+      description: 'GET: the project''s requirements with their coverage. POST: add
+        one by hand (M2-08).'
+      parameters:
+      - in: query
+        name: coverage
+        schema:
+          type: string
+          enum:
+          - covered
+          - uncovered
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: priority
+        schema:
+          type: string
+          enum:
+          - critical
+          - high
+          - low
+          - medium
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Part of the title or text, or a REQ number
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - accepted
+          - draft
+          - rejected
+        description: 'Default: not rejected'
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequirementRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementDetail'
+          description: ''
+    post:
+      operationId: projects_requirements_create
+      description: 'GET: the project''s requirements with their coverage. POST: add
+        one by hand (M2-08).'
+      parameters:
+      - in: query
+        name: coverage
+        schema:
+          type: string
+          enum:
+          - covered
+          - uncovered
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: priority
+        schema:
+          type: string
+          enum:
+          - critical
+          - high
+          - low
+          - medium
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Part of the title or text, or a REQ number
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - accepted
+          - draft
+          - rejected
+        description: 'Default: not rejected'
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequirementWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequirementWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequirementWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequirementRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementDetail'
+          description: ''
+  /api/projects/{key}/requirements/{requirement_id}/:
+    get:
+      operationId: projects_requirements_retrieve
+      description: |-
+        GET: one requirement with the cases that cover it and its past texts. PATCH: edit it;
+        changing the text raises its revision, which marks those cases Stale (FR-TC-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: requirement_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementDetail'
+          description: ''
+    patch:
+      operationId: projects_requirements_partial_update
+      description: |-
+        GET: one requirement with the cases that cover it and its past texts. PATCH: edit it;
+        changing the text raises its revision, which marks those cases Stale (FR-TC-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: requirement_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRequirementEdit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRequirementEdit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRequirementEdit'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementDetail'
+          description: ''
+  /api/projects/{key}/requirements/{requirement_id}/review/:
+    post:
+      operationId: projects_requirements_review_create
+      description: |-
+        Accept or reject a drafted requirement (FR-PLAN-04). Only accepted requirements count
+        towards coverage, readiness and reports.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: requirement_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{key}/runs/:
+    get:
+      operationId: projects_runs_list
+      description: |-
+        GET: the project's runs, newest first. POST: start a run from a plan's current version
+        (FR-RUN-01); the run is tied to that exact version for life.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RunRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+    post:
+      operationId: projects_runs_create
+      description: |-
+        GET: the project's runs, newest first. POST: start a run from a plan's current version
+        (FR-RUN-01); the run is tied to that exact version for life.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RunCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RunCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RunRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+  /api/projects/{key}/runs/{run_id}/:
+    get:
+      operationId: projects_runs_retrieve
+      description: 'The run with every case: steps, expected result, outcome, evidence
+        and defects.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+  /api/projects/{key}/runs/{run_id}/complete/:
+    post:
+      operationId: projects_runs_complete_create
+      description: |-
+        Mark the run complete. Refused while failed results have no evidence; the answer lists
+        them (FR-RUN-05).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+  /api/projects/{key}/runs/{run_id}/results/{result_id}/:
+    put:
+      operationId: projects_runs_results_update
+      description: |-
+        Record a case as passed, failed, blocked or not run (FR-RUN-02). Saved at once; sending
+        the same result again changes nothing, so a retried save is harmless.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: result_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResultWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResultWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResultWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultSaved'
+          description: ''
+  /api/projects/{key}/runs/{run_id}/results/{result_id}/evidence/:
+    post:
+      operationId: projects_runs_results_evidence_create
+      description: Attach uploaded files to a result as evidence (FR-RUN-03).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: result_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachEvidence'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachEvidence'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachEvidence'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RunEvidence'
+          description: ''
+  /api/projects/{key}/screens/:
+    get:
+      operationId: screen_sets_list
+      description: |-
+        GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+        `screenshot`), read by the AI once every file has passed its checks.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScreenSetRow'
+          description: ''
+    post:
+      operationId: screen_sets_create
+      description: |-
+        GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+        `screenshot`), read by the AI once every file has passed its checks.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScreenSetCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/:
+    get:
+      operationId: projects_screens_retrieve
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/ideas/{idea_id}/:
+    post:
+      operationId: projects_screens_ideas_create
+      parameters:
+      - in: path
+        name: idea_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdeaDecision'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/read/:
+    post:
+      operationId: projects_screens_read_create
+      description: 'Read the set again: screens without ideas are sent, the rest are
+        kept.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/screens/{screen_id}/:
+    patch:
+      operationId: projects_screens_screens_partial_update
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: screen_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedScreenRename'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenSet'
+          description: ''
+  /api/projects/{key}/screens/{set_id}/to-plan/:
+    post:
+      operationId: projects_screens_to_plan_create
+      description: Accepted ideas, or one flow, become cases in the plan's draft.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ToPlan'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToPlanResult'
+          description: ''
+  /api/projects/{key}/sources/:
+    get:
+      operationId: projects_sources_list
+      description: 'GET: project sources. POST: add pasted/uploaded PRD text or an
+        ordered screenshot set.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+    post:
+      operationId: projects_sources_create
+      description: 'GET: project sources. POST: add pasted/uploaded PRD text or an
+        ordered screenshot set.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SourceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SourceCreate'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceRow'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+  /api/projects/{key}/sources/{source_id}/:
+    get:
+      operationId: projects_sources_retrieve
+      description: |-
+        One source: its text by page, the requirements drafted from it with where each is stated,
+        the questions the AI could not answer, and the progress of any job still running.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+  /api/projects/{key}/sources/{source_id}/accept/:
+    post:
+      operationId: projects_sources_accept_create
+      description: Accept up to 20 of this source's drafts at once (AI §6).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptMany'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+  /api/projects/{key}/sources/{source_id}/draft/:
+    post:
+      operationId: projects_sources_draft_create
+      description: |-
+        Draft requirements from this source again. Passages that already have a draft are
+        skipped, and unchanged text costs nothing.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+  /api/projects/{key}/summary/:
+    get:
+      operationId: projects_summary_retrieve
+      description: 'The project dashboard: next release, verified coverage, open work,
+        recent activity.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummary'
+          description: ''
   /api/sessions/end-all/:
     post:
       operationId: sessions_end_all_create
@@ -671,6 +3260,48 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shared/{token}/:
+    get:
+      operationId: shared_retrieve
+      description: |-
+        What a share link shows: the signed report and its sign-off, as they were signed.
+        Never live data. Unknown, expired and revoked links are all simply not found.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - shared
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedReport'
+          description: ''
+  /api/shared/{token}/report.pdf:
+    get:
+      operationId: shared_report.pdf_retrieve
+      description: The signed report as a PDF, through a share link. Each download
+        is audited.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - shared
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
 components:
   schemas:
     AcceptInvite:
@@ -681,6 +3312,420 @@ components:
           maxLength: 200
       required:
       - token
+    AcceptMany:
+      type: object
+      properties:
+        numbers:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 20
+          minItems: 1
+        viewed_ms:
+          type: integer
+          minimum: 0
+      required:
+      - numbers
+    Activity:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        text:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+      required:
+      - actor
+      - at
+      - refs
+      - text
+    Approve:
+      type: object
+      properties:
+        major:
+          type: boolean
+          default: false
+    Assign:
+      type: object
+      properties:
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - assignee_id
+    AttachEvidence:
+      type: object
+      properties:
+        file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+          minItems: 1
+      required:
+      - file_ids
+    BlankEnum:
+      enum:
+      - ''
+    Blocker:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        display_id:
+          type: string
+        title:
+          type: string
+        age_days:
+          type: integer
+        owner_name:
+          type: string
+          nullable: true
+      required:
+      - age_days
+      - display_id
+      - owner_name
+      - title
+      - type
+    CaseDetail:
+      type: object
+      properties:
+        case:
+          type: string
+        number:
+          type: integer
+        revision:
+          type: integer
+        title:
+          type: string
+        preconditions:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseRequirement'
+        stale:
+          type: boolean
+          description: No passed or failed result within the project's stale window,
+            or a linked requirement changed since the case was written
+        retired:
+          type: boolean
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/CasePlan'
+        revisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseRevisionRow'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseResultRow'
+      required:
+      - case
+      - expected
+      - number
+      - plans
+      - preconditions
+      - priority
+      - regression
+      - requirements
+      - results
+      - retired
+      - revision
+      - revisions
+      - stale
+      - steps
+      - title
+    CaseDraft:
+      type: object
+      properties:
+        case:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        case_type:
+          oneOf:
+          - $ref: '#/components/schemas/CaseTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        preconditions:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        review_state:
+          $ref: '#/components/schemas/ReviewStateEnum'
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftRequirement'
+        assumptions:
+          type: array
+          items:
+            type: string
+        possible_duplicate_of:
+          type: string
+          nullable: true
+      required:
+      - assumptions
+      - case
+      - case_type
+      - expected
+      - number
+      - possible_duplicate_of
+      - preconditions
+      - priority
+      - requirements
+      - review_state
+      - steps
+      - title
+    CaseDraftActions:
+      type: object
+      properties:
+        review:
+          type: boolean
+      required:
+      - review
+    CaseDrafts:
+      type: object
+      properties:
+        plan:
+          type: string
+        plan_no:
+          type: integer
+        title:
+          type: string
+        drafts:
+          type: integer
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseDraft'
+        gaps:
+          type: array
+          items:
+            type: string
+        left_out:
+          type: integer
+          description: Drafts dropped because a check failed
+        job:
+          allOf:
+          - $ref: '#/components/schemas/JobProgress'
+          nullable: true
+        allowance_message:
+          type: string
+        fast_accepts:
+          type: integer
+          nullable: true
+        actions:
+          $ref: '#/components/schemas/CaseDraftActions'
+      required:
+      - accepted
+      - actions
+      - allowance_message
+      - drafts
+      - fast_accepts
+      - gaps
+      - items
+      - job
+      - left_out
+      - plan
+      - plan_no
+      - rejected
+      - title
+    CasePlan:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        version:
+          type: string
+          nullable: true
+          description: None while it is in a draft
+        revision:
+          type: integer
+      required:
+      - display_id
+      - number
+      - revision
+      - title
+      - version
+    CaseRequirement:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        stale:
+          type: boolean
+          description: The requirement's text changed after this case
+      required:
+      - display_id
+      - number
+      - stale
+      - title
+    CaseResultRow:
+      type: object
+      properties:
+        run:
+          type: string
+        run_no:
+          type: integer
+        outcome:
+          type: string
+        at:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+      required:
+      - at
+      - outcome
+      - revision
+      - run
+      - run_no
+    CaseRevisionRow:
+      type: object
+      properties:
+        revision:
+          type: integer
+        title:
+          type: string
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          nullable: true
+      required:
+      - at
+      - by
+      - revision
+      - title
+    CaseTypeEnum:
+      enum:
+      - positive
+      - negative
+      - edge
+      - accessibility
+      type: string
+      description: |-
+        * `positive` - Positive
+        * `negative` - Negative
+        * `edge` - Edge
+        * `accessibility` - Accessibility
+    CaseWrite:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        preconditions:
+          type: string
+          maxLength: 5000
+        steps:
+          type: array
+          items:
+            type: string
+            maxLength: 2000
+          maxItems: 50
+        expected:
+          type: string
+          maxLength: 5000
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Requirement numbers: 12 for REQ-12'
+        position:
+          type: integer
+          minimum: 1
+          description: 1 is first
+      required:
+      - expected
+      - steps
+      - title
+    Counts:
+      type: object
+      properties:
+        requirements:
+          type: integer
+        cases:
+          type: integer
+        runs:
+          type: integer
+        open_defects:
+          type: integer
+      required:
+      - cases
+      - open_defects
+      - requirements
+      - runs
+    Coverage:
+      type: object
+      properties:
+        verified_pct:
+          type: integer
+        verified:
+          type: integer
+        on_hold:
+          type: integer
+        failed:
+          type: integer
+        not_run:
+          type: integer
+        total_requirements:
+          type: integer
+      required:
+      - failed
+      - not_run
+      - on_hold
+      - total_requirements
+      - verified
+      - verified_pct
     Csrf:
       type: object
       properties:
@@ -705,6 +3750,378 @@ components:
       - name
       - role
       - slug
+    Decision:
+      type: object
+      properties:
+        decision:
+          type: string
+        reason:
+          type: string
+        by:
+          type: string
+          nullable: true
+      required:
+      - by
+      - decision
+      - reason
+    DecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionRequestDecisionEnum'
+        reason:
+          type: string
+          maxLength: 2000
+      required:
+      - decision
+      - reason
+    DecisionRequestDecisionEnum:
+      enum:
+      - wont_fix
+      - deferred
+      type: string
+      description: |-
+        * `wont_fix` - wont_fix
+        * `deferred` - deferred
+    DefectActions:
+      type: object
+      properties:
+        triage:
+          type: boolean
+        edit:
+          type: boolean
+        assign:
+          type: boolean
+        set_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackerStatusEnum'
+        retest:
+          type: boolean
+        decide:
+          type: boolean
+      required:
+      - assign
+      - decide
+      - edit
+      - retest
+      - set_status
+      - triage
+    DefectDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_id:
+          type: string
+        title:
+          type: string
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        tracker_status:
+          $ref: '#/components/schemas/TrackerStatusEnum'
+        qa_status:
+          $ref: '#/components/schemas/QaStatusEnum'
+        shown_as:
+          type: string
+        chip:
+          type: string
+        owner_name:
+          type: string
+          nullable: true
+        assignee_name:
+          type: string
+          nullable: true
+        release:
+          type: string
+          nullable: true
+        age_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        steps:
+          type: string
+        expected:
+          type: string
+        actual:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_at:
+          type: string
+          format: date-time
+          nullable: true
+        area:
+          type: string
+        origin:
+          type: string
+        review_state:
+          type: string
+        created_by:
+          type: string
+          nullable: true
+        fixed_at:
+          type: string
+          format: date-time
+          nullable: true
+        fixed_by:
+          type: string
+          nullable: true
+        decision:
+          allOf:
+          - $ref: '#/components/schemas/Decision'
+          nullable: true
+        found_in:
+          allOf:
+          - $ref: '#/components/schemas/FoundIn'
+          nullable: true
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequirementRef'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        retests:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetestRow'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryLine'
+        actions:
+          $ref: '#/components/schemas/DefectActions'
+        triage:
+          allOf:
+          - $ref: '#/components/schemas/TriageView'
+          nullable: true
+      required:
+      - actions
+      - actual
+      - age_days
+      - area
+      - assigned_at
+      - assignee_id
+      - assignee_name
+      - chip
+      - created_at
+      - created_by
+      - decision
+      - display_id
+      - evidence
+      - expected
+      - fixed_at
+      - fixed_by
+      - found_in
+      - history
+      - id
+      - origin
+      - owner_id
+      - owner_name
+      - qa_status
+      - release
+      - requirements
+      - retests
+      - review_state
+      - severity
+      - shown_as
+      - steps
+      - title
+      - tracker_status
+      - triage
+    DefectRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_id:
+          type: string
+        title:
+          type: string
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        tracker_status:
+          $ref: '#/components/schemas/TrackerStatusEnum'
+        qa_status:
+          $ref: '#/components/schemas/QaStatusEnum'
+        shown_as:
+          type: string
+        chip:
+          type: string
+        owner_name:
+          type: string
+          nullable: true
+        assignee_name:
+          type: string
+          nullable: true
+        release:
+          type: string
+          nullable: true
+        age_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - age_days
+      - assignee_name
+      - chip
+      - created_at
+      - display_id
+      - id
+      - owner_name
+      - qa_status
+      - release
+      - severity
+      - shown_as
+      - title
+      - tracker_status
+    DefectState:
+      type: object
+      properties:
+        display_id:
+          type: string
+        tracker_status:
+          type: string
+        qa_status:
+          type: string
+        shown_as:
+          type: string
+      required:
+      - display_id
+      - qa_status
+      - shown_as
+      - tracker_status
+    DefectWrite:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        steps:
+          type: string
+          maxLength: 10000
+        expected:
+          type: string
+          maxLength: 5000
+        actual:
+          type: string
+          maxLength: 5000
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+        release:
+          type: string
+          nullable: true
+          maxLength: 60
+        area:
+          type: string
+          maxLength: 80
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        found_in_result:
+          type: string
+          format: uuid
+          nullable: true
+        evidence_file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+      required:
+      - title
+    DiffCase:
+      type: object
+      properties:
+        case:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+      required:
+      - case
+      - number
+      - title
+    DiffChanged:
+      type: object
+      properties:
+        case:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffField'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffStep'
+      required:
+      - case
+      - changes
+      - number
+      - steps
+      - title
+    DiffField:
+      type: object
+      properties:
+        field:
+          $ref: '#/components/schemas/FieldEnum'
+        before:
+          type: string
+        after:
+          type: string
+      required:
+      - after
+      - before
+      - field
+    DiffStep:
+      type: object
+      properties:
+        op:
+          $ref: '#/components/schemas/OpEnum'
+        text:
+          type: string
+        before:
+          type: integer
+          nullable: true
+        after:
+          type: integer
+          nullable: true
+      required:
+      - after
+      - before
+      - op
+      - text
+    Dismiss:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - reason
     Download:
       type: object
       properties:
@@ -716,6 +4133,75 @@ components:
       required:
       - expires_at
       - url
+    DraftCasesRequest:
+      type: object
+      properties:
+        requirements:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Requirement numbers. Default: accepted requirements no accepted
+            case covers'
+          maxItems: 50
+    DraftRequirement:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        text:
+          type: string
+      required:
+      - display_id
+      - number
+      - text
+      - title
+    Duplicate:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+      required:
+      - display_id
+      - title
+    Evidence:
+      type: object
+      properties:
+        display_id:
+          type: string
+        file_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        mime:
+          type: string
+        state:
+          type: string
+      required:
+      - display_id
+      - file_id
+      - mime
+      - name
+      - state
+    FieldEnum:
+      enum:
+      - title
+      - preconditions
+      - expected
+      - priority
+      type: string
+      description: |-
+        * `title` - title
+        * `preconditions` - preconditions
+        * `expected` - expected
+        * `priority` - priority
     File:
       type: object
       properties:
@@ -763,6 +4249,65 @@ components:
             type: string
       required:
       - enabled
+    FlowStep:
+      type: object
+      properties:
+        screen_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        name:
+          type: string
+        action:
+          type: string
+      required:
+      - action
+      - label
+      - name
+      - screen_id
+    FoundIn:
+      type: object
+      properties:
+        run:
+          type: string
+        run_no:
+          type: integer
+        case:
+          type: string
+        case_title:
+          type: string
+        result_id:
+          type: string
+          format: uuid
+      required:
+      - case
+      - case_title
+      - result_id
+      - run
+      - run_no
+    GroupEnum:
+      enum:
+      - closed_failed_retest
+      - needs_retest
+      - needs_triage
+      - assigned
+      - aging_defects
+      - unfiled_failures
+      - missing_evidence
+      - stale_tests
+      - uncovered
+      type: string
+      description: |-
+        * `closed_failed_retest` - closed_failed_retest
+        * `needs_retest` - needs_retest
+        * `needs_triage` - needs_triage
+        * `assigned` - assigned
+        * `aging_defects` - aging_defects
+        * `unfiled_failures` - unfiled_failures
+        * `missing_evidence` - missing_evidence
+        * `stale_tests` - stale_tests
+        * `uncovered` - uncovered
     Health:
       type: object
       properties:
@@ -770,6 +4315,146 @@ components:
           type: string
       required:
       - status
+    HistoryLine:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        text:
+          type: string
+      required:
+      - actor
+      - at
+      - text
+    IdeaDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/IdeaDecisionDecisionEnum'
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - decision
+    IdeaDecisionDecisionEnum:
+      enum:
+      - accepted
+      - rejected
+      - draft
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `rejected` - rejected
+        * `draft` - draft
+    Inbox:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxItem'
+        counts:
+          $ref: '#/components/schemas/InboxCounts'
+        snoozed:
+          type: integer
+        next_release:
+          allOf:
+          - $ref: '#/components/schemas/NextRelease'
+          nullable: true
+      required:
+      - counts
+      - items
+      - next_release
+      - snoozed
+    InboxCounts:
+      type: object
+      properties:
+        closed_failed_retest:
+          type: integer
+        needs_retest:
+          type: integer
+        needs_triage:
+          type: integer
+        assigned:
+          type: integer
+        aging_defects:
+          type: integer
+        unfiled_failures:
+          type: integer
+        missing_evidence:
+          type: integer
+        stale_tests:
+          type: integer
+        uncovered:
+          type: integer
+      required:
+      - aging_defects
+      - assigned
+      - closed_failed_retest
+      - missing_evidence
+      - needs_retest
+      - needs_triage
+      - stale_tests
+      - uncovered
+      - unfiled_failures
+    InboxItem:
+      type: object
+      properties:
+        id:
+          type: string
+        group:
+          $ref: '#/components/schemas/GroupEnum'
+        critical:
+          type: boolean
+        status:
+          type: string
+        display_id:
+          type: string
+        title:
+          type: string
+        project_key:
+          type: string
+        project_name:
+          type: string
+        age_days:
+          type: integer
+        since:
+          type: string
+          format: date-time
+        next_action:
+          $ref: '#/components/schemas/NextActionEnum'
+        owner_name:
+          type: string
+          nullable: true
+        escalated:
+          type: boolean
+          description: Waiting past the first escalation time
+        snoozed_until:
+          type: string
+          format: date-time
+          nullable: true
+        snooze_reason:
+          type: string
+          nullable: true
+      required:
+      - age_days
+      - critical
+      - display_id
+      - escalated
+      - group
+      - id
+      - next_action
+      - owner_name
+      - project_key
+      - project_name
+      - since
+      - snooze_reason
+      - snoozed_until
+      - status
+      - title
     Invitation:
       type: object
       properties:
@@ -840,18 +4525,69 @@ components:
       - progress
       - started_at
       - state
-    KindEnum:
+    JobProgress:
+      type: object
+      description: A job as a screen waiting on it shows it (`apps.core.jobs.describe`).
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        done:
+          type: integer
+        total:
+          type: integer
+        error:
+          type: string
+      required:
+      - done
+      - error
+      - id
+      - kind
+      - progress
+      - running
+      - state
+      - total
+    Kind452Enum:
       enum:
-      - evidence
       - prd
+      - screenshot_set
       - qa_report
-      - screenshot
       type: string
       description: |-
-        * `evidence` - evidence
-        * `prd` - prd
-        * `qa_report` - qa_report
-        * `screenshot` - screenshot
+        * `prd` - Prd
+        * `screenshot_set` - Screenshot Set
+        * `qa_report` - Qa Report
+    LinkedCase:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        plan:
+          type: string
+        plan_no:
+          type: integer
+        stale:
+          type: boolean
+          description: Written against an older text of the requirement
+      required:
+      - display_id
+      - number
+      - plan
+      - plan_no
+      - stale
+      - title
     Me:
       type: object
       properties:
@@ -912,6 +4648,80 @@ components:
       - organisation
       - role
       - status
+    NextActionEnum:
+      enum:
+      - retest
+      - triage
+      - run
+      - add_case
+      - open
+      - file_defect
+      - attach_evidence
+      type: string
+      description: |-
+        * `retest` - retest
+        * `triage` - triage
+        * `run` - run
+        * `add_case` - add_case
+        * `open` - open
+        * `file_defect` - file_defect
+        * `attach_evidence` - attach_evidence
+    NextRelease:
+      type: object
+      properties:
+        project_key:
+          type: string
+        version:
+          type: string
+        due:
+          type: string
+          format: date
+      required:
+      - due
+      - project_key
+      - version
+    OpEnum:
+      enum:
+      - same
+      - added
+      - removed
+      - moved
+      type: string
+      description: |-
+        * `same` - same
+        * `added` - added
+        * `removed` - removed
+        * `moved` - moved
+    OpenWork:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/OpenWorkKindEnum'
+        count:
+          type: integer
+        oldest_days:
+          type: integer
+          nullable: true
+      required:
+      - count
+      - kind
+      - oldest_days
+    OpenWorkKindEnum:
+      enum:
+      - needs_retest
+      - retest_failed
+      - stale
+      - uncovered
+      - missing_evidence
+      - unfiled_failures
+      type: string
+      description: |-
+        * `needs_retest` - needs_retest
+        * `retest_failed` - retest_failed
+        * `stale` - stale
+        * `uncovered` - uncovered
+        * `missing_evidence` - missing_evidence
+        * `unfiled_failures` - unfiled_failures
     OrganisationCreate:
       type: object
       properties:
@@ -951,6 +4761,74 @@ components:
       - id
       - name
       - slug
+    OriginEb5Enum:
+      enum:
+      - human
+      - ai
+      type: string
+      description: |-
+        * `human` - Human
+        * `ai` - Ai
+    PatchedCaseEdit:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        preconditions:
+          type: string
+          maxLength: 5000
+        steps:
+          type: array
+          items:
+            type: string
+            maxLength: 2000
+          maxItems: 50
+        expected:
+          type: string
+          maxLength: 5000
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Requirement numbers: 12 for REQ-12'
+        position:
+          type: integer
+          minimum: 1
+          description: 1 is first
+    PatchedDefectEdit:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        steps:
+          type: string
+          maxLength: 10000
+        expected:
+          type: string
+          maxLength: 5000
+        actual:
+          type: string
+          maxLength: 5000
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+        release:
+          type: string
+          nullable: true
+          maxLength: 60
+        area:
+          type: string
+          maxLength: 80
     PatchedProjectUpdate:
       type: object
       properties:
@@ -963,11 +4841,300 @@ components:
         settings:
           type: object
           additionalProperties: {}
+    PatchedReleaseEdit:
+      type: object
+      properties:
+        version:
+          type: string
+          maxLength: 60
+        due:
+          type: string
+          format: date
+          nullable: true
+    PatchedReportEdit:
+      type: object
+      properties:
+        summary:
+          type: string
+          maxLength: 2000
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSection'
+    PatchedRequirementEdit:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        text:
+          type: string
+          maxLength: 20000
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
     PatchedRoleChange:
       type: object
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+    PatchedScreenRename:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    PlanActions:
+      type: object
+      properties:
+        edit:
+          type: boolean
+        approve:
+          type: boolean
+      required:
+      - approve
+      - edit
+    PlanCase:
+      type: object
+      properties:
+        case:
+          type: string
+        number:
+          type: integer
+        revision:
+          type: integer
+        title:
+          type: string
+        preconditions:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        regression:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseRequirement'
+        stale:
+          type: boolean
+          description: No passed or failed result within the project's stale window,
+            or a linked requirement changed since the case was written
+      required:
+      - case
+      - expected
+      - number
+      - preconditions
+      - priority
+      - regression
+      - requirements
+      - revision
+      - stale
+      - steps
+      - title
+    PlanCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        scope:
+          type: string
+          default: ''
+          maxLength: 5000
+      required:
+      - title
+    PlanDetail:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        scope:
+          type: string
+        case_drafts:
+          type: integer
+        version:
+          type: string
+          nullable: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanVersionRow'
+        draft:
+          allOf:
+          - $ref: '#/components/schemas/PlanDraft'
+          nullable: true
+        uncovered:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uncovered'
+        actions:
+          $ref: '#/components/schemas/PlanActions'
+      required:
+      - actions
+      - case_drafts
+      - display_id
+      - draft
+      - number
+      - scope
+      - title
+      - uncovered
+      - version
+      - versions
+    PlanDiff:
+      type: object
+      properties:
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffCase'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffCase'
+        changed:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffChanged'
+        unchanged_count:
+          type: integer
+        unchanged:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiffCase'
+      required:
+      - added
+      - changed
+      - removed
+      - unchanged
+      - unchanged_count
+    PlanDraft:
+      type: object
+      properties:
+        cases:
+          type: integer
+        submitted_by:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - cases
+      - submitted_at
+      - submitted_by
+    PlanRow:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        version:
+          type: string
+          nullable: true
+          description: The current published version; none until first approved
+        cases:
+          type: integer
+        has_draft:
+          type: boolean
+        draft_submitted:
+          type: boolean
+        case_drafts:
+          type: integer
+          description: AI-drafted cases waiting for review
+      required:
+      - case_drafts
+      - cases
+      - display_id
+      - draft_submitted
+      - has_draft
+      - number
+      - title
+      - version
+    PlanVersionDetail:
+      type: object
+      properties:
+        number:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateDd9Enum'
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanCase'
+      required:
+      - cases
+      - number
+      - state
+    PlanVersionRow:
+      type: object
+      properties:
+        number:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateDd9Enum'
+        cases:
+          type: integer
+        approved_by:
+          type: string
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - approved_at
+      - approved_by
+      - cases
+      - number
+      - state
+    Pointer:
+      type: object
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        region:
+          allOf:
+          - $ref: '#/components/schemas/Region'
+          nullable: true
+        at_seconds:
+          type: number
+          format: double
+          nullable: true
+        note:
+          type: string
+      required:
+      - at_seconds
+      - evidence_id
+      - label
+      - note
+      - region
     Project:
       type: object
       properties:
@@ -1038,9 +5205,13 @@ components:
           format: email
         name:
           type: string
+        role:
+          type: string
+          description: Their role in the organisation
       required:
       - email
       - name
+      - role
       - user_id
     ProjectMemberAdd:
       type: object
@@ -1050,10 +5221,706 @@ components:
           format: uuid
       required:
       - user_id
+    ProjectSummary:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        client_name:
+          type: string
+        is_new:
+          type: boolean
+        release:
+          allOf:
+          - $ref: '#/components/schemas/ReleaseBrief'
+          nullable: true
+        coverage:
+          allOf:
+          - $ref: '#/components/schemas/Coverage'
+          nullable: true
+        open_work:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenWork'
+        activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+        counts:
+          $ref: '#/components/schemas/Counts'
+      required:
+      - activity
+      - client_name
+      - counts
+      - coverage
+      - is_new
+      - key
+      - name
+      - open_work
+      - release
+    QaStatusEnum:
+      enum:
+      - not_retested
+      - verified
+      - retest_failed
+      - wont_fix
+      - deferred
+      type: string
+      description: |-
+        * `not_retested` - Not Retested
+        * `verified` - Verified
+        * `retest_failed` - Retest Failed
+        * `wont_fix` - Wont Fix
+        * `deferred` - Deferred
+    ReadinessEnum:
+      enum:
+      - ready
+      - not_ready
+      type: string
+      description: |-
+        * `ready` - ready
+        * `not_ready` - not_ready
+    Recommendation:
+      type: object
+      properties:
+        kind:
+          type: string
+        rank:
+          type: integer
+        text:
+          type: string
+        action:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+        release:
+          type: string
+          nullable: true
+      required:
+      - action
+      - kind
+      - rank
+      - refs
+      - release
+      - text
+    Region:
+      type: object
+      properties:
+        x:
+          type: number
+          format: double
+        y:
+          type: number
+          format: double
+        width:
+          type: number
+          format: double
+        height:
+          type: number
+          format: double
+      required:
+      - height
+      - width
+      - x
+      - y
+    RejectReasonEnum:
+      enum:
+      - wrong
+      - duplicate
+      - too_vague
+      - not_testable
+      type: string
+      description: |-
+        * `wrong` - Wrong
+        * `duplicate` - Duplicate
+        * `too_vague` - Too Vague
+        * `not_testable` - Not Testable
+    ReleaseBrief:
+      type: object
+      properties:
+        version:
+          type: string
+        name:
+          type: string
+        due:
+          type: string
+          format: date
+          nullable: true
+        readiness:
+          $ref: '#/components/schemas/ReadinessEnum'
+        blockers:
+          type: integer
+      required:
+      - blockers
+      - due
+      - name
+      - readiness
+      - version
+    ReleaseCreate:
+      type: object
+      properties:
+        version:
+          type: string
+          maxLength: 60
+        due:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - version
+    ReleaseDetail:
+      type: object
+      properties:
+        project_key:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+        due:
+          type: string
+          format: date
+          nullable: true
+        days_left:
+          type: integer
+          nullable: true
+        can_edit:
+          type: boolean
+        readiness:
+          $ref: '#/components/schemas/ReadinessEnum'
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Blocker'
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+        report:
+          $ref: '#/components/schemas/Report'
+        sign_off:
+          allOf:
+          - $ref: '#/components/schemas/SignOff'
+          nullable: true
+      required:
+      - blockers
+      - can_edit
+      - coverage
+      - days_left
+      - due
+      - name
+      - project_key
+      - readiness
+      - report
+      - sign_off
+      - version
+    ReleaseRow:
+      type: object
+      properties:
+        version:
+          type: string
+        due:
+          type: string
+          format: date
+          nullable: true
+        state:
+          $ref: '#/components/schemas/ReleaseStateEnum'
+        runs:
+          type: integer
+      required:
+      - due
+      - runs
+      - state
+      - version
+    ReleaseStateEnum:
+      enum:
+      - open
+      - signed_off
+      - cancelled
+      type: string
+      description: |-
+        * `open` - Open
+        * `signed_off` - Signed Off
+        * `cancelled` - Cancelled
+    Report:
+      type: object
+      properties:
+        display_id:
+          type: string
+          nullable: true
+        state:
+          $ref: '#/components/schemas/ReportStateEnum'
+        template:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSection'
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/ReportOriginEnum'
+          description: |-
+            greenlit: written from the facts; ai: drafted by F5; human: edited
+
+            * `greenlit` - greenlit
+            * `ai` - ai
+            * `human` - human
+        stale:
+          type: boolean
+          description: Records changed since the draft was written
+        notice:
+          type: string
+        edited_by:
+          type: string
+          nullable: true
+        job:
+          allOf:
+          - $ref: '#/components/schemas/ReportJob'
+          nullable: true
+      required:
+      - display_id
+      - edited_by
+      - job
+      - notice
+      - origin
+      - sections
+      - stale
+      - state
+      - summary
+      - template
+      - title
+    ReportBug:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 2000
+        evidence_file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 1
+        release:
+          type: string
+          nullable: true
+          maxLength: 60
+        found_in_result:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - evidence_file_ids
+      - note
+    ReportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - id
+      - progress
+      - running
+      - state
+    ReportLine:
+      type: object
+      properties:
+        text:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+      required:
+      - refs
+      - text
+    ReportOriginEnum:
+      enum:
+      - greenlit
+      - ai
+      - human
+      type: string
+      description: |-
+        * `greenlit` - greenlit
+        * `ai` - ai
+        * `human` - human
+    ReportSection:
+      type: object
+      properties:
+        key:
+          type: string
+        heading:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+      required:
+      - heading
+      - key
+      - lines
+    ReportStateEnum:
+      enum:
+      - draft
+      - signed
+      type: string
+      description: |-
+        * `draft` - draft
+        * `signed` - signed
+    RequirementActions:
+      type: object
+      properties:
+        edit:
+          type: boolean
+      required:
+      - edit
+    RequirementDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        revision:
+          type: integer
+        review_state:
+          $ref: '#/components/schemas/ReviewStateEnum'
+        origin:
+          $ref: '#/components/schemas/OriginEb5Enum'
+        covered:
+          type: boolean
+        cases:
+          type: integer
+        stale_cases:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+        text:
+          type: string
+        stated_in:
+          allOf:
+          - $ref: '#/components/schemas/RequirementSource'
+          nullable: true
+        created_by:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        linked_cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedCase'
+        revisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequirementText'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequirementHistory'
+        actions:
+          $ref: '#/components/schemas/RequirementActions'
+      required:
+      - actions
+      - cases
+      - covered
+      - created_at
+      - created_by
+      - display_id
+      - history
+      - id
+      - linked_cases
+      - number
+      - origin
+      - priority
+      - review_state
+      - revision
+      - revisions
+      - stale_cases
+      - stated_in
+      - text
+      - title
+      - updated_at
+    RequirementHistory:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        text:
+          type: string
+      required:
+      - actor
+      - at
+      - text
+    RequirementRef:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+      required:
+      - display_id
+      - title
+    RequirementRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_id:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        revision:
+          type: integer
+        review_state:
+          $ref: '#/components/schemas/ReviewStateEnum'
+        origin:
+          $ref: '#/components/schemas/OriginEb5Enum'
+        covered:
+          type: boolean
+        cases:
+          type: integer
+        stale_cases:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - cases
+      - covered
+      - display_id
+      - id
+      - number
+      - origin
+      - priority
+      - review_state
+      - revision
+      - stale_cases
+      - title
+      - updated_at
+    RequirementSource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        page:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - page
+      - title
+    RequirementText:
+      type: object
+      properties:
+        revision:
+          type: integer
+        text:
+          type: string
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          nullable: true
+      required:
+      - at
+      - by
+      - revision
+      - text
+    RequirementWrite:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        text:
+          type: string
+          maxLength: 20000
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+      required:
+      - text
+      - title
+    ResultOutcomeEnum:
+      enum:
+      - passed
+      - failed
+      - blocked
+      - not_run
+      type: string
+      description: |-
+        * `passed` - Passed
+        * `failed` - Failed
+        * `blocked` - Blocked
+        * `not_run` - Not Run
+    ResultSaved:
+      type: object
+      properties:
+        result_id:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/ResultOutcomeEnum'
+        note:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - note
+      - outcome
+      - recorded_at
+      - result_id
+    ResultWrite:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ResultOutcomeEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 5000
+      required:
+      - outcome
+    Retest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/RetestOutcomeEnum'
+        evidence_file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+        build:
+          type: string
+          default: ''
+          maxLength: 100
+        environment:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - evidence_file_ids
+      - outcome
+    RetestOutcomeEnum:
+      enum:
+      - passed
+      - failed
+      type: string
+      description: |-
+        * `passed` - Passed
+        * `failed` - Failed
+    RetestRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/RetestOutcomeEnum'
+        by:
+          type: string
+          nullable: true
+        at:
+          type: string
+          format: date-time
+        build:
+          type: string
+        environment:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+      required:
+      - at
+      - build
+      - by
+      - environment
+      - evidence
+      - id
+      - outcome
+    Review:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/ReviewDecisionEnum'
+        reason:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/RejectReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        viewed_ms:
+          type: integer
+          minimum: 0
+          description: How long the draft was on screen before deciding
+      required:
+      - decision
+    ReviewDecisionEnum:
+      enum:
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+    ReviewStateEnum:
+      enum:
+      - draft
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `accepted` - Accepted
+        * `rejected` - Rejected
     RoleEnum:
       enum:
       - owner
       - admin
+      - pm
       - qa_lead
       - qa_engineer
       - developer
@@ -1062,15 +5929,1093 @@ components:
       description: |-
         * `owner` - Owner
         * `admin` - Admin
+        * `pm` - Pm
         * `qa_lead` - Qa Lead
         * `qa_engineer` - Qa Engineer
         * `developer` - Developer
         * `viewer` - Viewer
+    RunCase:
+      type: object
+      properties:
+        result_id:
+          type: string
+          format: uuid
+        case:
+          type: string
+        title:
+          type: string
+        preconditions:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        outcome:
+          $ref: '#/components/schemas/ResultOutcomeEnum'
+        note:
+          type: string
+        recorded_by:
+          type: string
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunEvidence'
+        defects:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunDefect'
+      required:
+      - case
+      - defects
+      - evidence
+      - expected
+      - note
+      - outcome
+      - preconditions
+      - priority
+      - recorded_at
+      - recorded_by
+      - result_id
+      - steps
+      - title
+    RunCreate:
+      type: object
+      properties:
+        plan:
+          type: integer
+          minimum: 1
+          description: 'The plan''s number: 3 for TP-3'
+        release:
+          type: string
+          maxLength: 60
+        build:
+          type: string
+          default: ''
+          maxLength: 100
+        environment:
+          type: string
+          default: ''
+          maxLength: 100
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/ScopeEnum'
+          description: |-
+            Which cases to run. A Live project defaults to its Regression cases.
+
+            * `all` - all
+            * `regression` - regression
+      required:
+      - plan
+      - release
+    RunDefect:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        shown_as:
+          type: string
+        chip:
+          type: string
+      required:
+      - chip
+      - display_id
+      - number
+      - shown_as
+    RunDetail:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        plan:
+          type: string
+        plan_version:
+          type: string
+        release:
+          type: string
+        build:
+          type: string
+        environment:
+          type: string
+        state:
+          $ref: '#/components/schemas/RunStateEnum'
+        started_by:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        total:
+          type: integer
+        passed:
+          type: integer
+        failed:
+          type: integer
+        blocked:
+          type: integer
+        not_run:
+          type: integer
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunCase'
+      required:
+      - blocked
+      - build
+      - cases
+      - display_id
+      - environment
+      - failed
+      - not_run
+      - number
+      - passed
+      - plan
+      - plan_version
+      - release
+      - started_at
+      - started_by
+      - state
+      - total
+    RunEvidence:
+      type: object
+      properties:
+        display_id:
+          type: string
+        file_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        mime:
+          type: string
+        state:
+          type: string
+      required:
+      - display_id
+      - file_id
+      - mime
+      - name
+      - state
+    RunRow:
+      type: object
+      properties:
+        display_id:
+          type: string
+        number:
+          type: integer
+        plan:
+          type: string
+        plan_version:
+          type: string
+        release:
+          type: string
+        build:
+          type: string
+        environment:
+          type: string
+        state:
+          $ref: '#/components/schemas/RunStateEnum'
+        started_by:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        total:
+          type: integer
+        passed:
+          type: integer
+        failed:
+          type: integer
+        blocked:
+          type: integer
+        not_run:
+          type: integer
+      required:
+      - blocked
+      - build
+      - display_id
+      - environment
+      - failed
+      - not_run
+      - number
+      - passed
+      - plan
+      - plan_version
+      - release
+      - started_at
+      - started_by
+      - state
+      - total
+    RunStateEnum:
+      enum:
+      - in_progress
+      - complete
+      type: string
+      description: |-
+        * `in_progress` - In Progress
+        * `complete` - Complete
+    ScopeEnum:
+      enum:
+      - all
+      - regression
+      type: string
+      description: |-
+        * `all` - all
+        * `regression` - regression
+    Screen:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        position:
+          type: integer
+        name:
+          type: string
+        purpose:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        image_url:
+          type: string
+          nullable: true
+        ideas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScreenIdea'
+      required:
+      - height
+      - id
+      - ideas
+      - image_url
+      - label
+      - name
+      - position
+      - purpose
+      - width
+    ScreenIdea:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        expected:
+          type: string
+        region:
+          allOf:
+          - $ref: '#/components/schemas/Region'
+          nullable: true
+        assumption:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/ScreenIdeaStateEnum'
+        reject_reason:
+          type: string
+      required:
+      - assumption
+      - expected
+      - id
+      - kind
+      - region
+      - reject_reason
+      - state
+      - steps
+      - title
+    ScreenIdeaStateEnum:
+      enum:
+      - draft
+      - accepted
+      - rejected
+      - used
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `used` - Used
+    ScreenJob:
+      type: object
+      properties:
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - progress
+      - running
+      - state
+    ScreenSet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        state:
+          type: string
+        screens:
+          type: integer
+        ideas:
+          type: integer
+        flows:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        failure:
+          type: string
+        notice:
+          type: string
+        can_edit:
+          type: boolean
+        job:
+          allOf:
+          - $ref: '#/components/schemas/ScreenJob'
+          nullable: true
+        screen_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/Screen'
+        flow_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserFlow'
+      required:
+      - can_edit
+      - created_at
+      - failure
+      - flow_list
+      - flows
+      - id
+      - ideas
+      - job
+      - notice
+      - screen_list
+      - screens
+      - state
+      - title
+    ScreenSetCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+      required:
+      - file_ids
+    ScreenSetRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        state:
+          type: string
+        screens:
+          type: integer
+        ideas:
+          type: integer
+        flows:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - flows
+      - id
+      - ideas
+      - screens
+      - state
+      - title
+    ScreenshotInput:
+      type: object
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+      required:
+      - file_id
+      - title
+    SeverityEnum:
+      enum:
+      - critical
+      - high
+      - medium
+      - low
+      type: string
+      description: |-
+        * `critical` - Critical
+        * `high` - High
+        * `medium` - Medium
+        * `low` - Low
+    ShareLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/State4b9Enum'
+        created_by:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - state
+    ShareLinkCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/State4b9Enum'
+        created_by:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        token:
+          type: string
+          description: Shown once. Only its hash is stored.
+      required:
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - state
+      - token
+    ShareLinkRequest:
+      type: object
+      properties:
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+    SharedReport:
+      type: object
+      properties:
+        organisation:
+          type: string
+        project:
+          type: string
+        version:
+          type: string
+        report:
+          $ref: '#/components/schemas/SharedReportBody'
+        sign_off:
+          $ref: '#/components/schemas/SignOff'
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Blocker'
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - blockers
+      - coverage
+      - expires_at
+      - organisation
+      - project
+      - report
+      - sign_off
+      - version
+    SharedReportBody:
+      type: object
+      description: |-
+        The signed report as a link shows it: its words only. Who drafted or edited it and any
+        job state are for the team.
+      properties:
+        display_id:
+          type: string
+        state:
+          $ref: '#/components/schemas/SharedReportBodyStateEnum'
+        template:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSection'
+      required:
+      - display_id
+      - sections
+      - state
+      - summary
+      - template
+      - title
+    SharedReportBodyStateEnum:
+      enum:
+      - signed
+      type: string
+      description: '* `signed` - signed'
+    SignOff:
+      type: object
+      properties:
+        by:
+          type: string
+        at:
+          type: string
+          format: date-time
+        readiness:
+          $ref: '#/components/schemas/ReadinessEnum'
+        reason:
+          type: string
+          nullable: true
+      required:
+      - at
+      - by
+      - readiness
+      - reason
+    SignOffRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          nullable: true
+          maxLength: 2000
+    Snooze:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        until:
+          type: string
+          format: date-time
+      required:
+      - reason
+      - until
+    SourceActions:
+      type: object
+      properties:
+        review:
+          type: boolean
+      required:
+      - review
+    SourceCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        file_id:
+          type: string
+          format: uuid
+          description: A file uploaded with kind prd
+        text:
+          type: string
+          description: Or the PRD pasted as text
+          maxLength: 600000
+        test_data_confirmed:
+          type: boolean
+          default: false
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScreenshotInput'
+          maxItems: 30
+          minItems: 1
+    SourceDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/Kind452Enum'
+        state:
+          $ref: '#/components/schemas/StateF83Enum'
+        failure:
+          type: string
+        pages:
+          type: integer
+        pasted:
+          type: boolean
+        file_name:
+          type: string
+          nullable: true
+        test_data_confirmed:
+          type: boolean
+        added_by:
+          type: string
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+        drafts:
+          type: integer
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+        job:
+          allOf:
+          - $ref: '#/components/schemas/JobProgress'
+          nullable: true
+        screenshot_count:
+          type: integer
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceScreenshot'
+        text_pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourcePage'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceItem'
+        gaps:
+          type: array
+          items:
+            type: string
+        left_out:
+          type: integer
+          description: Drafts dropped because a check failed
+        allowance_message:
+          type: string
+        fast_accepts:
+          type: integer
+          nullable: true
+        actions:
+          $ref: '#/components/schemas/SourceActions'
+      required:
+      - accepted
+      - actions
+      - added_at
+      - added_by
+      - allowance_message
+      - drafts
+      - failure
+      - fast_accepts
+      - file_name
+      - gaps
+      - id
+      - items
+      - job
+      - kind
+      - left_out
+      - pages
+      - pasted
+      - rejected
+      - screens
+      - screenshot_count
+      - state
+      - test_data_confirmed
+      - text_pages
+      - title
+    SourceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        display_id:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+        review_state:
+          $ref: '#/components/schemas/ReviewStateEnum'
+        origin:
+          $ref: '#/components/schemas/OriginEb5Enum'
+        page:
+          type: integer
+          nullable: true
+        start:
+          type: integer
+          nullable: true
+        end:
+          type: integer
+          nullable: true
+        vague:
+          type: boolean
+        possible_duplicate_of:
+          type: string
+          nullable: true
+        assumptions:
+          type: array
+          items:
+            type: string
+      required:
+      - assumptions
+      - display_id
+      - end
+      - id
+      - number
+      - origin
+      - page
+      - possible_duplicate_of
+      - priority
+      - review_state
+      - start
+      - text
+      - title
+      - vague
+    SourcePage:
+      type: object
+      properties:
+        page:
+          type: integer
+        start:
+          type: integer
+          description: Where this page starts in the whole text
+        text:
+          type: string
+      required:
+      - page
+      - start
+      - text
+    SourceRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/Kind452Enum'
+        state:
+          $ref: '#/components/schemas/StateF83Enum'
+        failure:
+          type: string
+        pages:
+          type: integer
+        pasted:
+          type: boolean
+        file_name:
+          type: string
+          nullable: true
+        test_data_confirmed:
+          type: boolean
+        added_by:
+          type: string
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+        drafts:
+          type: integer
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+        job:
+          allOf:
+          - $ref: '#/components/schemas/JobProgress'
+          nullable: true
+        screenshot_count:
+          type: integer
+      required:
+      - accepted
+      - added_at
+      - added_by
+      - drafts
+      - failure
+      - file_name
+      - id
+      - job
+      - kind
+      - pages
+      - pasted
+      - rejected
+      - screenshot_count
+      - state
+      - test_data_confirmed
+      - title
+    SourceScreenshot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+        position:
+          type: integer
+        title:
+          type: string
+        state:
+          type: string
+      required:
+      - file_id
+      - file_name
+      - id
+      - position
+      - state
+      - title
+    State4b9Enum:
+      enum:
+      - active
+      - expired
+      - revoked
+      type: string
+      description: |-
+        * `active` - active
+        * `expired` - expired
+        * `revoked` - revoked
+    StateDd9Enum:
+      enum:
+      - draft
+      - published
+      - superseded
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `published` - Published
+        * `superseded` - Superseded
+    StateF83Enum:
+      enum:
+      - waiting
+      - parsing
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `waiting` - Waiting
+        * `parsing` - Parsing
+        * `ready` - Ready
+        * `failed` - Failed
+    StatusChange:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TrackerStatusEnum'
+      required:
+      - status
+    ToPlan:
+      type: object
+      properties:
+        plan:
+          type: string
+          description: The plan's number, TP-n or id
+        idea_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        flow_id:
+          type: string
+          format: uuid
+      required:
+      - plan
+    ToPlanResult:
+      type: object
+      properties:
+        cases:
+          type: array
+          items:
+            type: string
+      required:
+      - cases
+    TrackerStatusEnum:
+      enum:
+      - open
+      - in_progress
+      - fixed
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `in_progress` - In Progress
+        * `fixed` - Fixed
+        * `closed` - Closed
+    Triage:
+      type: object
+      properties:
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          maxLength: 200
+        steps:
+          type: string
+          maxLength: 10000
+        expected:
+          type: string
+          maxLength: 5000
+        actual:
+          type: string
+          maxLength: 5000
+        area:
+          type: string
+          maxLength: 80
+      required:
+      - severity
+    TriageJob:
+      type: object
+      properties:
+        state:
+          type: string
+        running:
+          type: boolean
+        progress:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - progress
+      - running
+      - state
+    TriageView:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/TriageViewStateEnum'
+        note:
+          type: string
+        severity_suggestion:
+          type: string
+        severity_reason:
+          type: string
+        pointers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pointer'
+        duplicates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Duplicate'
+        suggested_assignee:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          nullable: true
+        job:
+          allOf:
+          - $ref: '#/components/schemas/TriageJob'
+          nullable: true
+      required:
+      - duplicates
+      - job
+      - note
+      - pointers
+      - severity_reason
+      - severity_suggestion
+      - state
+      - suggested_assignee
+    TriageViewStateEnum:
+      enum:
+      - waiting
+      - drafting
+      - drafted
+      - failed
+      type: string
+      description: |-
+        * `waiting` - waiting
+        * `drafting` - drafting
+        * `drafted` - drafted
+        * `failed` - failed
+    TypeEnum:
+      enum:
+      - needs_retest
+      - open_critical
+      - closed_failed_retest
+      - uncovered_critical
+      - unfiled_failure
+      type: string
+      description: |-
+        * `needs_retest` - needs_retest
+        * `open_critical` - open_critical
+        * `closed_failed_retest` - closed_failed_retest
+        * `uncovered_critical` - uncovered_critical
+        * `unfiled_failure` - unfiled_failure
+    Uncovered:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+        priority:
+          $ref: '#/components/schemas/SeverityEnum'
+      required:
+      - display_id
+      - priority
+      - title
     UploadRequest:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/UploadRequestKindEnum'
         name:
           type: string
           maxLength: 255
@@ -1081,6 +7026,18 @@ components:
       - kind
       - name
       - size
+    UploadRequestKindEnum:
+      enum:
+      - evidence
+      - prd
+      - qa_report
+      - screenshot
+      type: string
+      description: |-
+        * `evidence` - evidence
+        * `prd` - prd
+        * `qa_report` - qa_report
+        * `screenshot` - screenshot
     UploadStarted:
       type: object
       properties:
@@ -1115,6 +7072,22 @@ components:
       - headers
       - method
       - url
+    UserFlow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowStep'
+      required:
+      - id
+      - name
+      - steps
   securitySchemes:
     cookieAuth:
       type: apiKey

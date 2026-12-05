@@ -20,6 +20,8 @@ class TestPlan(TenantModel):
     current_version = models.ForeignKey(
         "plans.PlanVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # The newest AI case-drafting job for this plan, for showing progress (M3-08).
+    draft_job_id = models.UUIDField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -43,6 +45,11 @@ class PlanVersion(TenantModel):
         "core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     approved_at = models.DateTimeField(null=True, blank=True)
+    # A draft handed to a lead for approval (UX Flow 1 step 6). Cleared by any later edit.
+    submitted_by = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -74,6 +81,13 @@ class TestCase(TenantModel):
         ]
 
 
+class CaseType(models.TextChoices):
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
+    EDGE = "edge"
+    ACCESSIBILITY = "accessibility"
+
+
 class CaseRevision(TenantModel):
     test_case = models.ForeignKey(TestCase, on_delete=models.PROTECT, related_name="revisions")
     rev_no = models.PositiveIntegerField()
@@ -86,6 +100,12 @@ class CaseRevision(TenantModel):
         max_length=10, choices=ReviewState.choices, default=ReviewState.DRAFT
     )
     origin = models.CharField(max_length=10, choices=Origin.choices, default=Origin.HUMAN)
+    # What kind of check it is (AI §3 F2). Empty for cases nobody has classified.
+    case_type = models.CharField(max_length=15, choices=CaseType.choices, blank=True)
+    # Rerun on every release of a Live project (FR-ORG-05).
+    regression = models.BooleanField(default=False)
+    # For a case drafted from a screenshot (FR-SHOT-03): {"screen": id, "region": {x,y,w,h}}.
+    source_locator = models.JSONField(null=True, blank=True)
 
     class Meta:
         constraints = [

@@ -15,6 +15,7 @@ from django.db import connection
 from django.test import Client
 from django.utils import timezone
 
+from apps.ai.models import AiDraft
 from apps.core.models import (
     Invitation,
     Job,
@@ -28,16 +29,28 @@ from apps.core.models import (
     User,
 )
 from apps.core.policy import can
-from apps.defects.status import create_defect, set_tracker_status
-from apps.requirements.services import create_requirement
-from apps.runs.services import create_release
 from apps.core.tenancy import org_scope
+from apps.defects.reporting import report_bug
+from apps.defects.status import create_defect, set_tracker_status
+from apps.plans import services as plans
+from apps.reports.services import sign_off
+from apps.reports.sharing import create_link
+from apps.requirements.services import create_requirement
+from apps.runs.models import CaseResult
+from apps.runs.services import create_release, start_run
+from apps.sources import services as sources
 from tests.support import HANDLED, api_endpoints, declared, stored_file, url_for
 
 pytestmark = pytest.mark.django_db
 
 ROLES = [r.value for r in Role]
 _counter = itertools.count(1)
+
+
+@pytest.fixture(autouse=True)
+def enable_all_feature_flags(settings):
+    """Exercise authorization independently of per-deployment module rollout flags."""
+    settings.FEATURE_FLAGS = ["all"]
 
 
 def _letters(n: int) -> str:
@@ -75,6 +88,126 @@ SAMPLES = {
     ("api/inbox/<str:item_id>/unsnooze/", "post"): lambda ctx: {},
     ("api/projects/<str:key>/releases/<str:version>/sign-off/", "post"): lambda ctx: {"reason": ""},
     ("api/projects/<str:key>/defects/<str:defect_id>/fixed/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/defects/", "post"): lambda ctx: {"title": "Sample defect"},
+    ("api/projects/<str:key>/releases/", "post"): lambda ctx: {"version": f"8.{next(_counter)}"},
+    ("api/projects/<str:key>/releases/<str:version>/cancel/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/releases/<str:version>/report/draft/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/screens/", "post"): lambda ctx: {
+        "file_ids": ctx["fresh_screenshots"]()
+    },
+    ("api/projects/<str:key>/screens/<uuid:set_id>/read/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/screens/<uuid:set_id>/to-plan/", "post"): lambda ctx: {
+        "plan": ctx["fresh_plan"](),
+        "flow_id": ctx["flow_id"],
+    },
+    ("api/projects/<str:key>/screens/<uuid:set_id>/screens/<uuid:screen_id>/", "patch"): (
+        lambda ctx: {"name": "Basket"}
+    ),
+    ("api/projects/<str:key>/screens/<uuid:set_id>/ideas/<uuid:idea_id>/", "post"): (
+        lambda ctx: {"decision": "accepted"}
+    ),
+    ("api/projects/<str:key>/releases/<str:version>/report/", "patch"): lambda ctx: {
+        "summary": "Not ready yet.",
+        "sections": [],
+    },
+    ("api/projects/<str:key>/releases/<str:version>/report/", "delete"): lambda ctx: {},
+    ("api/projects/<str:key>/runs/", "post"): lambda ctx: {
+        "plan": ctx["plan_no"],
+        "release": ctx["open_release"],
+    },
+    ("api/projects/<str:key>/runs/<str:run_id>/complete/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/releases/<str:version>/share-links/", "post"): lambda ctx: {},
+    (
+        "api/projects/<str:key>/releases/<str:version>/share-links/<uuid:link_id>/",
+        "delete",
+    ): lambda ctx: {},
+    ("api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/", "put"): lambda ctx: {
+        "outcome": "passed"
+    },
+    (
+        "api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/evidence/",
+        "post",
+    ): lambda ctx: {"file_ids": [ctx["file_id"]]},
+    ("api/projects/<str:key>/defects/<str:defect_id>/", "patch"): lambda ctx: {"title": "Renamed"},
+    ("api/projects/<str:key>/defects/<str:defect_id>/assign/", "post"): lambda ctx: {
+        "assignee_id": None
+    },
+    ("api/projects/<str:key>/defects/report/", "post"): lambda ctx: {
+        "note": "The page goes blank after paying",
+        "evidence_file_ids": [ctx["fresh_evidence"]()],
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/triage/", "post"): lambda ctx: {
+        "severity": "high"
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/dismiss/", "post"): lambda ctx: {
+        "reason": "Not a bug"
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/write-up/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/releases/<str:version>/", "patch"): lambda ctx: {
+        "due": (timezone.localdate() + timedelta(days=next(_counter))).isoformat()
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/status/", "post"): lambda ctx: {
+        "status": "closed"
+    },
+    ("api/projects/<str:key>/defects/<str:defect_id>/decision/", "post"): lambda ctx: {
+        "decision": "deferred",
+        "reason": "Moved to the next release",
+    },
+    ("api/projects/<str:key>/requirements/", "post"): lambda ctx: {
+        "title": "Sample requirement",
+        "text": "Something must be true.",
+    },
+    ("api/projects/<str:key>/requirements/<str:requirement_id>/", "patch"): lambda ctx: {
+        "text": f"Changed {next(_counter)} times."
+    },
+    ("api/projects/<str:key>/requirements/<str:requirement_id>/review/", "post"): lambda ctx: {
+        "decision": "accepted"
+    },
+    ("api/projects/<str:key>/sources/", "post"): lambda ctx: {
+        "title": "Checkout screenshots",
+        "test_data_confirmed": True,
+        "screens": [{"file_id": ctx["fresh_screenshot"](), "title": "Checkout"}],
+    },
+    ("api/projects/<str:key>/sources/<uuid:source_id>/draft/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/sources/<uuid:source_id>/accept/", "post"): lambda ctx: {
+        "numbers": [ctx["fresh_draft"]()]
+    },
+    ("api/projects/<str:key>/plans/", "post"): lambda ctx: {"title": "Another plan"},
+    ("api/projects/<str:key>/plans/<str:plan_id>/case-drafts/", "post"): lambda ctx: {
+        "requirements": [ctx["requirement_no"]]
+    },
+    ("api/projects/<str:key>/plans/<str:plan_id>/case-drafts/accept/", "post"): lambda ctx: {
+        "numbers": [int(ctx["fresh_case_draft"]())]
+    },
+    (
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/<str:case_id>/",
+        "patch",
+    ): lambda ctx: {"title": "Renamed draft"},
+    (
+        "api/projects/<str:key>/plans/<str:plan_id>/case-drafts/<str:case_id>/review/",
+        "post",
+    ): lambda ctx: {"decision": "accepted"},
+    ("api/projects/<str:key>/plans/<str:plan_id>/draft/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/plans/<str:plan_id>/draft/", "delete"): lambda ctx: {},
+    ("api/projects/<str:key>/plans/<str:plan_id>/draft/cases/", "post"): lambda ctx: {
+        "title": "Another case",
+        "steps": ["Do it"],
+        "expected": "It works.",
+    },
+    (
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/cases/<str:case_id>/",
+        "patch",
+    ): lambda ctx: {"title": "Renamed case"},
+    (
+        "api/projects/<str:key>/plans/<str:plan_id>/draft/cases/<str:case_id>/",
+        "delete",
+    ): lambda ctx: {},
+    ("api/projects/<str:key>/plans/<str:plan_id>/draft/submit/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/plans/<str:plan_id>/draft/approve/", "post"): lambda ctx: {},
+    (
+        "api/projects/<str:key>/plans/<str:plan_id>/versions/<str:version>/roll-back/",
+        "post",
+    ): lambda ctx: {},
     ("api/projects/<str:key>/defects/<str:defect_id>/retests/", "post"): lambda ctx: {
         "outcome": "passed",
         "evidence_file_ids": [ctx["file_id"]],
@@ -109,7 +242,8 @@ def call(client: Client, route: str, method: str, org_slug: str | None, ctx: dic
     kwargs = {"headers": {"X-Org": org_slug}} if org_slug else {}
     body = body_for(route, method, ctx)
     # A parameter given as a function makes a fresh target for each call.
-    params = {k: v() if callable(v) else v for k, v in ctx["params"].items()}
+    params = {**ctx["params"], **ctx.get("route_params", {}).get(route, {})}
+    params = {k: v() if callable(v) else v for k, v in params.items()}
     if body is not None:
         kwargs.update(data=body, content_type="application/json")
     return getattr(client, method)(url_for(route, params), **kwargs)
@@ -134,6 +268,18 @@ def _org_with_a_member_of_each_role():
         # An available file, so downloading it and completing it (a no-op) are valid requests.
         upload = stored_file(org, project, "evidence.png")
         requirement = create_requirement(project, None, title="Pay by card", text="Card payments.")
+        # A published plan, an open release and a run on it, so the run routes have targets.
+        plan = plans.create_plan(project, None, title="Sample plan")
+        plans.add_case(
+            plans.draft_of(plan), None, title="Pays by card", steps=["Pay"], expected="Paid."
+        )
+        version = plans.approve(plans.draft_of(plan), None)
+        open_release = create_release(project, None, name="7.0")
+        run = start_run(open_release, version, None)
+        result = CaseResult.objects.get(run=run)
+        # A signed-off release, so its PDF and share links are valid requests.
+        signed = create_release(project, None, name="6.0")
+        sign_off(signed, Membership.objects.get(user=users[Role.OWNER.value]), None)
         fixer = User.objects.create_user("fixer@table.example", "x" * 14)
         Membership.objects.create(
             org_id=org.id, user=fixer, role=Role.DEVELOPER, status=MembershipStatus.ACTIVE
@@ -152,6 +298,21 @@ def _org_with_a_member_of_each_role():
             set_tracker_status(defect, fixer, "fixed")
         return str(defect.display_no)
 
+    def fresh_evidence() -> str:
+        with org_scope(org.id):
+            return str(stored_file(org, project, "error.png").pk)
+
+    def fresh_reported_defect() -> str:
+        """A bug reported from evidence, waiting for triage: each call triages its own."""
+        with org_scope(org.id):
+            defect = report_bug(
+                project,
+                users[Role.QA_ENGINEER.value],
+                note="The page goes blank after paying",
+                evidence_file_ids=[stored_file(org, project, "error.png").pk],
+            )
+        return str(defect.display_no)
+
     def fresh_member() -> str:
         """A viewer on the sample project, for calls that change or remove someone."""
         with org_scope(org.id):
@@ -161,6 +322,13 @@ def _org_with_a_member_of_each_role():
             )
             ProjectMember.objects.create(org_id=org.id, project=project, user=user)
         return str(user.id)
+
+    def fresh_screenshot() -> str:
+        with org_scope(org.id):
+            screenshot = stored_file(org, project, f"screen{next(_counter)}.png")
+            screenshot.kind = "screenshot"
+            screenshot.save(update_fields=["kind", "updated_at"])
+            return str(screenshot.pk)
 
     def fresh_invitation() -> str:
         with org_scope(org.id):
@@ -174,16 +342,191 @@ def _org_with_a_member_of_each_role():
             )
         return str(invitation.id)
 
+    last_case: dict = {"no": "1"}
+
+    def fresh_plan(drafted: bool = True) -> str:
+        """A plan at version 1.0 with one case and, by default, an open draft of it, so each
+        call that changes a draft has its own to change."""
+        with org_scope(org.id):
+            made = plans.create_plan(project, None, title=f"Plan {next(_counter)}")
+            revision = plans.add_case(
+                plans.draft_of(made), None, title="A case", steps=["Do it"], expected="Works."
+            )
+            plans.approve(plans.draft_of(made), None)
+            if drafted:
+                plans.open_draft(made, None)
+            last_case["no"] = str(revision.test_case.display_no)
+        return str(made.display_no)
+
+    # A plan with two versions and no draft: rolling back to 1.0 is valid any number of times.
+    rolled = fresh_plan()
+    with org_scope(org.id):
+        twice = plans.TestPlan.objects.get(project=project, display_no=int(rolled))
+        case = plans.TestCase.objects.get(project=project, display_no=int(last_case["no"]))
+        plans.edit_case(plans.draft_of(twice), case, None, title="A changed case")
+        plans.approve(plans.draft_of(twice), None)
+    plan_base = "api/projects/<str:key>/plans/<str:plan_id>/"
+
+    with org_scope(org.id):
+        source = sources.create_from_text(
+            project, None, title="Sample PRD", text="A cashier must check every item twice."
+        )
+
+    def fresh_draft() -> int:
+        """A requirement drafted from the sample source, waiting for review."""
+        with org_scope(org.id):
+            made = create_requirement(
+                project,
+                None,
+                title="A draft",
+                text="Drafted.",
+                review_state="draft",
+                origin="ai",
+                source_document=source,
+            )
+        return made.display_no
+
+    # A screenshot set with two screens, ideas to decide and a flow to turn into a case.
+    from apps.screens import services as screen_services
+    from apps.screens.models import Screen, ScreenIdea, UserFlow
+
+    def fresh_screenshots() -> list[str]:
+        with org_scope(org.id):
+            return [str(stored_file(org, project, "shot.png", kind="screenshot").pk)]
+
+    with org_scope(org.id):
+        shot_set = screen_services.create_set(
+            project,
+            None,
+            title="Sample screens",
+            file_ids=[*fresh_screenshots(), *fresh_screenshots()],
+        )
+        first, second = Screen.objects.filter(source=shot_set)
+        flow = UserFlow.objects.create(
+            org_id=org.id,
+            source=shot_set,
+            name="Buy",
+            steps=[
+                {"screen_id": str(first.pk), "action": "Add to basket"},
+                {"screen_id": str(second.pk), "action": "Pay"},
+            ],
+        )
+
+    def fresh_idea() -> str:
+        with org_scope(org.id):
+            return str(
+                ScreenIdea.objects.create(
+                    org_id=org.id,
+                    screen=first,
+                    title="An idea",
+                    kind="happy",
+                    steps=["Open it"],
+                    expected="It opens.",
+                ).pk
+            )
+
+    screens_base = "api/projects/<str:key>/screens/<uuid:set_id>/"
+    shot_params = {"set_id": str(shot_set.pk)}
+
+    # One plan whose AI-drafted cases are reviewed: each call gets its own draft to decide.
+    drafted_for = fresh_plan(drafted=False)
+
+    def fresh_case_draft() -> str:
+        """A case the AI drafted for that plan, waiting for review."""
+        with org_scope(org.id):
+            target = plans.TestPlan.objects.get(project=project, display_no=int(drafted_for))
+            revision = plans._new_case(
+                target,
+                None,
+                {
+                    "title": "A drafted case",
+                    "preconditions": "",
+                    "steps": ["Do it"],
+                    "expected": "Works.",
+                    "priority": "medium",
+                },
+                [requirement],
+                "draft",
+                "ai",
+                "positive",
+            )
+            AiDraft.objects.create(
+                org_id=org.id,
+                target_type="case_revision",
+                target_id=revision.pk,
+                flags={"plan": str(target.pk)},
+            )
+        return str(revision.test_case.display_no)
+
+    case_drafts = plan_base + "case-drafts/"
+
+    def fresh_link() -> str:
+        with org_scope(org.id):
+            return str(create_link(signed, None)[0].pk)
+
+    signed_release = {"version": "6.0", "link_id": fresh_link}
     ctx = {
+        "route_params": {
+            case_drafts + "accept/": {"plan_id": drafted_for},
+            case_drafts + "<str:case_id>/": {"plan_id": drafted_for, "case_id": fresh_case_draft},
+            case_drafts + "<str:case_id>/review/": {
+                "plan_id": drafted_for,
+                "case_id": fresh_case_draft,
+            },
+            "api/projects/<str:key>/requirements/<str:requirement_id>/review/": {
+                "requirement_id": lambda: str(fresh_draft())
+            },
+            plan_base + "versions/<str:version>/": {"version": "draft"},
+            plan_base + "versions/<str:version>/roll-back/": {
+                "plan_id": rolled,
+                "version": "1.0",
+            },
+            "api/projects/<str:key>/defects/<str:defect_id>/triage/": {
+                "defect_id": fresh_reported_defect
+            },
+            "api/projects/<str:key>/defects/<str:defect_id>/dismiss/": {
+                "defect_id": fresh_reported_defect
+            },
+            "api/projects/<str:key>/defects/<str:defect_id>/write-up/": {
+                "defect_id": fresh_reported_defect
+            },
+            screens_base: shot_params,
+            screens_base + "read/": shot_params,
+            screens_base + "to-plan/": shot_params,
+            screens_base + "screens/<uuid:screen_id>/": {**shot_params, "screen_id": str(first.pk)},
+            screens_base + "ideas/<uuid:idea_id>/": {**shot_params, "idea_id": fresh_idea},
+            "api/projects/<str:key>/releases/<str:version>/report.pdf": signed_release,
+            "api/projects/<str:key>/releases/<str:version>/share-links/": signed_release,
+            "api/projects/<str:key>/releases/<str:version>/share-links/<uuid:link_id>/": (
+                signed_release
+            ),
+        },
         "fresh_member": fresh_member,
+        "fresh_screenshot": fresh_screenshot,
+        "fresh_plan": fresh_plan,
+        "fresh_screenshots": fresh_screenshots,
+        "fresh_evidence": fresh_evidence,
+        "flow_id": str(flow.pk),
+        "fresh_draft": fresh_draft,
+        "fresh_case_draft": fresh_case_draft,
+        "requirement_no": requirement.display_no,
         "file_id": str(upload.id),
+        "plan_no": plan.display_no,
+        "open_release": open_release.name,
         "params": {
+            "run_id": str(run.display_no),
+            "result_id": str(result.pk),
             "job_id": str(job.id),
             "file_id": str(upload.id),
             "user_id": fresh_member,
             "invite_id": fresh_invitation,
             "version": fresh_release,
             "defect_id": fresh_fixed_defect,
+            "requirement_id": str(requirement.display_no),
+            "source_id": str(source.pk),
+            # `plan_id` is worked out before `case_id`, which names that plan's own case.
+            "plan_id": fresh_plan,
+            "case_id": lambda: last_case["no"],
             "item_id": f"requirement.{requirement.pk}",
         },
     }
@@ -243,5 +586,8 @@ def test_anonymous_callers_only_reach_public_endpoints(route, view_cls):
     response = Client().get(url_for(route))
     if declared(view_cls) == "public":
         assert response.status_code == 200
+    elif declared(view_cls) == "token":
+        # A share-link route asks for no sign-in; without a valid token there is nothing there.
+        assert response.status_code == 404
     else:
         assert response.status_code in (401, 403), f"{route} answered {response.status_code}"

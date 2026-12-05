@@ -42,6 +42,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
 
+def display_name(user: "User | None") -> str | None:
+    """How a person is named on screen and in reports: their name, or their email without one."""
+    return (user.name or user.email) if user else None
+
+
 class TenantQuerySet(models.QuerySet):
     def delete(self):
         """Soft delete: records are never hard-deleted in normal use (DATA §1)."""
@@ -101,6 +106,7 @@ class Organisation(TenantModel):
 class Role(models.TextChoices):
     OWNER = "owner"
     ADMIN = "admin"
+    PM = "pm"  # project manager or head of product
     QA_LEAD = "qa_lead"
     QA_ENGINEER = "qa_engineer"
     DEVELOPER = "developer"
@@ -179,6 +185,7 @@ class CounterKind(models.TextChoices):
     EVIDENCE = "EV"
     DEFECT = "BUG"
     REPORT = "RPT"
+    CHANGE_REQUEST = "CR"
 
 
 class ProjectCounter(TenantModel):

@@ -6,6 +6,7 @@ an item follows DATA §9:
   escalation time has passed (96 hours by default).
 - Defects closed with a failed retest: owner and leads, at once. Critical.
 - Ageing defects: owner and leads.
+- Bugs reported from evidence awaiting triage: their reporter, and leads and project managers.
 - Failures without a defect, and failures without evidence: whoever recorded the result.
 - Stale tests: the people who test (QA engineers, leads, admins, owners).
 - Requirements without tests: leads, admins and owners.
@@ -33,14 +34,16 @@ from apps.runs.models import CaseResult, Release, ReleaseState
 GROUPS = (
     "closed_failed_retest",
     "needs_retest",
+    "needs_triage",
+    "assigned",
     "aging_defects",
     "unfiled_failures",
     "missing_evidence",
     "stale_tests",
     "uncovered",
 )
-LEADS = {Role.OWNER, Role.ADMIN, Role.QA_LEAD}
-TESTERS = LEADS | {Role.QA_ENGINEER}
+LEADS = {Role.OWNER, Role.ADMIN, Role.PM, Role.QA_LEAD}
+TESTERS = {Role.OWNER, Role.ADMIN, Role.QA_LEAD, Role.QA_ENGINEER}
 MAX_SNOOZE = timedelta(days=90)
 
 
@@ -50,7 +53,14 @@ def _sees(item: Item, membership: Membership, now: datetime) -> bool:
     if item.group == "needs_retest":
         escalate_after = project_settings(item.project)["retest_escalation_hours"][1]
         return mine or (lead and now - item.since >= timedelta(hours=escalate_after))
-    if item.group in ("closed_failed_retest", "aging_defects"):
+    assignee = item.assignee_id is not None and item.assignee_id == str(membership.user_id)
+    if item.group == "assigned":
+        return assignee
+    if item.group == "aging_defects":  # the developer fixing it first, then the leads
+        return mine or assignee or lead
+    if item.group == "needs_triage":  # the reporter, and whoever can decide on it
+        return mine or lead
+    if item.group == "closed_failed_retest":
         return mine or lead
     if item.group in ("unfiled_failures", "missing_evidence"):
         return mine
@@ -75,6 +85,15 @@ def _active_snoozes(membership: Membership, now: datetime) -> dict[str, Snooze]:
     return {f"{s.target_type}.{s.target_id}": s for s in rows}
 
 
+def _escalated(item: Item, now: datetime) -> bool:
+    """A fix that has waited past the first escalation time (FR-INB-02). Within its group the
+    oldest come first, so these are at the top of the Inbox, right after anything critical."""
+    if item.group != "needs_retest":
+        return False
+    first = project_settings(item.project)["retest_escalation_hours"][0]
+    return now - item.since >= timedelta(hours=first)
+
+
 def _serialise(item: Item, now: datetime, snooze: Snooze | None) -> dict:
     return {
         "id": item.key,
@@ -89,6 +108,7 @@ def _serialise(item: Item, now: datetime, snooze: Snooze | None) -> dict:
         "since": item.since,
         "next_action": item.next_action,
         "owner_name": item.owner_name,
+        "escalated": _escalated(item, now),
         "snoozed_until": snooze.until if snooze else None,
         "snooze_reason": snooze.reason if snooze else None,
     }

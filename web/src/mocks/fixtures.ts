@@ -9,7 +9,7 @@ import type {
   InboxItem,
   ProjectSummary,
   ReleaseDetail,
-} from '../api/planned'
+} from '../api/records'
 
 const DAY = 86_400_000
 export const daysAgo = (n: number, hour = 10, minute = 0) => {
@@ -35,9 +35,10 @@ export const PROJECTS = [
 ]
 
 let n = 0
-const item = (p: Omit<InboxItem, 'id' | 'since' | 'snoozed_until' | 'snooze_reason'>): InboxItem => ({
+const item = (p: Omit<InboxItem, 'id' | 'since' | 'snoozed_until' | 'snooze_reason' | 'escalated'>): InboxItem => ({
   id: `inbox-${++n}`,
   since: daysAgo(p.age_days),
+  escalated: p.group === 'needs_retest' && p.age_days >= 2,
   snoozed_until: null,
   snooze_reason: null,
   ...p,
@@ -63,6 +64,7 @@ export const INBOX_ITEMS: InboxItem[] = [
 export const GROUP_ORDER: InboxGroup[] = [
   'closed_failed_retest',
   'needs_retest',
+  'assigned',
   'aging_defects',
   'unfiled_failures',
   'missing_evidence',
@@ -99,17 +101,27 @@ export function hubeRelease(blockers: Blocker[], signOff: ReleaseDetail['sign_of
     version: '2.4.1',
     name: 'Release 2.4.1',
     due: daysAhead(3),
+    days_left: 3,
+    can_edit: true,
     readiness: ready ? 'ready' : 'not_ready',
     blockers,
     coverage: { verified_pct: 82, verified: 18, on_hold: 3, failed: 1, not_run: 0, total_requirements: 22 },
     report: {
       display_id: 'RPT-14',
       state: signOff ? 'signed' : 'draft',
+      template: 'release_report',
+      title: 'Release report',
+      origin: 'greenlit',
+      stale: false,
+      notice: '',
+      edited_by: null,
+      job: null,
       summary: ready
         ? 'All blockers are resolved. 82% of requirements are verified with evidence.'
         : `Not ready yet. 82% of requirements are verified with evidence and ${blockers.length} blockers remain.`,
       sections: [
         {
+          key: 'results',
           heading: 'Results by area',
           lines: [
             { text: 'Checkout: 14 of 16 cases passed in RUN-019; 2 failed and were filed.', refs: ['RUN-019', 'BUG-1042', 'BUG-1048'] },
@@ -118,6 +130,7 @@ export function hubeRelease(blockers: Blocker[], signOff: ReleaseDetail['sign_of
           ],
         },
         {
+          key: 'risks',
           heading: 'Risks',
           lines: [
             { text: 'Refunds to the original card have no test case yet.', refs: ['REQ-118'] },

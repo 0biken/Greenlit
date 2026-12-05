@@ -18,20 +18,24 @@ from apps.core.tenancy import org_scope
 
 ROLES = [r.value for r in Role]
 
-# Copied by hand from the table in PRD v2, section 9. Columns: owner, admin, qa_lead,
+# Copied by hand from the table in PRD v2, section 9. Columns: owner, admin, pm, qa_lead,
 # qa_engineer, developer, viewer. If the policy and this table disagree, one of them is wrong.
 PRD_TABLE = {
-    Action.MANAGE_MEMBERS: "YY....",  # admin: "members only"
-    Action.MANAGE_BILLING: "Y.....",
-    Action.CREATE_PROJECT: "YY....",
-    Action.APPROVE_PLAN: "YYY...",
-    Action.WRITE_TESTING: "YYYY..",
-    Action.SET_FIXED: "YYYYY.",
-    Action.MARK_VERIFIED: "YYYY..",
-    Action.APPROVE_WONTFIX: "YYY...",
-    Action.SIGN_OFF: "YYY...",
-    Action.VIEW: "YYYYYY",
-    Action.MANAGE_JOBS: "YY....",  # "Re-run failed background jobs"
+    Action.MANAGE_MEMBERS: "YY.....",  # admin: "members only"
+    Action.MANAGE_BILLING: "Y......",
+    Action.CREATE_PROJECT: "YY.....",
+    Action.APPROVE_PLAN: "YYYY...",
+    Action.WRITE_TESTING: "YY.YY..",
+    Action.FILE_DEFECT: "YYYYY..",  # "Report a bug, triage a bug"
+    Action.ASSIGN: "YYYY...",
+    Action.SET_FIXED: "YY.YYY.",
+    Action.MARK_VERIFIED: "YY.YY..",
+    Action.APPROVE_WONTFIX: "YYYY...",
+    Action.MANAGE_RELEASE: "YYYY...",  # "Create a release, set its deadline"
+    Action.RAISE_CHANGE: "YYYY...",
+    Action.SIGN_OFF: "YYYY...",
+    Action.VIEW: "YYYYYYY",
+    Action.MANAGE_JOBS: "YY.....",  # "Re-run failed background jobs"
 }
 
 
@@ -51,6 +55,13 @@ def test_nobody_below_qa_lead_can_sign_off_or_approve():
         assert not can(role, Action.SIGN_OFF)
         assert not can(role, Action.APPROVE_PLAN)
         assert not can(role, Action.APPROVE_WONTFIX)
+
+
+def test_a_project_manager_plans_and_signs_but_never_tests():
+    for action in (Action.SIGN_OFF, Action.FILE_DEFECT, Action.ASSIGN, Action.MANAGE_RELEASE):
+        assert can(Role.PM, action)
+    for action in (Action.WRITE_TESTING, Action.MARK_VERIFIED, Action.SET_FIXED):
+        assert not can(Role.PM, action)
 
 
 def test_a_developer_can_mark_fixed_but_never_verified():

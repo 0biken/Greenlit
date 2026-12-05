@@ -18,13 +18,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core import audit
-from apps.core.choices import Priority
+from apps.core.choices import Origin, Priority, ReviewState
+from apps.core.jobs import enqueue
 from apps.core.models import CounterKind, Project
 from apps.core.numbering import next_number
 from apps.core.project_settings import project_settings
 from apps.core.services import ServiceError
 from apps.defects.models import Defect, QaStatus, Retest, RetestOutcome, TrackerStatus
-from apps.runs.models import CaseResult, EvidenceTarget, Release
+from apps.runs.models import CaseResult, EvidenceLink, EvidenceTarget, Release
 from apps.runs.services import attach_evidence
 
 FIXED_OR_CLOSED = (TrackerStatus.FIXED, TrackerStatus.CLOSED)
@@ -65,14 +66,23 @@ def create_defect(
     actual: str = "",
     severity: str = Priority.MEDIUM,
     owner=None,
+    assignee=None,
+    area: str = "",
     release: Release | None = None,
     found_in_result: CaseResult | None = None,
     evidence_file_ids: Iterable[UUID] = (),
+    origin: str = Origin.HUMAN,
+    review_state: str = ReviewState.ACCEPTED,
 ) -> Defect:
     if not title.strip():
         raise ServiceError("Give the defect a title.")
     if severity not in Priority.values:
         raise ServiceError("Choose a severity: Critical, High, Medium or Low.")
+    if found_in_result is not None:
+        if found_in_result.run.project_id != project.pk:
+            raise ServiceError("That result belongs to another project.")
+        # A defect found in a run belongs to that run's release unless told otherwise.
+        release = release or found_in_result.run.release
     if release is not None and release.project_id != project.pk:
         raise ServiceError("The release belongs to another project.")
     file_ids = list(evidence_file_ids)
@@ -88,22 +98,54 @@ def create_defect(
             actual=actual,
             severity=severity,
             owner=owner,
+            assignee=assignee,
+            assigned_at=timezone.now() if assignee else None,
+            area=area,
             found_in_result=found_in_result,
             created_by=actor,
+            origin=origin,
+            review_state=review_state,
         )
         if file_ids:
             attach_evidence(project, actor, file_ids, [(EvidenceTarget.DEFECT, defect.pk)])
+        if found_in_result is not None:
+            # FR-RUN-04: the evidence already on the failed result supports the defect too.
+            for link in EvidenceLink.objects.filter(
+                target_type=EvidenceTarget.CASE_RESULT, target_id=found_in_result.pk
+            ):
+                EvidenceLink.objects.get_or_create(
+                    evidence_id=link.evidence_id,
+                    target_type=EvidenceTarget.DEFECT,
+                    target_id=defect.pk,
+                    defaults={"org_id": project.org_id},
+                )
         audit.record(
             "defect.created",
             "defect",
             defect.pk,
             actor=actor,
-            after={"display_no": defect.display_no, "severity": severity, **_snapshot(defect)},
+            after={
+                "display_no": defect.display_no,
+                "severity": severity,
+                "origin": origin,
+                "review_state": review_state,
+                **_snapshot(defect),
+            },
         )
+        if assignee is not None and review_state == ReviewState.ACCEPTED:
+            tell_assignee(defect, timezone.now())
     return defect
 
 
+def needs_triage(defect: Defect) -> None:
+    """A bug still in Needs triage (or dismissed) is not worked on until a person confirms it
+    (FR-DEF-08): no status change, retest, decision or assignment."""
+    if defect.review_state != ReviewState.ACCEPTED:
+        raise ServiceError("Triage this bug first: confirm it, then set its severity.")
+
+
 def set_tracker_status(defect: Defect, actor, status: str) -> Defect:
+    needs_triage(defect)
     if status not in TrackerStatus.values:
         raise ServiceError("Choose Open, In progress, Fixed or Closed.")
     if status == defect.tracker_status:
@@ -129,6 +171,10 @@ def set_tracker_status(defect: Defect, actor, status: str) -> Defect:
         _save(
             defect, actor, before, action="defect.reopened" if reopened else "defect.status_changed"
         )
+        if status == TrackerStatus.CLOSED and defect.qa_status == QaStatus.RETEST_FAILED:
+            # FR-DEF-05: closed although its last retest failed. That is critical, so the
+            # owner and the leads are told now rather than at the next reminders cycle.
+            enqueue("reminders", org_id=defect.org_id)
     return defect
 
 
@@ -142,6 +188,7 @@ def record_retest(
     environment: str = "",
 ) -> Retest:
     """Rule 2. Evidence is required for a pass and for a fail."""
+    needs_triage(defect)
     if outcome not in RetestOutcome.values:
         raise ServiceError("Choose Passed or Failed.")
     file_ids = list(evidence_file_ids)
@@ -192,6 +239,7 @@ def record_retest(
 
 def decide(defect: Defect, actor, decision: str, reason: str) -> Defect:
     """Rule 4: Won't fix or Deferred, with a reason. The caller checks the approver's role."""
+    needs_triage(defect)
     if decision not in (QaStatus.WONT_FIX, QaStatus.DEFERRED):
         raise ServiceError("Choose Won't fix or Deferred.")
     if not reason.strip():
@@ -206,12 +254,118 @@ def decide(defect: Defect, actor, decision: str, reason: str) -> Defect:
     return defect
 
 
+EDITABLE = ("title", "steps", "expected", "actual", "severity", "owner", "release", "area")
+
+
+def assign_defect(defect: Defect, actor, assignee) -> Defect:
+    """Give a defect to the developer who will fix it, or take it away (assignee None).
+
+    The assignee must be able to set it Fixed and see the project; the caller checks that
+    (`views._member_on_project`). The assignee is told once per assignment, so assigning the
+    same person again does not tell them twice."""
+    needs_triage(defect)
+    if defect.assignee_id == (assignee.pk if assignee else None):
+        return defect
+    now = timezone.now()
+    with transaction.atomic():
+        before = {"assignee": str(defect.assignee_id) if defect.assignee_id else None}
+        defect.assignee = assignee
+        defect.assigned_at = now if assignee else None
+        defect.save(update_fields=["assignee", "assigned_at", "updated_at"])
+        audit.record(
+            "defect.assigned",
+            "defect",
+            defect.pk,
+            actor=actor,
+            before=before,
+            after={"assignee": str(assignee.pk) if assignee else None},
+        )
+        if assignee is not None and defect.review_state == ReviewState.ACCEPTED:
+            tell_assignee(defect, now)
+    return defect
+
+
+def tell_assignee(defect: Defect, now) -> None:
+    """A notification record for the assignee. Delivery (email, in-app list) reads these rows;
+    the cycle is the assignment time, so a later reassignment back to them tells them again."""
+    from apps.inbox.models import NotificationLevel
+    from apps.inbox.reminders import notify_once
+
+    notify_once(
+        defect.org_id,
+        defect.assignee_id,
+        NotificationLevel.ASSIGNED,
+        "defect",
+        defect.pk,
+        defect.assigned_at.isoformat() if defect.assigned_at else now.isoformat(),
+        now,
+    )
+
+
+def update_defect(defect: Defect, actor, **changes) -> Defect:
+    """Edit a defect's own fields (never its two statuses). The audit entry names the fields
+    that changed and, for the short ones, their values; it never copies the long text."""
+    unknown = set(changes) - set(EDITABLE)
+    if unknown:
+        raise ServiceError(f"Cannot change: {', '.join(sorted(unknown))}.")
+    if "title" in changes and not str(changes["title"]).strip():
+        raise ServiceError("Give the defect a title.")
+    if "severity" in changes and changes["severity"] not in Priority.values:
+        raise ServiceError("Choose a severity: Critical, High, Medium or Low.")
+    release = changes.get("release")
+    if release is not None and release.project_id != defect.project_id:
+        raise ServiceError("The release belongs to another project.")
+    changed = [name for name, value in changes.items() if getattr(defect, name) != value]
+    if not changed:
+        return defect
+
+    def short(d: Defect) -> dict:
+        return {
+            "severity": d.severity,
+            "owner": str(d.owner_id) if d.owner_id else None,
+            "release": str(d.release_id) if d.release_id else None,
+        }
+
+    with transaction.atomic():
+        before = short(defect)
+        for name in changed:
+            setattr(defect, name, changes[name])
+        defect.save()
+        audit.record(
+            "defect.edited",
+            "defect",
+            defect.pk,
+            actor=actor,
+            before=before,
+            after={**short(defect), "fields": sorted(changed)},
+        )
+    return defect
+
+
+def chip(defect: Defect) -> str:
+    """The status chip the web app draws for this defect (its mark and word)."""
+    if defect.review_state == ReviewState.DRAFT:
+        return "needs_triage"
+    if defect.review_state == ReviewState.REJECTED:
+        return "dismissed"
+    t, q = defect.tracker_status, defect.qa_status
+    if q in (QaStatus.WONT_FIX, QaStatus.DEFERRED, QaStatus.VERIFIED):
+        return str(q)
+    if q == QaStatus.RETEST_FAILED:
+        return "retest_failed"
+    return "needs_retest" if t in FIXED_OR_CLOSED else "open"
+
+
 def latest_retest(defect: Defect) -> Retest | None:
     return defect.retests.order_by("-tested_at", "-created_at").first()
 
 
 def shown_as(defect: Defect) -> str:
     """The label from the DATA §7 table."""
+    if defect.review_state == ReviewState.DRAFT:
+        return "Needs triage"
+    if defect.review_state == ReviewState.REJECTED:
+        return "Not a bug"
     t, q = defect.tracker_status, defect.qa_status
     if q == QaStatus.WONT_FIX:
         return "Won't fix"

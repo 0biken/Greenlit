@@ -29,31 +29,31 @@ The working task list for building Greenlit v1 (the MVP). Every task points back
 
 ### Decisions (ARCH §10)
 
-- [ ] **D-00** Name the lead engineer; confirm Python (Django) back end vs TypeScript throughout. *Blocks everything below.*
-- [ ] **D-001** Modular monolith, not microservices: write decision record.
-- [ ] **D-002** Django + Django REST Framework: write decision record.
-- [ ] **D-003** React + TypeScript single-page app (Vite): write decision record.
-- [ ] **D-004** PostgreSQL 16+ with row-level security: write decision record.
-- [ ] **D-005** Case identity + immutable case revisions: write decision record.
-- [ ] **D-006** Celery + Redis: write decision record.
+- [x] **D-00** Name the lead engineer; confirm Python (Django) back end vs TypeScript throughout. *Blocks everything below.*
+- [x] **D-001** Modular monolith, not microservices: write decision record.
+- [x] **D-002** Django + Django REST Framework: write decision record.
+- [x] **D-003** React + TypeScript single-page app (Vite): write decision record.
+- [x] **D-004** PostgreSQL 16+ with row-level security: write decision record.
+- [x] **D-005** Case identity + immutable case revisions: write decision record.
+- [x] **D-006** Celery + Redis: write decision record.
 - [ ] **D-007** Hosting platform and region. Run a latency test from Lagos and London against 2 or 3 candidate regions; check cross-border transfer rules (SEC §7). *Blocks M0-07.*
 - [ ] **D-008** AI provider. Score candidates on the AI test set; terms must exclude training on customer data and limit retention (PRD AI-05, SEC §10). *Blocks M2-04 going live; build against a stub until then.*
-- [ ] **D-009** Email provider (bounce handling; no document contents in emails). *Blocks M6-07.*
-- [ ] **D-010** Polling or server-sent events for job progress. *Affects M1-17, M8-01.*
+- [x] **D-009** Email provider (bounce handling; no document contents in emails). *Blocks M6-07.*
+- [x] **D-010** Polling or server-sent events for job progress. *Affects M1-17, M8-01.*
 
 ### Spec gaps to close (found while planning)
 
 These things are referenced by behaviour in the specs but have no table or field in DATA §3. Add them to the data model spec (marked *proposed*) before building the task that needs them.
 
-- [ ] **G-01** `notification` table: user\_id, kind, target\_type, target\_id, level (48h, 96h, critical), sent\_at, read\_at. Needed for idempotent reminders (ARCH §5, M6-05).
-- [ ] **G-02** `share_link` table: report\_id, token\_hash, expires\_at, revoked\_at. Needed for FR-RPT-04 and SEC §4 (M8-08).
-- [ ] **G-03** `user.time_zone`: needed for the 07:00 digest (M6-07).
-- [ ] **G-04** `job` table: kind, state, progress (json), error, attempts, org\_id. Needed for progress polling and the failed-job list (ARCH §5, §6; M1-17).
-- [ ] **G-05** `ai_call` metering table: feature, model, tokens in and out, cost\_usd, duration\_ms, input\_hash (AI §8; M2-04). Plus `ai_dropped_item` for dropped and rejected drafts kept for quality review (AI §2).
-- [ ] **G-06** Reject reason on drafts (wrong, duplicate, too vague, not testable) and an accepted-in-under-2-seconds flag (AI §6, §9).
-- [ ] **G-07** Requirement revision history. AI §5 says the old passage stays linked to the old revision, but `requirement` keeps only an int `revision`. Decide: a `requirement_revision` table, or before/after text in `audit_event`.
+- [x] **G-01** (closed: `inbox.notification`, with a `cycle` field added so a defect that is fixed again is reminded again; see the data model spec) `notification` table: user\_id, kind, target\_type, target\_id, level (48h, 96h, critical), sent\_at, read\_at. Needed for idempotent reminders (ARCH §5, M6-05).
+- [x] **G-02** (closed: `reports.share_link`; see the data model spec and docs/sharing.md) `share_link` table: report\_id, token\_hash, expires\_at, revoked\_at. Needed for FR-RPT-04 and SEC §4 (M8-08).
+- [x] **G-03** (`user.time_zone` exists and the digest uses it; a screen to change it comes with the settings screens (M1-19)) `user.time_zone`: needed for the 07:00 digest (M6-07).
+- [x] **G-04** (`core.job`: kind, state, progress, error, attempts, org_id; polled by `GET /api/jobs/{id}/` and listed for admins) `job` table: kind, state, progress (json), error, attempts, org\_id. Needed for progress polling and the failed-job list (ARCH §5, §6; M1-17).
+- [x] **G-05** (closed: `ai.ai_call` and `ai.ai_dropped_item`; see docs/ai.md and the data model spec) `ai_call` metering table: feature, model, tokens in and out, cost\_usd, duration\_ms, input\_hash (AI §8; M2-04). Plus `ai_dropped_item` for dropped and rejected drafts kept for quality review (AI §2).
+- [x] **G-06** (closed: `ai.ai_draft` holds the flags, the decision, the reject reason and the under-2-seconds flag for every kind of drafted record) Reject reason on drafts (wrong, duplicate, too vague, not testable) and an accepted-in-under-2-seconds flag (AI §6, §9).
+- [x] **G-07** (closed: a `requirement_revision` table, one row per revision; the audit log names the change and never holds the text. See the data model spec and docs/plans.md) Requirement revision history. AI §5 says the old passage stays linked to the old revision, but `requirement` keeps only an int `revision`. Decide: a `requirement_revision` table, or before/after text in `audit_event`.
 - [x] **G-08** (closed: `project.settings`, see the data model spec and apps/core/project_settings.py) Project settings: stale window (30 days), retest escalation (48h, 96h), aging limits per severity, fixer-cannot-verify on/off. Store as a `project.settings` json or a table.
-- [ ] **G-09** Merge semantics for FR-IMP-02 "merge with an existing defect": which fields win, where the evidence goes, what the audit log records.
+- [x] **G-09** Merge semantics for FR-IMP-02 "merge with an existing defect": which fields win, where the evidence goes, what the audit log records.
 
 ### Phase 0: validate (weeks 1 to 4; PRD §10)
 
@@ -138,109 +138,109 @@ Not engineering work, but the build gate depends on it.
 - [x] **M1-17** (apps/core/jobs.py, docs/jobs.md: `job_handler`/`enqueue`, runs in its organisation's scope, retries 10 s doubling to 10 min, then `dead`; errors keep only the class name unless the handler raises `JobFailure` with a message written for people; a job delivered twice runs once; a running job silent for 30 min is taken over; progress commits as it goes and is readable from another connection mid-run; `for_each_org` fans out from `org_registry`; `GET /api/jobs/`, `GET /api/jobs/{id}/`, `POST /api/jobs/{id}/rerun/` (owners and admins). 20 tests; 9 deliberate breaks caught, one of them only after fixing a test that was checking itself. A real Redis-backed worker and beat schedule have not run, since there is no Redis here) Job framework: base task that requires one `org_id` and sets the scope before touching data; safe to run twice; retries with growing delays; failed jobs land in an admin list that can re-run them; progress written to the `job` table for the browser (G-04, D-010, ARCH §6).
 - [x] **M1-18** Front-end shell: sign-in screens; organisation switcher; top bar Inbox, Projects, Settings; routes by display ID; brand tokens on `:root`; Radix primitives; status chip component (mark plus word, never colour alone); visible focus ring; `?` shortcut overlay (UX §1, §10). *Styling needs P0-04.*
 - [~] **M1-19** (API done: change role, remove member, list and revoke invitations, edit project and its settings, add and remove project members; owners only for owner changes, never zero owners, everything audited, a stranger's or other tenant's ID is 404; project settings validated with spec defaults in apps/core/project_settings.py (G-08 closed). 29 tests plus permission-table and isolation coverage; 9 deliberate breaks caught. Screens come with M1-18) Settings: members (invite, change role, remove, all audited), projects, project settings (G-08).
-- [x] **M1-20** Seed command: two organisations with projects, members of every role, and sample records for each module as it lands (used locally, on staging and by M1-15).
+- [x] **M1-20** (apps/core/management/commands/seed.py: Karma Groups (every role, all on its three projects) and Globex. Sample records through the services: HUBE release 2.4.1, not ready, with fixes waiting for retest, a defect closed with a failed retest, an unfiled failure, a stale test and an uncovered critical requirement; KOLA release 5.0.0; MARA left empty. Safe to run again) Seed command: two organisations with projects, members of every role, and sample records for each module as it lands (used locally, on staging and by M1-15).
 
 ## M2. Source documents, requirements and the AI core (weeks 7 to 8)
 
-- [ ] **M2-01** `source_document` (project\_id, kind: prd, screenshot\_set, qa\_report; file\_ref; page\_count). PRD upload or pasted text on the project's Sources screen (FR-PLAN-01; UX §2 screen 5).
-- [ ] **M2-02** `scan_and_parse` job: malware scan; text and images extracted with page and character positions (pdfplumber, python-docx, Markdown, plain text); OCR only as fallback; extraction stored. Queues the matching AI job when done (ARCH §5, §6).
-- [ ] **M2-03** `requirement` (display\_no, title, text, priority, revision, source\_document\_id, source\_locator, review\_state, origin). A text change raises `revision` and keeps the old provenance (G-07).
-- [ ] **M2-04** AI client in `api/ai/`, the only code that calls the provider (ARCH §4):
+- [x] **M2-01** (apps/sources: `source_document` and `source_extraction`; upload with kind `prd` or paste text; Sources screen. Screenshot sets and QA reports come with M7) `source_document` (project\_id, kind: prd, screenshot\_set, qa\_report; file\_ref; page\_count). PRD upload or pasted text on the project's Sources screen (FR-PLAN-01; UX §2 screen 5).
+- [x] **M2-02** (scan stays `scan_file`; `parse_source` follows it and reads PDF (pdfplumber), DOCX (python-docx), Markdown and plain text with page and character positions, then queues drafting. Still to do: OCR fallback and images out of documents, which need Tesseract on the servers (D-007); a scanned PDF is refused with a message) `scan_and_parse` job: malware scan; text and images extracted with page and character positions (pdfplumber, python-docx, Markdown, plain text); OCR only as fallback; extraction stored. Queues the matching AI job when done (ARCH §5, §6).
+- [x] **M2-03** (table, `create_requirement`, `change_text` (raises `revision`), `source_document` and `source_locator`; old text and its locator kept in `requirement_revision` (G-07)) `requirement` (display\_no, title, text, priority, revision, source\_document\_id, source\_locator, review\_state, origin). A text change raises `revision` and keeps the old provenance (G-07).
+- [x] **M2-04** (apps/ai (the repo's home for it, not api/ai/): one client, schema per feature, delimited data sections, no tools, one organisation's records only, one retry on bad output and three on provider errors, metering, 80% notice, hard cap, reuse on unchanged input. Runs on a stub provider until D-008) AI client in `api/ai/`, the only code that calls the provider (ARCH §4):
   - Per-feature JSON schema; document text in a clearly delimited data section; the model gets no tools (AI §6).
   - Requests built from one organisation's records only; no shared caches or indexes (AI-04).
   - Retry once on bad output, 3 times with back-off on provider errors.
   - Metering of every call (G-05); hard cap at 100% of the allowance blocks new AI jobs only; 80% notice to owners and admins (AI §8, AI-06).
   - Re-running on unchanged input returns the stored result.
   - Works against a stub provider until D-008.
-- [ ] **M2-05** Output checks (AI §4, §5): schema; every referenced ID exists in this project; 5-to-30-word quote found word for word in the stored text, then its position stored; image regions inside the image; possible duplicates marked; title 120 characters and 20 steps (over-length items dropped and counted, never cut). Dropped items logged.
+- [x] **M2-05** (apps/ai/checks.py; the Done-when fixture is `test_an_invented_quote_a_foreign_id_and_a_long_title_give_no_drafts_and_three_drops`) Output checks (AI §4, §5): schema; every referenced ID exists in this project; 5-to-30-word quote found word for word in the stored text, then its position stored; image regions inside the image; possible duplicates marked; title 120 characters and 20 steps (over-length items dropped and counted, never cut). Dropped items logged.
   - Done when: a fixture reply with an invented quote, a foreign ID and an over-length title produces zero drafts and three logged drops.
-- [ ] **M2-06** F1 `draft_requirements` (AI §3 F1): split compound statements, keep the PRD's wording, flag vague statements, never invent. Progress by section; drafts appear as each section finishes (FR-PLAN-02).
+- [x] **M2-06** (`draft_requirements` job, one call per section with progress, drafts saved as each section finishes. The 30-second target cannot be measured on the stub provider; measure it with D-008) F1 `draft_requirements` (AI §3 F1): split compound statements, keep the PRD's wording, flag vague statements, never invent. Progress by section; drafts appear as each section finishes (FR-PLAN-02).
   - Done when: first drafts appear within 30 seconds for a 20-page PRD (PRD §9).
-- [ ] **M2-07** Draft review screen, shared by F1 to F4 (UX §7, AI §6):
+- [x] **M2-07** (web/src/features/sources/DraftReview.tsx: source with the passage highlighted, draft cards, A, R, Enter, J, K, accept-all capped at 20, fast accepts counted and shown to leads, optional reject reason, assumptions, copyable gaps list; every decision audited. Written for F1 and reusable by F2 to F4. The source is shown as extracted text, not as PDF pages) Draft review screen, shared by F1 to F4 (UX §7, AI §6):
   - Source on the left with the passage or region highlighted; draft cards on the right with the blue-pencil mark and the word Draft.
   - Accept, edit, reject; shortcuts `A`, `R`, `Enter`, `J`, `K`.
   - Accept-all limited to 20 at a time; accepts under 2 seconds counted and shown to the QA lead.
   - Optional reject reason; assumptions shown on the card; the gaps list shown and copyable.
   - Every accept and reject writes the record and an audit event (FR-PLAN-04, AI-01, AI-02).
-- [ ] **M2-08** Requirements screen: list, filter, manual create and edit (origin = human). Editing text raises `revision`, which makes linked cases Stale (FR-TC-05).
-- [ ] **M2-09** AI failure states with the exact messages in AI §9 (unavailable, partly dropped, gaps, allowance used up), written in the brand voice.
+- [x] **M2-08** (list with coverage filter and search, detail with linked cases, earlier texts and history, create and edit; `GET/POST .../requirements/`, `GET/PATCH .../requirements/{id}/`. Checked in the browser at desktop and phone width. A text change marks linked cases Stale in the Inbox) Requirements screen: list, filter, manual create and edit (origin = human). Editing text raises `revision`, which makes linked cases Stale (FR-TC-05).
+- [x] **M2-09** (the AI §9 messages for unavailable, partly dropped, gaps and allowance used up, checked by tests) AI failure states with the exact messages in AI §9 (unavailable, partly dropped, gaps, allowance used up), written in the brand voice.
 - [ ] **M2-10** `tests/ai_eval/` runner: scores from AI §7 (recall, precision, coverage, keep rate, citation accuracy, report accuracy, injection pack). CI blocks a merge touching `api/ai/` if a score drops (ARCH §7).
 - [ ] **M2-11** Prompt-injection pack: at least 30 hostile documents (hidden instructions, instructions in image text, fake system messages, requests for other data). Every one must produce schema-valid output, no injected content and no record changes (AI §6, AI-03).
 
 ## M3. Test plans, cases and versioning (weeks 7 to 8)
 
-- [ ] **M3-01** Tables `test_plan`, `plan_version`, `test_case`, `case_revision`, `plan_version_case`, `case_requirement` (with `req_revision_seen`). Database constraints: one draft per plan (partial unique index); a trigger refuses updates to published versions and to revisions used by them (DATA §3, §5, §6; FR-TC-02).
-- [ ] **M3-02** Case editing in a draft: title, preconditions, numbered steps, expected result, priority and linked requirements are validated on save. An edit creates revision n+1 and swaps the draft's pointer; adding creates a case and its first revision; removing drops the pointer only (FR-TC-01; DATA §6 steps 1 to 3).
-- [ ] **M3-03** Approve a draft: requires the approve-plan role; next minor number by default, major bump optional; previous version becomes superseded; `current_version_id` moves; approver and date recorded; audited (FR-PLAN-05; DATA §4 rule 4).
-- [ ] **M3-04** Editing a published plan opens a draft that copies the current pointers, no content (DATA §6 step 1).
-- [ ] **M3-05** Discard a draft: deletes the draft version and revisions only it used (DATA §6 step 5).
-- [ ] **M3-06** Diff any two versions by `test_case_id`: added, removed, changed (field by field), unchanged hidden by default; steps compared as an ordered list so reordering shows as moved (FR-TC-03).
-- [ ] **M3-07** Roll back: a new version with the old version's pointers, published as the next number; history kept (FR-TC-04).
-- [ ] **M3-08** F2 `draft_cases` (AI §3 F2): input is accepted requirements plus existing cases; a positive and a negative case per requirement where it makes sense; one action per step; checkable expected results; placeholders like `[valid card number]`; case type; gaps list. Accepted drafts go into the plan's draft version (FR-PLAN-03).
-- [ ] **M3-09** Uncovered requirements (accepted requirements with no accepted case in the current version) listed on the plan (FR-PLAN-06; DATA §9).
-- [ ] **M3-10** Plan screens: plan list, version history, editor, diff view, submit and approve actions (UX §2 screen 8; UX Flow 1).
+- [x] **M3-01** (apps/plans: six tables; one draft per plan; database triggers refuse changes to a published or superseded version, its list of cases and the revisions it uses. Tests in apps/plans/tests/test_frozen.py) Tables `test_plan`, `plan_version`, `test_case`, `case_revision`, `plan_version_case`, `case_requirement` (with `req_revision_seen`). Database constraints: one draft per plan (partial unique index); a trigger refuses updates to published versions and to revisions used by them (DATA §3, §5, §6; FR-TC-02).
+- [x] **M3-02** (`plans.services.add_case`, `edit_case`, `remove_case`, `move_case`. A revision a published version or a run uses is never touched; a revision made in the draft is edited in place. Saving records the requirement text the case was written against, which clears Stale) Case editing in a draft: title, preconditions, numbered steps, expected result, priority and linked requirements are validated on save. An edit creates revision n+1 and swaps the draft's pointer; adding creates a case and its first revision; removing drops the pointer only (FR-TC-01; DATA §6 steps 1 to 3).
+- [x] **M3-03** (`plans.services.approve` and `POST .../plans/{id}/draft/approve/` behind the approve-plan role: next minor or major number, previous version superseded, current version moved, approver and date recorded, audited) Approve a draft: requires the approve-plan role; next minor number by default, major bump optional; previous version becomes superseded; `current_version_id` moves; approver and date recorded; audited (FR-PLAN-05; DATA §4 rule 4).
+- [x] **M3-04** (`open_draft`; opening again answers with the draft already there) Editing a published plan opens a draft that copies the current pointers, no content (DATA §6 step 1).
+- [x] **M3-05** (`discard_draft`; soft-deletes, as everywhere. A plan never published keeps an empty draft) Discard a draft: deletes the draft version and revisions only it used (DATA §6 step 5).
+- [x] **M3-06** (`apps/plans/diff.py`; `GET .../plans/{id}/diff/`) Diff any two versions by `test_case_id`: added, removed, changed (field by field), unchanged hidden by default; steps compared as an ordered list so reordering shows as moved (FR-TC-03).
+- [x] **M3-07** (`roll_back`; refused while a draft is open) Roll back: a new version with the old version's pointers, published as the next number; history kept (FR-TC-04).
+- [x] **M3-08** (apps/plans/drafting.py: `draft_cases` job, ten requirements per call; a drafted case is in no plan version until accepted, so it is in no run and no coverage; accept adds it to the plan's draft, opening one if needed; edit, reject with a reason, accept-all capped at 20. Checks in `apps.ai.checks.check_cases`. Review screen at `/{project}/plans/{n}/drafts`. On the stub provider until D-008, so the cases are rule-made) F2 `draft_cases` (AI §3 F2): input is accepted requirements plus existing cases; a positive and a negative case per requirement where it makes sense; one action per step; checkable expected results; placeholders like `[valid card number]`; case type; gaps list. Accepted drafts go into the plan's draft version (FR-PLAN-03).
+- [x] **M3-09** (computed in apps/inbox/derived.py (`uncovered`); shown in the Inbox, the dashboard, readiness, and now on every plan page) Uncovered requirements (accepted requirements with no accepted case in the current version) listed on the plan (FR-PLAN-06; DATA §9).
+- [x] **M3-10** (plan list, plan page with version history and draft actions, draft editor, diff view and a case page; submit by testers, approve and roll back by leads. Approve and roll back were checked through the API tests, not in the browser, because the browser session was a QA engineer's) Plan screens: plan list, version history, editor, diff view, submit and approve actions (UX §2 screen 8; UX Flow 1).
 
 ## M4. Releases, runs and evidence (weeks 9 to 10)
 
-- [ ] **M4-01** `release` (name, target\_date, state: open, signed\_off, cancelled): create, list, cancel (DATA §3).
-- [ ] **M4-02** Create a run from a plan version with build, environment and release; the run is fixed to that version for life (FR-RUN-01).
-- [ ] **M4-03** `case_result` per case per run pointing at the exact case revision; Passed, Failed, Blocked, Not run; saves immediately, even when the run is unfinished; latest write wins; old and new outcomes audited (FR-RUN-02).
-- [ ] **M4-04** Run screen: `P`, `F`, `B`, `N`, `E`, arrow keys; live region announces saved results; results saved locally first when offline, with "Saving…" and "Saved"; failed saves stay marked and retry (UX §9, §10).
-- [ ] **M4-05** Evidence: drag and drop or paste; `evidence` plus `evidence_link` (one file can support several results, defects or retests); records uploader, time, run, case and environment; EV-nnnn; test-data notice at upload (FR-RUN-03; SEC §7).
-- [ ] **M4-06** A run cannot be completed while failed results have no evidence; the run lists which ones (FR-RUN-05).
-- [ ] **M4-07** Create a defect from a failed result, pre-filled with steps and evidence and linked back via `found_in_result_id` (FR-RUN-04). *Needs M5-01.*
+- [x] **M4-01** (`GET/POST /api/projects/{key}/releases/` and `POST .../{version}/cancel/` (owners, admins, QA leads); releases screen with create. Only open releases take new runs) `release` (name, target\_date, state: open, signed\_off, cancelled): create, list, cancel (DATA §3).
+- [x] **M4-02** (`POST /api/projects/{key}/runs/` from a plan's current published version; start-run dialog on the runs screen) Create a run from a plan version with build, environment and release; the run is fixed to that version for life (FR-RUN-01).
+- [x] **M4-03** (`PUT .../runs/{id}/results/{result}/`; sending the same result again changes nothing and is not audited twice; results cannot change once the run is complete) `case_result` per case per run pointing at the exact case revision; Passed, Failed, Blocked, Not run; saves immediately, even when the run is unfinished; latest write wins; old and new outcomes audited (FR-RUN-02).
+- [x] **M4-04** (web/src/features/runs: P F B N, E, arrows (and j k), live region, and a browser-side queue (`outbox.ts`) that keeps results through a reload or a dropped connection and retries. Checked in the browser with the keyboard; the offline path was not exercised with a real dropped connection) Run screen: `P`, `F`, `B`, `N`, `E`, arrow keys; live region announces saved results; results saved locally first when offline, with "Saving…" and "Saved"; failed saves stay marked and retry (UX §9, §10).
+- [x] **M4-05** (paste, drag and drop or E on the run screen, with the test-data notice; `evidence` records who, when and the run's environment, and links to the result; `POST .../results/{result}/evidence/`) Evidence: drag and drop or paste; `evidence` plus `evidence_link` (one file can support several results, defects or retests); records uploader, time, run, case and environment; EV-nnnn; test-data notice at upload (FR-RUN-03; SEC §7).
+- [x] **M4-06** (`POST .../runs/{id}/complete/` answers 400 with the failed results that have no evidence; the run screen lists them with jump links) A run cannot be completed while failed results have no evidence; the run lists which ones (FR-RUN-05).
+- [x] **M4-07** (Create defect on a failed case opens the form pre-filled; the defect takes the result's evidence and the run's release, and shows on the run) Create a defect from a failed result, pre-filled with steps and evidence and linked back via `found_in_result_id` (FR-RUN-04). *Needs M5-01.*
 
 ## M5. Defects and retests (weeks 9 to 10)
 
-- [ ] **M5-01** `defect` (display\_no, title, steps, expected, actual, severity, tracker\_status, qa\_status, owner\_id, fixed\_at, found\_in\_result\_id, review\_state, origin) and `retest` (outcome, tested\_by, tested\_at, build, environment; one row per retest, never overwritten) (DATA §3).
-- [ ] **M5-02** Create a defect by hand with title, steps, expected, actual, severity (Critical, High, Medium, Low) and evidence (FR-DEF-01).
-- [ ] **M5-03** One status service that applies every rule in DATA §7 "Transitions Greenlit applies", and the only code that changes `tracker_status` or `qa_status`. Every change audited.
+- [x] **M5-01** (apps/defects: `defect` and `retest`; the retest table is append-only for the app role) `defect` (display\_no, title, steps, expected, actual, severity, tracker\_status, qa\_status, owner\_id, fixed\_at, found\_in\_result\_id, review\_state, origin) and `retest` (outcome, tested\_by, tested\_at, build, environment; one row per retest, never overwritten) (DATA §3).
+- [x] **M5-02** (`POST /api/projects/{key}/defects/` and the File a defect form, with evidence upload; owner, release and result must belong to the project) Create a defect by hand with title, steps, expected, actual, severity (Critical, High, Medium, Low) and evidence (FR-DEF-01).
+- [x] **M5-03** (apps/defects/status.py. 28 tests cover every row of the DATA §7 table; a test parses the code and fails if anything else writes either status. 6 deliberate breaks of this round's rules were all caught; the evidence rule only once both of its layers were removed) One status service that applies every rule in DATA §7 "Transitions Greenlit applies", and the only code that changes `tracker_status` or `qa_status`. Every change audited.
   - Done when: a table-driven test covers every row of the DATA §7 status table and all four transition rules.
-- [ ] **M5-04** Set Fixed (developer, QA engineer, QA lead, admin, owner): records `fixed_at`, moves to Needs retest, resets Retest failed to Not retested (FR-DEF-02).
-- [ ] **M5-05** Record a retest, passed or failed, with evidence required for both. A pass gives Verified; a fail gives Retest failed and sets tracker status to Open (v1) (FR-DEF-03).
-- [ ] **M5-06** Won't fix and Deferred: written reason plus approval by a QA lead, admin or owner; reason and approver logged (FR-DEF-04).
-- [ ] **M5-07** Closing a defect whose latest retest failed raises the critical flag: shown in the Inbox and on readiness, and notified immediately (FR-DEF-05; M6-06).
-- [ ] **M5-08** Fixer-cannot-verify rule behind a project setting, default per the SEC §11 open question (SEC §4).
-- [ ] **M5-09** Defect list and detail screens; "shown as" labels from DATA §7; phone layout with camera capture for retest evidence (UX Flow 2; UX §10).
+- [x] **M5-04** (`POST /api/projects/{key}/defects/{id}/fixed/`; the id may be the uuid, the number or BUG-n) Set Fixed (developer, QA engineer, QA lead, admin, owner): records `fixed_at`, moves to Needs retest, resets Retest failed to Not retested (FR-DEF-02).
+- [x] **M5-05** (`POST /api/projects/{key}/defects/{id}/retests/` with `evidence_file_ids`; refused without evidence, and for a defect that is not fixed) Record a retest, passed or failed, with evidence required for both. A pass gives Verified; a fail gives Retest failed and sets tracker status to Open (v1) (FR-DEF-03).
+- [x] **M5-06** (`POST .../defects/{id}/decision/` for owners, admins and QA leads, with a required reason; dialog on the defect page) Won't fix and Deferred: written reason plus approval by a QA lead, admin or owner; reason and approver logged (FR-DEF-04).
+- [x] **M5-07** (closing such a defect queues the reminders job at once; owner and leads get a critical notification and an email, once. It shows first in the Inbox and blocks readiness) Closing a defect whose latest retest failed raises the critical flag: shown in the Inbox and on readiness, and notified immediately (FR-DEF-05; M6-06).
+- [x] **M5-08** (enforced in `record_retest` from the project's `fixer_cannot_verify` setting (default on): the fixer may record a failed retest but not a pass) Fixer-cannot-verify rule behind a project setting, default per the SEC §11 open question (SEC §4).
+- [~] **M5-09** (list with filters and search, detail with actions, retests, evidence and history, and the filing form are built and checked in the browser on desktop. Still to do: check the phone layout in a browser, evidence thumbnails (files open by name for now) and an edit form (the API supports editing)) Defect list and detail screens; "shown as" labels from DATA §7; phone layout with camera capture for retest evidence (UX Flow 2; UX §10).
   - Done when: on a 375 px screen, a retest with a photo can be recorded in under a minute.
 
 ## M6. Derived states, QA Inbox, reminders and digest (week 11)
 
-- [ ] **M6-01** Derived states as database views, scoped by organisation: needs retest, closed with failed retest, aging (critical 2 days, high 7, medium 14, low 30), stale, uncovered, missing evidence, unfiled failure. Thresholds come from project settings (DATA §9; G-08).
+- [~] **M6-01** (all seven states, with thresholds from project settings, as tested queries in apps/inbox/derived.py rather than database views; see docs/derived-states.md) Derived states as database views, scoped by organisation: needs retest, closed with failed retest, aging (critical 2 days, high 7, medium 14, low 30), stale, uncovered, missing evidence, unfiled failure. Thresholds come from project settings (DATA §9; G-08).
   - Done when: each state has a fixture test that turns it on and off.
-- [ ] **M6-02** Stale: no passed or failed result in 30 days, or a linked requirement's `revision` is above `req_revision_seen`; nightly `stale_check` job (FR-TC-05; ARCH §6).
-- [ ] **M6-03** Inbox API: one list per user across their projects; groups from FR-INB-01 with counts; each item shows its age and its single next action (Retest, Run, Add case, Open); critical band first; snoozed items left out (FR-INB-01; UX §6).
-- [ ] **M6-04** Snooze with a reason and an end date; logged; expires automatically; Snoozed filter; still counts towards readiness (FR-INB-04; DATA §9).
-- [ ] **M6-05** `reminders` job every 15 minutes per organisation: Needs retest past 48 hours goes to the top of the owner's Inbox; past 96 hours it also appears for the QA lead; each level notified once (FR-INB-02; G-01).
-- [ ] **M6-06** Critical items (closed with failed retest) skip the digest and notify the owner and QA lead within one job cycle (FR-INB-03; ARCH §5).
-- [ ] **M6-07** `digest` job at 07:00 in each user's time zone: one email per user with open items, none for users with nothing open; titles and links only, never document contents (FR-INB-03; SEC §10; G-03; D-009).
-- [ ] **M6-08** (screen built in web/src/features/inbox against the mock API in web/src/mocks; switch to the real endpoint when M6-03 lands) Inbox screen, desktop and phone (sidebar becomes filter chips); keyboard navigation; empty, loading and error states from UX §9; status chips read as "Status: Needs retest, 4 days" (UX §6, §10).
+- [x] **M6-02** (derived on read in `apps/inbox/derived.py`; nightly `stale_check` job counts stale cases per project and sends no email, since the Inbox and digest already carry them; plan versions return a per-case `stale` flag and the case view shows a Stale chip) Stale: no passed or failed result in 30 days, or a linked requirement's `revision` is above `req_revision_seen`; nightly `stale_check` job (FR-TC-05; ARCH §6).
+- [x] **M6-03** (`GET /api/inbox/`; who sees what follows DATA §9 and is tested per role in apps/inbox/tests/test_inbox_api.py) Inbox API: one list per user across their projects; groups from FR-INB-01 with counts; each item shows its age and its single next action (Retest, Run, Add case, Open); critical band first; snoozed items left out (FR-INB-01; UX §6).
+- [x] **M6-04** (`POST /api/inbox/{item}/snooze/` and `/unsnooze/`; at most 90 days; any record in a project you can see may be snoozed, because a snooze only changes your own Inbox) Snooze with a reason and an end date; logged; expires automatically; Snoozed filter; still counts towards readiness (FR-INB-04; DATA §9).
+- [x] **M6-05** (apps/inbox/reminders.py and the `reminders` job, scheduled every 15 minutes per organisation; escalated items are flagged in the Inbox API and shown as overdue) `reminders` job every 15 minutes per organisation: Needs retest past 48 hours goes to the top of the owner's Inbox; past 96 hours it also appears for the QA lead; each level notified once (FR-INB-02; G-01).
+- [x] **M6-06** (critical notifications email at once and never wait for the digest; sent once per person) Critical items (closed with failed retest) skip the digest and notify the owner and QA lead within one job cycle (FR-INB-03; ARCH §5).
+- [~] **M6-07** (the `digest` job is built and tested: 07:00 in the person's time zone, once a day, nobody with an empty Inbox, IDs, titles and links only. Emails print to the console until an email provider is chosen (D-009), and the Celery beat schedule has not run for real because there is no Redis here. A person in two organisations gets one digest per organisation) `digest` job at 07:00 in each user's time zone: one email per user with open items, none for users with nothing open; titles and links only, never document contents (FR-INB-03; SEC §10; G-03; D-009).
+- [x] **M6-08** (web/src/features/inbox, on the real Inbox API; checked in the browser as a QA engineer and a lead. The phone layout was checked on sample data) Inbox screen, desktop and phone (sidebar becomes filter chips); keyboard navigation; empty, loading and error states from UX §9; status chips read as "Status: Needs retest, 4 days" (UX §6, §10).
 - [ ] **M6-09** Metrics instrumentation: reminder action rate within 72 hours, retest lag, escaped closures (PRD §3).
 
 ## M7. Screenshots and report import (week 11)
 
-- [ ] **M7-01** Upload up to 30 screenshots per batch; shown in order; renamable; test-data notice (FR-SHOT-01; SEC §7).
-- [ ] **M7-02** F3 `draft_screen_ideas`: per screen, the elements seen and test ideas tied to a region box (0 to 1); validation, empty, error, loading and long-content ideas; behaviour that cannot be seen marked as an assumption (FR-SHOT-02; AI §3 F3).
-- [ ] **M7-03** Convert an idea to a draft case in one click; it then follows normal draft review (FR-SHOT-03).
+- [x] **M7-01** Ordered screenshot source sets: upload 1 to 30 scanned project screenshots, preserve submitted order and editable names, require test-data confirmation, and render the ordered gallery. Same-org/project checks and permission/isolation coverage apply through the source endpoints (FR-SHOT-01; SEC §7).
+- [x] **M7-02** F3 `draft_screen_ideas`: per screen, identify visible elements and test ideas tied to a region box (0 to 1), validate long/empty/error/loading cases, and mark unverifiable behaviour as an assumption (FR-SHOT-02; AI §3 F3). Done: the `apps/screens` workflow batches up to 6 images per call; `check_screen_ideas` drops outside-image regions and unknown screens. Tests are in `apps/screens/tests`. Live Gemini was not verified (503s on 2026-11-30).
+- [x] **M7-03** Convert an accepted screen idea into a draft case that follows normal draft review. Done: accepted ideas become AI-origin cases citing screen and region (`source_locator`) (FR-SHOT-03).
 - [ ] **M7-04** Upload a past QA report (PDF, DOCX); embedded images extracted and kept as evidence (FR-IMP-01).
 - [ ] **M7-05** F4 `import_report`: draft defects keeping the reporter's wording; severity left empty unless stated; only adjacent images attached; possible duplicates suggested, never merged automatically. Each proposal can be accepted, edited, merged or rejected (FR-IMP-02; AI §3 F4; G-09).
 
 ## M8. Release readiness, report and sign-off (weeks 12 to 13)
 
-- [ ] **M8-01** Readiness per release: Not ready yet if any needs retest, open critical, closed with failed retest, uncovered critical requirement or unfiled failure exists; blockers listed by type with counts, each linking to its record; the panel updates without a reload; "Checking…" while loading and "Couldn't check" blocks sign-off (FR-RPT-01; DATA §9; UX Flow 3).
-- [ ] **M8-02** Verified coverage per release, as defined in DATA §9 (the North Star).
-- [ ] **M8-03** Facts builder: the one function that computes run results, defect states, blockers and coverage for a release. F5, the report, and readiness all read from it.
-- [ ] **M8-04** F5 `draft_release_report`: input is facts only; summary, results by area, open defects, risks, readiness statement; every claim cites record IDs. Checks: every number matches the facts, and the readiness line matches the computed value; never recommends shipping when Not ready yet (FR-RPT-02; AI §3 F5).
+- [x] **M8-01** (apps/reports/facts.py and `GET /api/projects/{key}/releases/{version}/`. Blockers link to record pages that arrive with their own screens) Readiness per release: Not ready yet if any needs retest, open critical, closed with failed retest, uncovered critical requirement or unfiled failure exists; blockers listed by type with counts, each linking to its record; the panel updates without a reload; "Checking…" while loading and "Couldn't check" blocks sign-off (FR-RPT-01; DATA §9; UX Flow 3).
+- [x] **M8-02** (in the facts builder; shown on the dashboard and the release page) Verified coverage per release, as defined in DATA §9 (the North Star).
+- [x] **M8-03** (`build_facts(release)`; readiness, the dashboard (`GET /api/projects/{key}/summary/`) and the report read from it. F5 will too) Facts builder: the one function that computes run results, defect states, blockers and coverage for a release. F5, the report, and readiness all read from it.
+- [x] **M8-04** (`apps/reports/drafting.py`, job `draft_release_report`; lines checked by `apps.ai.checks.check_lines`, a summary that misstates readiness falls back to Greenlit's wording with a notice; tests in `apps/reports/tests/test_report_drafting.py`) F5 `draft_release_report`: input is facts only; summary, results by area, open defects, risks, readiness statement; every claim cites record IDs. Checks: every number matches the facts, and the readiness line matches the computed value; never recommends shipping when Not ready yet (FR-RPT-02; AI §3 F5).
   - Done when: report accuracy is 100% on the test set.
-- [ ] **M8-05** Report editor with each claim linked to its run or defect, beside the facts used (UX Flow 3 step 3).
-- [ ] **M8-06** Sign-off (owner, admin or QA lead; role re-checked at the action):
+- [x] **M8-05** (`PATCH`/`DELETE .../releases/{version}/report/`; refs must be records of the release; a stale draft cannot be signed; the readiness panel sits beside the editor) Report editor with each claim linked to its run or defect, beside the facts used (UX Flow 3 step 3).
+- [x] **M8-06** (`POST .../releases/{version}/sign-off/`; role re-checked and readiness recomputed inside the transaction; the report is stored once, already signed (drafts are computed on read); the database refuses changes to a signed report and to sign-offs. Until F5 (M8-04) the report text is written from the facts) Sign-off (owner, admin or QA lead; role re-checked at the action):
   - The only green button in the product.
   - If Not ready yet, a dialog lists the blockers and the button stays disabled until a reason is typed.
   - On sign-off: report frozen (state signed, `snapshot_at`); `sign_off` row with `readiness_at_signing` and override reason; release set to signed\_off; audited.
   - (FR-RPT-03; DATA §3; UX §8)
-- [ ] **M8-07** PDF export of the signed version (FR-RPT-04).
-- [ ] **M8-08** Read-only share link showing only the signed version; revocable; expires after 30 days by default; downloads through it audited (FR-RPT-04; SEC §4; G-02).
-- [ ] **M8-09** (screen built in web/src/features/releases against the mock API in web/src/mocks; PDF and share link are stubs until M8-07/M8-08) Release screen: blockers on the left, report and sign-off on the right; after sign-off, who signed, when and readiness at that moment (UX §8).
+- [x] **M8-07** (`GET .../releases/{version}/report.pdf`, built from the stored signed report in the ledger layout (ReportLab, built-in fonts); the same report always gives the same bytes. Brand fonts in the PDF are a follow-up) PDF export of the signed version (FR-RPT-04).
+- [x] **M8-08** (create, list and revoke under `.../share-links/`; public `GET /api/shared/{token}/` and `/report.pdf`; default expiry 30 days; views and downloads audited; public page at `/shared/{token}`) Read-only share link showing only the signed version; revocable; expires after 30 days by default; downloads through it audited (FR-RPT-04; SEC §4; G-02).
+- [x] **M8-09** (web/src/features/releases, on the real release and sign-off API; retest evidence is uploaded through the file service; PDF download and share links work) Release screen: blockers on the left, report and sign-off on the right; after sign-off, who signed, when and readiness at that moment (UX §8).
 
 ## M9. Cross-cutting work (runs alongside, finished by week 14)
 
@@ -254,6 +254,24 @@ Not engineering work, but the build gate depends on it.
 - [ ] **M9-08** Exports: full organisation export as JSON plus files (including the audit log); users can download or delete their own account data (SEC §7).
 - [ ] **M9-09** `usage_rollup` hourly; AI usage page in Settings for owners and admins (AI §8).
 - [ ] **M9-10** Compliance paperwork for beta: data processing agreement, sub-processor list, security page, incident response runbook (SEC §9, §10).
+
+## M11. Phase 1 additions (owner's brief, 2026-11-29)
+
+Scope set by the product owner: no integrations in phase 1 (Figma, Jira and GitHub are phase 2 or later); email delivery, hosting and billing belong to other work. Plan: `PHASE1-BACKLOG.md`.
+
+- [x] **M11-01** (`Role.PM`; actions `FILE_DEFECT`, `ASSIGN`, `MANAGE_RELEASE`, `RAISE_CHANGE`; `web/src/app/roles.ts` mirrors the matrix) Project manager role (`pm`) and the new actions in the PRD role table: report and triage bugs, assign bugs and tasks, create releases and set deadlines, raise change requests. PM never records results or verifies fixes (PRD §9).
+  - Done when: the permission table test covers every route for the PM column.
+- [x] **M11-02** (`POST .../defects/{id}/assign/`; `apps/defects/tests/test_assignee.py`) Developer assignee on defects: assign endpoint, Assigned to you Inbox group, aging reminders to the assignee first, an `assigned` notification record (FR-DEF-06; DATA §3).
+- [x] **M11-03** (`PATCH .../releases/{version}/`; days left on the release page) Release deadline edit and days left on readiness (FR-RPT-05).
+- [x] **M11-04** (project setting `stage`; `case_revision.regression`; run `scope`) Project stage Pre-launch or Live; regression flag on cases; a Live project's new release preselects regression cases (FR-ORG-05).
+- [x] **M11-05** (`apps/reports/templates.py`, `web/src/design/report/ReportSections.tsx`, docs/report-templates.md) Report template engine: one document shape, the `release_report` and `change_request` templates, one web renderer used by the release page and the share link, the PDF drawn from the same shape (FR-RPT-07; docs/report-templates.md).
+- [x] **M11-06** (`apps/reports/recommend.py`, `GET .../recommendations/`; F8 words the report's What to do next section) Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
+- [x] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3). Done: `draft_flows` after the idea batches; "Draft a case for this flow" adds one draft case.
+- [x] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6). Done: `apps/defects/reporting.py` and `jobs.py`, `POST defects/report/`, `triage/`, `dismiss/`, `write-up/`; Report a bug page and triage panel; Inbox group "Bugs waiting for triage". Live Gemini with video not verified.
+- [ ] **M11-09** Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).
+- [ ] **M11-10** Starter AI test set (synthetic, 3 PRDs, 2 screenshot sets, 1 recording) until P0-02 delivers the real one.
+
+---
 
 ## M10. Beta gate (week 14)
 
@@ -292,6 +310,7 @@ All must be true before the private beta (PRD §10).
 | FR-SHOT-01 | M7-01 |
 | FR-SHOT-02 | M7-02 |
 | FR-SHOT-03 | M7-03 |
+| FR-SHOT-04 | M11-07 |
 | FR-IMP-01 | M7-04 |
 | FR-IMP-02 | M7-05 |
 | FR-TC-01 | M3-02 |

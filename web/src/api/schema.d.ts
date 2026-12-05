@@ -105,6 +105,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everything that needs you across your projects, grouped by urgency (FR-INB-01). */
+        get: operations["inbox_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/snooze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hide an item from your Inbox until a date, with a reason (FR-INB-04). */
+        post: operations["inbox_snooze_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/unsnooze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["inbox_unsnooze_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites/": {
         parameters: {
             query?: never;
@@ -330,6 +380,221 @@ export interface paths {
         patch: operations["projects_partial_update"];
         trace?: never;
     };
+    "/api/projects/{key}/cases/{case_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A test case: what it says now, the plans it is in, its revisions and recent results. */
+        get: operations["projects_cases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: the project's defects, open work first. POST: file a defect (FR-DEF-01). */
+        get: operations["projects_defects_list"];
+        put?: never;
+        /** @description GET: the project's defects, open work first. POST: file a defect (FR-DEF-01). */
+        post: operations["projects_defects_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields. */
+        get: operations["projects_defects_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields. */
+        patch: operations["projects_defects_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Assign the defect to a developer, or clear the assignee (FR-DEF-06). */
+        post: operations["projects_defects_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Won't fix or Deferred, with a reason; the approver is recorded (FR-DEF-04). */
+        post: operations["projects_defects_decision_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Not a bug, or the same as another: the report is kept, marked as dismissed. */
+        post: operations["projects_defects_dismiss_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/fixed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Set the defect to Fixed (FR-DEF-02). It moves to Needs retest. */
+        post: operations["projects_defects_fixed_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/retests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Record a retest with evidence (FR-DEF-03). Passed: Verified. Failed: Retest failed,
+         *     and the tracker status goes back to Open.
+         */
+        post: operations["projects_defects_retests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Set the tracker status: open, in progress, fixed or closed (FR-DEF-02, FR-DEF-05). */
+        post: operations["projects_defects_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/triage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Confirm a bug in Needs triage (FR-DEF-08): its fields, its severity and, for a lead or
+         *     project manager, its developer. From then on it counts, and the developer is told.
+         */
+        post: operations["projects_defects_triage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/{defect_id}/write-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the AI to write up a bug in Needs triage again, after it could not. */
+        post: operations["projects_defects_write_up_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/defects/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Report a bug from screenshots or a screen recording and a note (FR-DEF-07). It is filed
+         *     at once as Needs triage and the AI writes it up; it counts nowhere until triaged.
+         */
+        post: operations["projects_defects_report_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/files/": {
         parameters: {
             query?: never;
@@ -382,6 +647,841 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: the project's plans. POST: a new plan, which starts as an empty draft. */
+        get: operations["projects_plans_list"];
+        put?: never;
+        /** @description GET: the project's plans. POST: a new plan, which starts as an empty draft. */
+        post: operations["projects_plans_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The plan: its versions, its draft if it has one, and the requirements nothing covers. */
+        get: operations["projects_plans_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/case-drafts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the cases AI drafted for this plan, with the requirements each covers. POST: draft
+         *     cases for the given requirements, or for every accepted requirement nothing covers yet
+         *     (FR-PLAN-03). Drafts count nowhere until a person accepts them.
+         */
+        get: operations["projects_plans_case_drafts_retrieve"];
+        put?: never;
+        /**
+         * @description GET: the cases AI drafted for this plan, with the requirements each covers. POST: draft
+         *     cases for the given requirements, or for every accepted requirement nothing covers yet
+         *     (FR-PLAN-03). Drafts count nowhere until a person accepts them.
+         */
+        post: operations["projects_plans_case_drafts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/case-drafts/{case_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Edit a drafted case before deciding on it. It stays a draft. */
+        patch: operations["projects_plans_case_drafts_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/case-drafts/{case_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Accept or reject a drafted case (FR-PLAN-04). An accepted case joins the plan's draft
+         *     version, which is opened if the plan has none.
+         */
+        post: operations["projects_plans_case_drafts_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/case-drafts/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accept up to 20 drafted cases at once (AI §6). */
+        post: operations["projects_plans_case_drafts_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/diff/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What changed between two versions of the plan: cases added, removed and changed, down
+         *     to the step (FR-TC-03). Without `from` and `to` it compares the draft with the current
+         *     version or, when there is no draft, the current version with the one before it.
+         */
+        get: operations["projects_plans_diff_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST: open a draft of a published plan to edit it (FR-TC-02); if someone already
+         *     opened one, that draft is the answer. DELETE: discard the draft; the published version is
+         *     untouched.
+         */
+        post: operations["projects_plans_draft_create"];
+        /**
+         * @description POST: open a draft of a published plan to edit it (FR-TC-02); if someone already
+         *     opened one, that draft is the answer. DELETE: discard the draft; the published version is
+         *     untouched.
+         */
+        delete: operations["projects_plans_draft_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/draft/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Approve the draft, which publishes it as the next version (FR-PLAN-05). Owners, admins
+         *     and QA leads.
+         */
+        post: operations["projects_plans_draft_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/draft/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a case to the draft (FR-TC-01). The answer is the whole draft, in order. */
+        post: operations["projects_plans_draft_cases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/draft/cases/{case_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description PATCH: edit the case in the draft, or move it with `position`. DELETE: take it out of
+         *     the draft (the case and its history remain). The answer is the whole draft, in order.
+         */
+        delete: operations["projects_plans_draft_cases_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description PATCH: edit the case in the draft, or move it with `position`. DELETE: take it out of
+         *     the draft (the case and its history remain). The answer is the whole draft, in order.
+         */
+        patch: operations["projects_plans_draft_cases_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/draft/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Submit the draft for a lead's approval. */
+        post: operations["projects_plans_draft_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/versions/{version}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The cases of one version, in order. `version` is a number such as 1.2, or `draft`. */
+        get: operations["projects_plans_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/plans/{plan_id}/versions/{version}/roll-back/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Roll back to an earlier version: publishes a new version with that version's cases
+         *     (FR-TC-04). Owners, admins and QA leads.
+         */
+        post: operations["projects_plans_versions_roll_back_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What to do next on the project, or on one release (FR-RPT-06). Computed from the
+         *     records; blockers first, then the deadline, then triage and coverage.
+         */
+        get: operations["projects_recommendations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: the project's releases, newest first. POST: create one (M4-01). */
+        get: operations["projects_releases_list"];
+        put?: never;
+        /** @description GET: the project's releases, newest first. POST: create one (M4-01). */
+        post: operations["projects_releases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+         *     PATCH: change the deadline or the version name (FR-RPT-05).
+         */
+        get: operations["projects_releases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description GET: readiness with blockers by type, verified coverage, the report and any sign-off.
+         *     PATCH: change the deadline or the version name (FR-RPT-05).
+         */
+        patch: operations["projects_releases_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel an open release. Owners, admins and QA leads. */
+        post: operations["projects_releases_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+         *     of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+         */
+        delete: operations["projects_releases_report_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description PATCH: save a person's edit of the report text (M8-05); every line keeps citing records
+         *     of this release. DELETE: discard the draft and go back to Greenlit's own wording.
+         */
+        patch: operations["projects_releases_report_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed report as a PDF (FR-RPT-04). Not found until the release is signed off. */
+        get: operations["projects_releases_report.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/report/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Draft the release report with AI (F5, F8). Runs as a job; the page shows its progress
+         *     and then the draft, which a person edits before signing off.
+         */
+        post: operations["projects_releases_report_draft_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/share-links/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the release's share links, for anyone on the project (never their tokens). POST:
+         *     make one (owners, admins and QA leads); its token is in the answer once and cannot be
+         *     fetched again.
+         */
+        get: operations["projects_releases_share_links_list"];
+        put?: never;
+        /**
+         * @description GET: the release's share links, for anyone on the project (never their tokens). POST:
+         *     make one (owners, admins and QA leads); its token is in the answer once and cannot be
+         *     fetched again.
+         */
+        post: operations["projects_releases_share_links_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/share-links/{link_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Revoke a share link. It stops working at once. */
+        delete: operations["projects_releases_share_links_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/releases/{version}/sign-off/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sign off the release (M8-06). Not ready yet needs a written reason, kept on the record. */
+        post: operations["projects_releases_sign_off_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/requirements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: the project's requirements with their coverage. POST: add one by hand (M2-08). */
+        get: operations["projects_requirements_list"];
+        put?: never;
+        /** @description GET: the project's requirements with their coverage. POST: add one by hand (M2-08). */
+        post: operations["projects_requirements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/requirements/{requirement_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: one requirement with the cases that cover it and its past texts. PATCH: edit it;
+         *     changing the text raises its revision, which marks those cases Stale (FR-TC-05).
+         */
+        get: operations["projects_requirements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description GET: one requirement with the cases that cover it and its past texts. PATCH: edit it;
+         *     changing the text raises its revision, which marks those cases Stale (FR-TC-05).
+         */
+        patch: operations["projects_requirements_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/requirements/{requirement_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Accept or reject a drafted requirement (FR-PLAN-04). Only accepted requirements count
+         *     towards coverage, readiness and reports.
+         */
+        post: operations["projects_requirements_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the project's runs, newest first. POST: start a run from a plan's current version
+         *     (FR-RUN-01); the run is tied to that exact version for life.
+         */
+        get: operations["projects_runs_list"];
+        put?: never;
+        /**
+         * @description GET: the project's runs, newest first. POST: start a run from a plan's current version
+         *     (FR-RUN-01); the run is tied to that exact version for life.
+         */
+        post: operations["projects_runs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/runs/{run_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The run with every case: steps, expected result, outcome, evidence and defects. */
+        get: operations["projects_runs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/runs/{run_id}/complete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Mark the run complete. Refused while failed results have no evidence; the answer lists
+         *     them (FR-RUN-05).
+         */
+        post: operations["projects_runs_complete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/runs/{run_id}/results/{result_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Record a case as passed, failed, blocked or not run (FR-RUN-02). Saved at once; sending
+         *     the same result again changes nothing, so a retried save is harmless.
+         */
+        put: operations["projects_runs_results_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/runs/{run_id}/results/{result_id}/evidence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Attach uploaded files to a result as evidence (FR-RUN-03). */
+        post: operations["projects_runs_results_evidence_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+         *     `screenshot`), read by the AI once every file has passed its checks.
+         */
+        get: operations["screen_sets_list"];
+        put?: never;
+        /**
+         * @description GET: the project's screenshot sets. POST: a new set from uploaded screenshots (kind
+         *     `screenshot`), read by the AI once every file has passed its checks.
+         */
+        post: operations["screen_sets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_screens_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/ideas/{idea_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_screens_ideas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the set again: screens without ideas are sent, the rest are kept. */
+        post: operations["projects_screens_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/screens/{screen_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["projects_screens_screens_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{key}/screens/{set_id}/to-plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepted ideas, or one flow, become cases in the plan's draft. */
+        post: operations["projects_screens_to_plan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/sources/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set. */
+        get: operations["projects_sources_list"];
+        put?: never;
+        /** @description GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set. */
+        post: operations["projects_sources_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/sources/{source_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description One source: its text by page, the requirements drafted from it with where each is stated,
+         *     the questions the AI could not answer, and the progress of any job still running.
+         */
+        get: operations["projects_sources_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/sources/{source_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accept up to 20 of this source's drafts at once (AI §6). */
+        post: operations["projects_sources_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/sources/{source_id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Draft requirements from this source again. Passages that already have a draft are
+         *     skipped, and unchanged text costs nothing.
+         */
+        post: operations["projects_sources_draft_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The project dashboard: next release, verified coverage, open work, recent activity. */
+        get: operations["projects_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/end-all/": {
         parameters: {
             query?: never;
@@ -399,12 +1499,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shared/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What a share link shows: the signed report and its sign-off, as they were signed.
+         *     Never live data. Unknown, expired and revoked links are all simply not found.
+         */
+        get: operations["shared_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared/{token}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed report as a PDF, through a share link. Each download is audited. */
+        get: operations["shared_report.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AcceptInvite: {
             token: string;
+        };
+        AcceptMany: {
+            numbers: number[];
+            viewed_ms?: number;
+        };
+        Activity: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            text: string;
+            refs: string[];
+        };
+        Approve: {
+            /** @default false */
+            major: boolean;
+        };
+        Assign: {
+            /** Format: uuid */
+            assignee_id: string | null;
+        };
+        AttachEvidence: {
+            file_ids: string[];
+        };
+        /** @enum {unknown} */
+        BlankEnum: "";
+        Blocker: {
+            type: components["schemas"]["TypeEnum"];
+            display_id: string;
+            title: string;
+            age_days: number;
+            owner_name: string | null;
+        };
+        CaseDetail: {
+            case: string;
+            number: number;
+            revision: number;
+            title: string;
+            preconditions: string;
+            steps: string[];
+            expected: string;
+            priority: components["schemas"]["SeverityEnum"];
+            regression: boolean;
+            requirements: components["schemas"]["CaseRequirement"][];
+            /** @description No passed or failed result within the project's stale window, or a linked requirement changed since the case was written */
+            stale: boolean;
+            retired: boolean;
+            plans: components["schemas"]["CasePlan"][];
+            revisions: components["schemas"]["CaseRevisionRow"][];
+            results: components["schemas"]["CaseResultRow"][];
+        };
+        CaseDraft: {
+            case: string;
+            number: number;
+            title: string;
+            case_type: components["schemas"]["CaseTypeEnum"] | components["schemas"]["BlankEnum"];
+            priority: components["schemas"]["SeverityEnum"];
+            preconditions: string;
+            steps: string[];
+            expected: string;
+            review_state: components["schemas"]["ReviewStateEnum"];
+            requirements: components["schemas"]["DraftRequirement"][];
+            assumptions: string[];
+            possible_duplicate_of: string | null;
+        };
+        CaseDraftActions: {
+            review: boolean;
+        };
+        CaseDrafts: {
+            plan: string;
+            plan_no: number;
+            title: string;
+            drafts: number;
+            accepted: number;
+            rejected: number;
+            items: components["schemas"]["CaseDraft"][];
+            gaps: string[];
+            /** @description Drafts dropped because a check failed */
+            left_out: number;
+            job: components["schemas"]["JobProgress"] | null;
+            allowance_message: string;
+            fast_accepts: number | null;
+            actions: components["schemas"]["CaseDraftActions"];
+        };
+        CasePlan: {
+            display_id: string;
+            number: number;
+            title: string;
+            /** @description None while it is in a draft */
+            version: string | null;
+            revision: number;
+        };
+        CaseRequirement: {
+            display_id: string;
+            number: number;
+            title: string;
+            /** @description The requirement's text changed after this case */
+            stale: boolean;
+        };
+        CaseResultRow: {
+            run: string;
+            run_no: number;
+            outcome: string;
+            /** Format: date-time */
+            at: string;
+            revision: number;
+        };
+        CaseRevisionRow: {
+            revision: number;
+            title: string;
+            /** Format: date-time */
+            at: string;
+            by: string | null;
+        };
+        /**
+         * @description * `positive` - Positive
+         *     * `negative` - Negative
+         *     * `edge` - Edge
+         *     * `accessibility` - Accessibility
+         * @enum {string}
+         */
+        CaseTypeEnum: "positive" | "negative" | "edge" | "accessibility";
+        CaseWrite: {
+            title: string;
+            preconditions?: string;
+            steps: string[];
+            expected: string;
+            priority?: components["schemas"]["SeverityEnum"];
+            regression?: boolean;
+            /** @description Requirement numbers: 12 for REQ-12 */
+            requirements?: number[];
+            /** @description 1 is first */
+            position?: number;
+        };
+        Counts: {
+            requirements: number;
+            cases: number;
+            runs: number;
+            open_defects: number;
+        };
+        Coverage: {
+            verified_pct: number;
+            verified: number;
+            on_hold: number;
+            failed: number;
+            not_run: number;
+            total_requirements: number;
         };
         Csrf: {
             csrfToken: string;
@@ -416,11 +1699,170 @@ export interface components {
             name: string;
             role: string;
         };
+        Decision: {
+            decision: string;
+            reason: string;
+            by: string | null;
+        };
+        DecisionRequest: {
+            decision: components["schemas"]["DecisionRequestDecisionEnum"];
+            reason: string;
+        };
+        /**
+         * @description * `wont_fix` - wont_fix
+         *     * `deferred` - deferred
+         * @enum {string}
+         */
+        DecisionRequestDecisionEnum: "wont_fix" | "deferred";
+        DefectActions: {
+            triage: boolean;
+            edit: boolean;
+            assign: boolean;
+            set_status: components["schemas"]["TrackerStatusEnum"][];
+            retest: boolean;
+            decide: boolean;
+        };
+        DefectDetail: {
+            /** Format: uuid */
+            id: string;
+            display_id: string;
+            title: string;
+            severity: components["schemas"]["SeverityEnum"];
+            tracker_status: components["schemas"]["TrackerStatusEnum"];
+            qa_status: components["schemas"]["QaStatusEnum"];
+            shown_as: string;
+            chip: string;
+            owner_name: string | null;
+            assignee_name: string | null;
+            release: string | null;
+            age_days: number;
+            /** Format: date-time */
+            created_at: string;
+            steps: string;
+            expected: string;
+            actual: string;
+            /** Format: uuid */
+            owner_id: string | null;
+            /** Format: uuid */
+            assignee_id: string | null;
+            /** Format: date-time */
+            assigned_at: string | null;
+            area: string;
+            origin: string;
+            review_state: string;
+            created_by: string | null;
+            /** Format: date-time */
+            fixed_at: string | null;
+            fixed_by: string | null;
+            decision: components["schemas"]["Decision"] | null;
+            found_in: components["schemas"]["FoundIn"] | null;
+            requirements: components["schemas"]["RequirementRef"][];
+            evidence: components["schemas"]["Evidence"][];
+            retests: components["schemas"]["RetestRow"][];
+            history: components["schemas"]["HistoryLine"][];
+            actions: components["schemas"]["DefectActions"];
+            triage: components["schemas"]["TriageView"] | null;
+        };
+        DefectRow: {
+            /** Format: uuid */
+            id: string;
+            display_id: string;
+            title: string;
+            severity: components["schemas"]["SeverityEnum"];
+            tracker_status: components["schemas"]["TrackerStatusEnum"];
+            qa_status: components["schemas"]["QaStatusEnum"];
+            shown_as: string;
+            chip: string;
+            owner_name: string | null;
+            assignee_name: string | null;
+            release: string | null;
+            age_days: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DefectState: {
+            display_id: string;
+            tracker_status: string;
+            qa_status: string;
+            shown_as: string;
+        };
+        DefectWrite: {
+            title: string;
+            steps?: string;
+            expected?: string;
+            actual?: string;
+            severity?: components["schemas"]["SeverityEnum"];
+            /** Format: uuid */
+            owner_id?: string | null;
+            release?: string | null;
+            area?: string;
+            /** Format: uuid */
+            assignee_id?: string | null;
+            /** Format: uuid */
+            found_in_result?: string | null;
+            evidence_file_ids?: string[];
+        };
+        DiffCase: {
+            case: string;
+            number: number;
+            title: string;
+        };
+        DiffChanged: {
+            case: string;
+            number: number;
+            title: string;
+            changes: components["schemas"]["DiffField"][];
+            steps: components["schemas"]["DiffStep"][];
+        };
+        DiffField: {
+            field: components["schemas"]["FieldEnum"];
+            before: string;
+            after: string;
+        };
+        DiffStep: {
+            op: components["schemas"]["OpEnum"];
+            text: string;
+            before: number | null;
+            after: number | null;
+        };
+        Dismiss: {
+            reason: string;
+        };
         Download: {
             url: string;
             /** Format: date-time */
             expires_at: string;
         };
+        DraftCasesRequest: {
+            /** @description Requirement numbers. Default: accepted requirements no accepted case covers */
+            requirements?: number[];
+        };
+        DraftRequirement: {
+            display_id: string;
+            number: number;
+            title: string;
+            text: string;
+        };
+        Duplicate: {
+            display_id: string;
+            title: string;
+        };
+        Evidence: {
+            display_id: string;
+            /** Format: uuid */
+            file_id: string;
+            name: string;
+            mime: string;
+            state: string;
+        };
+        /**
+         * @description * `title` - title
+         *     * `preconditions` - preconditions
+         *     * `expected` - expected
+         *     * `priority` - priority
+         * @enum {string}
+         */
+        FieldEnum: "title" | "preconditions" | "expected" | "priority";
         File: {
             /** Format: uuid */
             id: string;
@@ -439,8 +1881,90 @@ export interface components {
         Flags: {
             enabled: string[];
         };
+        FlowStep: {
+            /** Format: uuid */
+            screen_id: string;
+            label: string;
+            name: string;
+            action: string;
+        };
+        FoundIn: {
+            run: string;
+            run_no: number;
+            case: string;
+            case_title: string;
+            /** Format: uuid */
+            result_id: string;
+        };
+        /**
+         * @description * `closed_failed_retest` - closed_failed_retest
+         *     * `needs_retest` - needs_retest
+         *     * `needs_triage` - needs_triage
+         *     * `assigned` - assigned
+         *     * `aging_defects` - aging_defects
+         *     * `unfiled_failures` - unfiled_failures
+         *     * `missing_evidence` - missing_evidence
+         *     * `stale_tests` - stale_tests
+         *     * `uncovered` - uncovered
+         * @enum {string}
+         */
+        GroupEnum: "closed_failed_retest" | "needs_retest" | "needs_triage" | "assigned" | "aging_defects" | "unfiled_failures" | "missing_evidence" | "stale_tests" | "uncovered";
         Health: {
             status: string;
+        };
+        HistoryLine: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            text: string;
+        };
+        IdeaDecision: {
+            decision: components["schemas"]["IdeaDecisionDecisionEnum"];
+            reason?: string;
+        };
+        /**
+         * @description * `accepted` - accepted
+         *     * `rejected` - rejected
+         *     * `draft` - draft
+         * @enum {string}
+         */
+        IdeaDecisionDecisionEnum: "accepted" | "rejected" | "draft";
+        Inbox: {
+            items: components["schemas"]["InboxItem"][];
+            counts: components["schemas"]["InboxCounts"];
+            snoozed: number;
+            next_release: components["schemas"]["NextRelease"] | null;
+        };
+        InboxCounts: {
+            closed_failed_retest: number;
+            needs_retest: number;
+            needs_triage: number;
+            assigned: number;
+            aging_defects: number;
+            unfiled_failures: number;
+            missing_evidence: number;
+            stale_tests: number;
+            uncovered: number;
+        };
+        InboxItem: {
+            id: string;
+            group: components["schemas"]["GroupEnum"];
+            critical: boolean;
+            status: string;
+            display_id: string;
+            title: string;
+            project_key: string;
+            project_name: string;
+            age_days: number;
+            /** Format: date-time */
+            since: string;
+            next_action: components["schemas"]["NextActionEnum"];
+            owner_name: string | null;
+            /** @description Waiting past the first escalation time */
+            escalated: boolean;
+            /** Format: date-time */
+            snoozed_until: string | null;
+            snooze_reason: string | null;
         };
         Invitation: {
             /** Format: uuid */
@@ -473,14 +1997,34 @@ export interface components {
             /** Format: date-time */
             finished_at: string | null;
         };
+        /** @description A job as a screen waiting on it shows it (`apps.core.jobs.describe`). */
+        JobProgress: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            state: string;
+            running: boolean;
+            progress: string;
+            done: number;
+            total: number;
+            error: string;
+        };
         /**
-         * @description * `evidence` - evidence
-         *     * `prd` - prd
-         *     * `qa_report` - qa_report
-         *     * `screenshot` - screenshot
+         * @description * `prd` - Prd
+         *     * `screenshot_set` - Screenshot Set
+         *     * `qa_report` - Qa Report
          * @enum {string}
          */
-        KindEnum: "evidence" | "prd" | "qa_report" | "screenshot";
+        Kind452Enum: "prd" | "screenshot_set" | "qa_report";
+        LinkedCase: {
+            display_id: string;
+            number: number;
+            title: string;
+            plan: string;
+            plan_no: number;
+            /** @description Written against an older text of the requirement */
+            stale: boolean;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -505,6 +2049,46 @@ export interface components {
             status: string;
             needs_mfa: boolean;
         };
+        /**
+         * @description * `retest` - retest
+         *     * `triage` - triage
+         *     * `run` - run
+         *     * `add_case` - add_case
+         *     * `open` - open
+         *     * `file_defect` - file_defect
+         *     * `attach_evidence` - attach_evidence
+         * @enum {string}
+         */
+        NextActionEnum: "retest" | "triage" | "run" | "add_case" | "open" | "file_defect" | "attach_evidence";
+        NextRelease: {
+            project_key: string;
+            version: string;
+            /** Format: date */
+            due: string;
+        };
+        /**
+         * @description * `same` - same
+         *     * `added` - added
+         *     * `removed` - removed
+         *     * `moved` - moved
+         * @enum {string}
+         */
+        OpEnum: "same" | "added" | "removed" | "moved";
+        OpenWork: {
+            kind: components["schemas"]["OpenWorkKindEnum"];
+            count: number;
+            oldest_days: number | null;
+        };
+        /**
+         * @description * `needs_retest` - needs_retest
+         *     * `retest_failed` - retest_failed
+         *     * `stale` - stale
+         *     * `uncovered` - uncovered
+         *     * `missing_evidence` - missing_evidence
+         *     * `unfiled_failures` - unfiled_failures
+         * @enum {string}
+         */
+        OpenWorkKindEnum: "needs_retest" | "retest_failed" | "stale" | "uncovered" | "missing_evidence" | "unfiled_failures";
         OrganisationCreate: {
             name: string;
             slug?: string;
@@ -521,6 +2105,35 @@ export interface components {
             slug: string;
             name: string;
         };
+        /**
+         * @description * `human` - Human
+         *     * `ai` - Ai
+         * @enum {string}
+         */
+        OriginEb5Enum: "human" | "ai";
+        PatchedCaseEdit: {
+            title?: string;
+            preconditions?: string;
+            steps?: string[];
+            expected?: string;
+            priority?: components["schemas"]["SeverityEnum"];
+            regression?: boolean;
+            /** @description Requirement numbers: 12 for REQ-12 */
+            requirements?: number[];
+            /** @description 1 is first */
+            position?: number;
+        };
+        PatchedDefectEdit: {
+            title?: string;
+            steps?: string;
+            expected?: string;
+            actual?: string;
+            severity?: components["schemas"]["SeverityEnum"];
+            /** Format: uuid */
+            owner_id?: string | null;
+            release?: string | null;
+            area?: string;
+        };
         PatchedProjectUpdate: {
             name?: string;
             client_name?: string;
@@ -528,8 +2141,112 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        PatchedReleaseEdit: {
+            version?: string;
+            /** Format: date */
+            due?: string | null;
+        };
+        PatchedReportEdit: {
+            summary?: string;
+            sections?: components["schemas"]["ReportSection"][];
+        };
+        PatchedRequirementEdit: {
+            title?: string;
+            text?: string;
+            priority?: components["schemas"]["SeverityEnum"];
+        };
         PatchedRoleChange: {
             role?: components["schemas"]["RoleEnum"];
+        };
+        PatchedScreenRename: {
+            name?: string;
+        };
+        Person: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PlanActions: {
+            edit: boolean;
+            approve: boolean;
+        };
+        PlanCase: {
+            case: string;
+            number: number;
+            revision: number;
+            title: string;
+            preconditions: string;
+            steps: string[];
+            expected: string;
+            priority: components["schemas"]["SeverityEnum"];
+            regression: boolean;
+            requirements: components["schemas"]["CaseRequirement"][];
+            /** @description No passed or failed result within the project's stale window, or a linked requirement changed since the case was written */
+            stale: boolean;
+        };
+        PlanCreate: {
+            title: string;
+            /** @default  */
+            scope: string;
+        };
+        PlanDetail: {
+            display_id: string;
+            number: number;
+            title: string;
+            scope: string;
+            case_drafts: number;
+            version: string | null;
+            versions: components["schemas"]["PlanVersionRow"][];
+            draft: components["schemas"]["PlanDraft"] | null;
+            uncovered: components["schemas"]["Uncovered"][];
+            actions: components["schemas"]["PlanActions"];
+        };
+        PlanDiff: {
+            added: components["schemas"]["DiffCase"][];
+            removed: components["schemas"]["DiffCase"][];
+            changed: components["schemas"]["DiffChanged"][];
+            unchanged_count: number;
+            unchanged: components["schemas"]["DiffCase"][];
+        };
+        PlanDraft: {
+            cases: number;
+            submitted_by: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+        };
+        PlanRow: {
+            display_id: string;
+            number: number;
+            title: string;
+            /** @description The current published version; none until first approved */
+            version: string | null;
+            cases: number;
+            has_draft: boolean;
+            draft_submitted: boolean;
+            /** @description AI-drafted cases waiting for review */
+            case_drafts: number;
+        };
+        PlanVersionDetail: {
+            number: string;
+            state: components["schemas"]["StateDd9Enum"];
+            cases: components["schemas"]["PlanCase"][];
+        };
+        PlanVersionRow: {
+            number: string;
+            state: components["schemas"]["StateDd9Enum"];
+            cases: number;
+            approved_by: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+        };
+        Pointer: {
+            /** Format: uuid */
+            evidence_id: string;
+            label: string;
+            region: components["schemas"]["Region"] | null;
+            /** Format: double */
+            at_seconds: number | null;
+            note: string;
         };
         Project: {
             /** Format: uuid */
@@ -560,26 +2277,762 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            /** @description Their role in the organisation */
+            role: string;
         };
         ProjectMemberAdd: {
             /** Format: uuid */
             user_id: string;
         };
+        ProjectSummary: {
+            key: string;
+            name: string;
+            client_name: string;
+            is_new: boolean;
+            release: components["schemas"]["ReleaseBrief"] | null;
+            coverage: components["schemas"]["Coverage"] | null;
+            open_work: components["schemas"]["OpenWork"][];
+            activity: components["schemas"]["Activity"][];
+            counts: components["schemas"]["Counts"];
+        };
+        /**
+         * @description * `not_retested` - Not Retested
+         *     * `verified` - Verified
+         *     * `retest_failed` - Retest Failed
+         *     * `wont_fix` - Wont Fix
+         *     * `deferred` - Deferred
+         * @enum {string}
+         */
+        QaStatusEnum: "not_retested" | "verified" | "retest_failed" | "wont_fix" | "deferred";
+        /**
+         * @description * `ready` - ready
+         *     * `not_ready` - not_ready
+         * @enum {string}
+         */
+        ReadinessEnum: "ready" | "not_ready";
+        Recommendation: {
+            kind: string;
+            rank: number;
+            text: string;
+            action: string;
+            refs: string[];
+            release: string | null;
+        };
+        Region: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+        };
+        /**
+         * @description * `wrong` - Wrong
+         *     * `duplicate` - Duplicate
+         *     * `too_vague` - Too Vague
+         *     * `not_testable` - Not Testable
+         * @enum {string}
+         */
+        RejectReasonEnum: "wrong" | "duplicate" | "too_vague" | "not_testable";
+        ReleaseBrief: {
+            version: string;
+            name: string;
+            /** Format: date */
+            due: string | null;
+            readiness: components["schemas"]["ReadinessEnum"];
+            blockers: number;
+        };
+        ReleaseCreate: {
+            version: string;
+            /** Format: date */
+            due?: string | null;
+        };
+        ReleaseDetail: {
+            project_key: string;
+            version: string;
+            name: string;
+            /** Format: date */
+            due: string | null;
+            days_left: number | null;
+            can_edit: boolean;
+            readiness: components["schemas"]["ReadinessEnum"];
+            blockers: components["schemas"]["Blocker"][];
+            coverage: components["schemas"]["Coverage"];
+            report: components["schemas"]["Report"];
+            sign_off: components["schemas"]["SignOff"] | null;
+        };
+        ReleaseRow: {
+            version: string;
+            /** Format: date */
+            due: string | null;
+            state: components["schemas"]["ReleaseStateEnum"];
+            runs: number;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `signed_off` - Signed Off
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        ReleaseStateEnum: "open" | "signed_off" | "cancelled";
+        Report: {
+            display_id: string | null;
+            state: components["schemas"]["ReportStateEnum"];
+            template: string;
+            title: string;
+            summary: string;
+            sections: components["schemas"]["ReportSection"][];
+            /**
+             * @description greenlit: written from the facts; ai: drafted by F5; human: edited
+             *
+             *     * `greenlit` - greenlit
+             *     * `ai` - ai
+             *     * `human` - human
+             */
+            origin: components["schemas"]["ReportOriginEnum"];
+            /** @description Records changed since the draft was written */
+            stale: boolean;
+            notice: string;
+            edited_by: string | null;
+            job: components["schemas"]["ReportJob"] | null;
+        };
+        ReportBug: {
+            note: string;
+            evidence_file_ids: string[];
+            release?: string | null;
+            /** Format: uuid */
+            found_in_result?: string | null;
+        };
+        ReportJob: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
+        };
+        ReportLine: {
+            text: string;
+            refs: string[];
+        };
+        /**
+         * @description * `greenlit` - greenlit
+         *     * `ai` - ai
+         *     * `human` - human
+         * @enum {string}
+         */
+        ReportOriginEnum: "greenlit" | "ai" | "human";
+        ReportSection: {
+            key: string;
+            heading: string;
+            lines: components["schemas"]["ReportLine"][];
+        };
+        /**
+         * @description * `draft` - draft
+         *     * `signed` - signed
+         * @enum {string}
+         */
+        ReportStateEnum: "draft" | "signed";
+        RequirementActions: {
+            edit: boolean;
+        };
+        RequirementDetail: {
+            /** Format: uuid */
+            id: string;
+            display_id: string;
+            number: number;
+            title: string;
+            priority: components["schemas"]["SeverityEnum"];
+            revision: number;
+            review_state: components["schemas"]["ReviewStateEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
+            covered: boolean;
+            cases: number;
+            stale_cases: number;
+            /** Format: date-time */
+            updated_at: string;
+            text: string;
+            stated_in: components["schemas"]["RequirementSource"] | null;
+            created_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            linked_cases: components["schemas"]["LinkedCase"][];
+            revisions: components["schemas"]["RequirementText"][];
+            history: components["schemas"]["RequirementHistory"][];
+            actions: components["schemas"]["RequirementActions"];
+        };
+        RequirementHistory: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            text: string;
+        };
+        RequirementRef: {
+            display_id: string;
+            title: string;
+        };
+        RequirementRow: {
+            /** Format: uuid */
+            id: string;
+            display_id: string;
+            number: number;
+            title: string;
+            priority: components["schemas"]["SeverityEnum"];
+            revision: number;
+            review_state: components["schemas"]["ReviewStateEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
+            covered: boolean;
+            cases: number;
+            stale_cases: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RequirementSource: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            page: number | null;
+        };
+        RequirementText: {
+            revision: number;
+            text: string;
+            /** Format: date-time */
+            at: string;
+            by: string | null;
+        };
+        RequirementWrite: {
+            title: string;
+            text: string;
+            priority?: components["schemas"]["SeverityEnum"];
+        };
+        /**
+         * @description * `passed` - Passed
+         *     * `failed` - Failed
+         *     * `blocked` - Blocked
+         *     * `not_run` - Not Run
+         * @enum {string}
+         */
+        ResultOutcomeEnum: "passed" | "failed" | "blocked" | "not_run";
+        ResultSaved: {
+            /** Format: uuid */
+            result_id: string;
+            outcome: components["schemas"]["ResultOutcomeEnum"];
+            note: string;
+            /** Format: date-time */
+            recorded_at: string | null;
+        };
+        ResultWrite: {
+            outcome: components["schemas"]["ResultOutcomeEnum"];
+            /** @default  */
+            note: string;
+        };
+        Retest: {
+            outcome: components["schemas"]["RetestOutcomeEnum"];
+            evidence_file_ids: string[];
+            /** @default  */
+            build: string;
+            /** @default  */
+            environment: string;
+        };
+        /**
+         * @description * `passed` - Passed
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        RetestOutcomeEnum: "passed" | "failed";
+        RetestRow: {
+            /** Format: uuid */
+            id: string;
+            outcome: components["schemas"]["RetestOutcomeEnum"];
+            by: string | null;
+            /** Format: date-time */
+            at: string;
+            build: string;
+            environment: string;
+            evidence: components["schemas"]["Evidence"][];
+        };
+        Review: {
+            decision: components["schemas"]["ReviewDecisionEnum"];
+            /** @default  */
+            reason: components["schemas"]["RejectReasonEnum"] | components["schemas"]["BlankEnum"];
+            /** @description How long the draft was on screen before deciding */
+            viewed_ms?: number;
+        };
+        /**
+         * @description * `accepted` - Accepted
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ReviewDecisionEnum: "accepted" | "rejected";
+        /**
+         * @description * `draft` - Draft
+         *     * `accepted` - Accepted
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ReviewStateEnum: "draft" | "accepted" | "rejected";
         /**
          * @description * `owner` - Owner
          *     * `admin` - Admin
+         *     * `pm` - Pm
          *     * `qa_lead` - Qa Lead
          *     * `qa_engineer` - Qa Engineer
          *     * `developer` - Developer
          *     * `viewer` - Viewer
          * @enum {string}
          */
-        RoleEnum: "owner" | "admin" | "qa_lead" | "qa_engineer" | "developer" | "viewer";
+        RoleEnum: "owner" | "admin" | "pm" | "qa_lead" | "qa_engineer" | "developer" | "viewer";
+        RunCase: {
+            /** Format: uuid */
+            result_id: string;
+            case: string;
+            title: string;
+            preconditions: string;
+            steps: string[];
+            expected: string;
+            priority: components["schemas"]["SeverityEnum"];
+            outcome: components["schemas"]["ResultOutcomeEnum"];
+            note: string;
+            recorded_by: string | null;
+            /** Format: date-time */
+            recorded_at: string | null;
+            evidence: components["schemas"]["RunEvidence"][];
+            defects: components["schemas"]["RunDefect"][];
+        };
+        RunCreate: {
+            /** @description The plan's number: 3 for TP-3 */
+            plan: number;
+            release: string;
+            /** @default  */
+            build: string;
+            /** @default  */
+            environment: string;
+            /**
+             * @description Which cases to run. A Live project defaults to its Regression cases.
+             *
+             *     * `all` - all
+             *     * `regression` - regression
+             */
+            scope?: components["schemas"]["ScopeEnum"];
+        };
+        RunDefect: {
+            display_id: string;
+            number: number;
+            shown_as: string;
+            chip: string;
+        };
+        RunDetail: {
+            display_id: string;
+            number: number;
+            plan: string;
+            plan_version: string;
+            release: string;
+            build: string;
+            environment: string;
+            state: components["schemas"]["RunStateEnum"];
+            started_by: string | null;
+            /** Format: date-time */
+            started_at: string;
+            total: number;
+            passed: number;
+            failed: number;
+            blocked: number;
+            not_run: number;
+            cases: components["schemas"]["RunCase"][];
+        };
+        RunEvidence: {
+            display_id: string;
+            /** Format: uuid */
+            file_id: string;
+            name: string;
+            mime: string;
+            state: string;
+        };
+        RunRow: {
+            display_id: string;
+            number: number;
+            plan: string;
+            plan_version: string;
+            release: string;
+            build: string;
+            environment: string;
+            state: components["schemas"]["RunStateEnum"];
+            started_by: string | null;
+            /** Format: date-time */
+            started_at: string;
+            total: number;
+            passed: number;
+            failed: number;
+            blocked: number;
+            not_run: number;
+        };
+        /**
+         * @description * `in_progress` - In Progress
+         *     * `complete` - Complete
+         * @enum {string}
+         */
+        RunStateEnum: "in_progress" | "complete";
+        /**
+         * @description * `all` - all
+         *     * `regression` - regression
+         * @enum {string}
+         */
+        ScopeEnum: "all" | "regression";
+        Screen: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            position: number;
+            name: string;
+            purpose: string;
+            width: number;
+            height: number;
+            image_url: string | null;
+            ideas: components["schemas"]["ScreenIdea"][];
+        };
+        ScreenIdea: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: string;
+            steps: string[];
+            expected: string;
+            region: components["schemas"]["Region"] | null;
+            assumption: boolean;
+            state: components["schemas"]["ScreenIdeaStateEnum"];
+            reject_reason: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `accepted` - Accepted
+         *     * `rejected` - Rejected
+         *     * `used` - Used
+         * @enum {string}
+         */
+        ScreenIdeaStateEnum: "draft" | "accepted" | "rejected" | "used";
+        ScreenJob: {
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
+        };
+        ScreenSet: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            state: string;
+            screens: number;
+            ideas: number;
+            flows: number;
+            /** Format: date-time */
+            created_at: string;
+            failure: string;
+            notice: string;
+            can_edit: boolean;
+            job: components["schemas"]["ScreenJob"] | null;
+            screen_list: components["schemas"]["Screen"][];
+            flow_list: components["schemas"]["UserFlow"][];
+        };
+        ScreenSetCreate: {
+            title?: string;
+            file_ids: string[];
+        };
+        ScreenSetRow: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            state: string;
+            screens: number;
+            ideas: number;
+            flows: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ScreenshotInput: {
+            /** Format: uuid */
+            file_id: string;
+            title: string;
+        };
+        /**
+         * @description * `critical` - Critical
+         *     * `high` - High
+         *     * `medium` - Medium
+         *     * `low` - Low
+         * @enum {string}
+         */
+        SeverityEnum: "critical" | "high" | "medium" | "low";
+        ShareLink: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["State4b9Enum"];
+            created_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ShareLinkCreated: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["State4b9Enum"];
+            created_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Shown once. Only its hash is stored. */
+            token: string;
+        };
+        ShareLinkRequest: {
+            days?: number;
+        };
+        SharedReport: {
+            organisation: string;
+            project: string;
+            version: string;
+            report: components["schemas"]["SharedReportBody"];
+            sign_off: components["schemas"]["SignOff"];
+            blockers: components["schemas"]["Blocker"][];
+            coverage: components["schemas"]["Coverage"];
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
+         * @description The signed report as a link shows it: its words only. Who drafted or edited it and any
+         *     job state are for the team.
+         */
+        SharedReportBody: {
+            display_id: string;
+            state: components["schemas"]["SharedReportBodyStateEnum"];
+            template: string;
+            title: string;
+            summary: string;
+            sections: components["schemas"]["ReportSection"][];
+        };
+        /**
+         * @description * `signed` - signed
+         * @enum {string}
+         */
+        SharedReportBodyStateEnum: "signed";
+        SignOff: {
+            by: string;
+            /** Format: date-time */
+            at: string;
+            readiness: components["schemas"]["ReadinessEnum"];
+            reason: string | null;
+        };
+        SignOffRequest: {
+            reason?: string | null;
+        };
+        Snooze: {
+            reason: string;
+            /** Format: date-time */
+            until: string;
+        };
+        SourceActions: {
+            review: boolean;
+        };
+        SourceCreate: {
+            title?: string;
+            /**
+             * Format: uuid
+             * @description A file uploaded with kind prd
+             */
+            file_id?: string;
+            /** @description Or the PRD pasted as text */
+            text?: string;
+            /** @default false */
+            test_data_confirmed: boolean;
+            screens?: components["schemas"]["ScreenshotInput"][];
+        };
+        SourceDetail: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: components["schemas"]["Kind452Enum"];
+            state: components["schemas"]["StateF83Enum"];
+            failure: string;
+            pages: number;
+            pasted: boolean;
+            file_name: string | null;
+            test_data_confirmed: boolean;
+            added_by: string | null;
+            /** Format: date-time */
+            added_at: string;
+            drafts: number;
+            accepted: number;
+            rejected: number;
+            job: components["schemas"]["JobProgress"] | null;
+            screenshot_count: number;
+            screens: components["schemas"]["SourceScreenshot"][];
+            text_pages: components["schemas"]["SourcePage"][];
+            items: components["schemas"]["SourceItem"][];
+            gaps: string[];
+            /** @description Drafts dropped because a check failed */
+            left_out: number;
+            allowance_message: string;
+            fast_accepts: number | null;
+            actions: components["schemas"]["SourceActions"];
+        };
+        SourceItem: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            display_id: string;
+            title: string;
+            text: string;
+            priority: components["schemas"]["SeverityEnum"];
+            review_state: components["schemas"]["ReviewStateEnum"];
+            origin: components["schemas"]["OriginEb5Enum"];
+            page: number | null;
+            start: number | null;
+            end: number | null;
+            vague: boolean;
+            possible_duplicate_of: string | null;
+            assumptions: string[];
+        };
+        SourcePage: {
+            page: number;
+            /** @description Where this page starts in the whole text */
+            start: number;
+            text: string;
+        };
+        SourceRow: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: components["schemas"]["Kind452Enum"];
+            state: components["schemas"]["StateF83Enum"];
+            failure: string;
+            pages: number;
+            pasted: boolean;
+            file_name: string | null;
+            test_data_confirmed: boolean;
+            added_by: string | null;
+            /** Format: date-time */
+            added_at: string;
+            drafts: number;
+            accepted: number;
+            rejected: number;
+            job: components["schemas"]["JobProgress"] | null;
+            screenshot_count: number;
+        };
+        SourceScreenshot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            file_id: string;
+            file_name: string;
+            position: number;
+            title: string;
+            state: string;
+        };
+        /**
+         * @description * `active` - active
+         *     * `expired` - expired
+         *     * `revoked` - revoked
+         * @enum {string}
+         */
+        State4b9Enum: "active" | "expired" | "revoked";
+        /**
+         * @description * `draft` - Draft
+         *     * `published` - Published
+         *     * `superseded` - Superseded
+         * @enum {string}
+         */
+        StateDd9Enum: "draft" | "published" | "superseded";
+        /**
+         * @description * `waiting` - Waiting
+         *     * `parsing` - Parsing
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        StateF83Enum: "waiting" | "parsing" | "ready" | "failed";
+        StatusChange: {
+            status: components["schemas"]["TrackerStatusEnum"];
+        };
+        ToPlan: {
+            /** @description The plan's number, TP-n or id */
+            plan: string;
+            idea_ids?: string[];
+            /** Format: uuid */
+            flow_id?: string;
+        };
+        ToPlanResult: {
+            cases: string[];
+        };
+        /**
+         * @description * `open` - Open
+         *     * `in_progress` - In Progress
+         *     * `fixed` - Fixed
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        TrackerStatusEnum: "open" | "in_progress" | "fixed" | "closed";
+        Triage: {
+            severity: components["schemas"]["SeverityEnum"];
+            /** Format: uuid */
+            assignee_id?: string | null;
+            title?: string;
+            steps?: string;
+            expected?: string;
+            actual?: string;
+            area?: string;
+        };
+        TriageJob: {
+            state: string;
+            running: boolean;
+            progress: string;
+            error: string;
+        };
+        TriageView: {
+            state: components["schemas"]["TriageViewStateEnum"];
+            note: string;
+            severity_suggestion: string;
+            severity_reason: string;
+            pointers: components["schemas"]["Pointer"][];
+            duplicates: components["schemas"]["Duplicate"][];
+            suggested_assignee: components["schemas"]["Person"] | null;
+            job: components["schemas"]["TriageJob"] | null;
+        };
+        /**
+         * @description * `waiting` - waiting
+         *     * `drafting` - drafting
+         *     * `drafted` - drafted
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        TriageViewStateEnum: "waiting" | "drafting" | "drafted" | "failed";
+        /**
+         * @description * `needs_retest` - needs_retest
+         *     * `open_critical` - open_critical
+         *     * `closed_failed_retest` - closed_failed_retest
+         *     * `uncovered_critical` - uncovered_critical
+         *     * `unfiled_failure` - unfiled_failure
+         * @enum {string}
+         */
+        TypeEnum: "needs_retest" | "open_critical" | "closed_failed_retest" | "uncovered_critical" | "unfiled_failure";
+        Uncovered: {
+            display_id: string;
+            title: string;
+            priority: components["schemas"]["SeverityEnum"];
+        };
         UploadRequest: {
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["UploadRequestKindEnum"];
             name: string;
             size: number;
         };
+        /**
+         * @description * `evidence` - evidence
+         *     * `prd` - prd
+         *     * `qa_report` - qa_report
+         *     * `screenshot` - screenshot
+         * @enum {string}
+         */
+        UploadRequestKindEnum: "evidence" | "prd" | "qa_report" | "screenshot";
         UploadStarted: {
             file: components["schemas"]["File"];
             upload: components["schemas"]["UploadTarget"];
@@ -595,6 +3048,12 @@ export interface components {
             };
             /** Format: date-time */
             expires_at: string;
+        };
+        UserFlow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            steps: components["schemas"]["FlowStep"][];
         };
     };
     responses: never;
@@ -729,6 +3188,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Health"];
                 };
+            };
+        };
+    };
+    inbox_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Show only snoozed items */
+                snoozed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+        };
+    };
+    inbox_snooze_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Snooze"];
+                "application/x-www-form-urlencoded": components["schemas"]["Snooze"];
+                "multipart/form-data": components["schemas"]["Snooze"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inbox_unsnooze_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1159,6 +3686,393 @@ export interface operations {
             };
         };
     };
+    projects_cases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_list: {
+        parameters: {
+            query?: {
+                /** @description Part of the title, or a BUG number */
+                q?: string;
+                release?: string;
+                severity?: "critical" | "high" | "low" | "medium";
+                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_create: {
+        parameters: {
+            query?: {
+                /** @description Part of the title, or a BUG number */
+                q?: string;
+                release?: string;
+                severity?: "critical" | "high" | "low" | "medium";
+                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefectWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["DefectWrite"];
+                "multipart/form-data": components["schemas"]["DefectWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDefectEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDefectEdit"];
+                "multipart/form-data": components["schemas"]["PatchedDefectEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+                "application/x-www-form-urlencoded": components["schemas"]["Assign"];
+                "multipart/form-data": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_decision_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_dismiss_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismiss"];
+                "application/x-www-form-urlencoded": components["schemas"]["Dismiss"];
+                "multipart/form-data": components["schemas"]["Dismiss"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_fixed_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_retests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Retest"];
+                "application/x-www-form-urlencoded": components["schemas"]["Retest"];
+                "multipart/form-data": components["schemas"]["Retest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["StatusChange"];
+                "multipart/form-data": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_triage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Triage"];
+                "application/x-www-form-urlencoded": components["schemas"]["Triage"];
+                "multipart/form-data": components["schemas"]["Triage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_write_up_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
+    projects_defects_report_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportBug"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportBug"];
+                "multipart/form-data": components["schemas"]["ReportBug"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+        };
+    };
     projects_files_create: {
         parameters: {
             query?: never;
@@ -1269,6 +4183,1515 @@ export interface operations {
             };
         };
     };
+    projects_plans_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlanCreate"];
+                "multipart/form-data": components["schemas"]["PlanCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_case_drafts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDrafts"];
+                };
+            };
+        };
+    };
+    projects_plans_case_drafts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DraftCasesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DraftCasesRequest"];
+                "multipart/form-data": components["schemas"]["DraftCasesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDrafts"];
+                };
+            };
+        };
+    };
+    projects_plans_case_drafts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCaseEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCaseEdit"];
+                "multipart/form-data": components["schemas"]["PatchedCaseEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDrafts"];
+                };
+            };
+        };
+    };
+    projects_plans_case_drafts_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+                "application/x-www-form-urlencoded": components["schemas"]["Review"];
+                "multipart/form-data": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_plans_case_drafts_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptMany"];
+                "application/x-www-form-urlencoded": components["schemas"]["AcceptMany"];
+                "multipart/form-data": components["schemas"]["AcceptMany"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDrafts"];
+                };
+            };
+        };
+    };
+    projects_plans_diff_retrieve: {
+        parameters: {
+            query?: {
+                /** @description A version number. Default: see below */
+                from?: string;
+                /** @description A version number, or draft. Default: see below */
+                to?: string;
+                /** @description Also list the cases that did not change */
+                unchanged?: boolean;
+            };
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDiff"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Approve"];
+                "application/x-www-form-urlencoded": components["schemas"]["Approve"];
+                "multipart/form-data": components["schemas"]["Approve"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_cases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseWrite"];
+                "multipart/form-data": components["schemas"]["CaseWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanVersionDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_cases_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_plans_draft_cases_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCaseEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCaseEdit"];
+                "multipart/form-data": components["schemas"]["PatchedCaseEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanVersionDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_draft_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_versions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanVersionDetail"];
+                };
+            };
+        };
+    };
+    projects_plans_versions_roll_back_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                plan_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    projects_recommendations_list: {
+        parameters: {
+            query?: {
+                /** @description A release version, e.g. 2.4.1 */
+                release?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendation"][];
+                };
+            };
+        };
+    };
+    projects_releases_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRow"];
+                };
+            };
+        };
+    };
+    projects_releases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReleaseCreate"];
+                "multipart/form-data": components["schemas"]["ReleaseCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRow"];
+                };
+            };
+        };
+    };
+    projects_releases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
+    projects_releases_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReleaseEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReleaseEdit"];
+                "multipart/form-data": components["schemas"]["PatchedReleaseEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
+    projects_releases_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_releases_report_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_releases_report_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportEdit"];
+                "multipart/form-data": components["schemas"]["PatchedReportEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
+    "projects_releases_report.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    projects_releases_report_draft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
+    projects_releases_share_links_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkCreated"];
+                };
+            };
+        };
+    };
+    projects_releases_share_links_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShareLinkRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ShareLinkRequest"];
+                "multipart/form-data": components["schemas"]["ShareLinkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkCreated"];
+                };
+            };
+        };
+    };
+    projects_releases_share_links_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                link_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_releases_sign_off_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SignOffRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SignOffRequest"];
+                "multipart/form-data": components["schemas"]["SignOffRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+        };
+    };
+    projects_requirements_list: {
+        parameters: {
+            query?: {
+                coverage?: "covered" | "uncovered";
+                priority?: "critical" | "high" | "low" | "medium";
+                /** @description Part of the title or text, or a REQ number */
+                q?: string;
+                /** @description Default: not rejected */
+                state?: "accepted" | "draft" | "rejected";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementDetail"];
+                };
+            };
+        };
+    };
+    projects_requirements_create: {
+        parameters: {
+            query?: {
+                coverage?: "covered" | "uncovered";
+                priority?: "critical" | "high" | "low" | "medium";
+                /** @description Part of the title or text, or a REQ number */
+                q?: string;
+                /** @description Default: not rejected */
+                state?: "accepted" | "draft" | "rejected";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["RequirementWrite"];
+                "multipart/form-data": components["schemas"]["RequirementWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementDetail"];
+                };
+            };
+        };
+    };
+    projects_requirements_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementDetail"];
+                };
+            };
+        };
+    };
+    projects_requirements_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRequirementEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRequirementEdit"];
+                "multipart/form-data": components["schemas"]["PatchedRequirementEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementDetail"];
+                };
+            };
+        };
+    };
+    projects_requirements_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+                "application/x-www-form-urlencoded": components["schemas"]["Review"];
+                "multipart/form-data": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_runs_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+        };
+    };
+    projects_runs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["RunCreate"];
+                "multipart/form-data": components["schemas"]["RunCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+        };
+    };
+    projects_runs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+        };
+    };
+    projects_runs_complete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+        };
+    };
+    projects_runs_results_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                result_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ResultWrite"];
+                "multipart/form-data": components["schemas"]["ResultWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultSaved"];
+                };
+            };
+        };
+    };
+    projects_runs_results_evidence_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                result_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachEvidence"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachEvidence"];
+                "multipart/form-data": components["schemas"]["AttachEvidence"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEvidence"][];
+                };
+            };
+        };
+    };
+    screen_sets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSetRow"][];
+                };
+            };
+        };
+    };
+    screen_sets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenSetCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScreenSetCreate"];
+                "multipart/form-data": components["schemas"]["ScreenSetCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_ideas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idea_id: string;
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaDecision"];
+                "application/x-www-form-urlencoded": components["schemas"]["IdeaDecision"];
+                "multipart/form-data": components["schemas"]["IdeaDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_screens_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                screen_id: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScreenRename"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScreenRename"];
+                "multipart/form-data": components["schemas"]["PatchedScreenRename"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenSet"];
+                };
+            };
+        };
+    };
+    projects_screens_to_plan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToPlan"];
+                "application/x-www-form-urlencoded": components["schemas"]["ToPlan"];
+                "multipart/form-data": components["schemas"]["ToPlan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToPlanResult"];
+                };
+            };
+        };
+    };
+    projects_sources_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_sources_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SourceCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["SourceCreate"];
+                "multipart/form-data": components["schemas"]["SourceCreate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRow"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_sources_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_sources_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptMany"];
+                "application/x-www-form-urlencoded": components["schemas"]["AcceptMany"];
+                "multipart/form-data": components["schemas"]["AcceptMany"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_sources_draft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSummary"];
+                };
+            };
+        };
+    };
     sessions_end_all_create: {
         parameters: {
             query?: never;
@@ -1284,6 +5707,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    shared_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReport"];
+                };
+            };
+        };
+    };
+    "shared_report.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };

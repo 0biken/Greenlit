@@ -4,7 +4,7 @@ import re
 
 from django.urls import URLPattern, URLResolver, get_resolver
 
-from apps.core.policy import AuthenticatedOnly, Public
+from apps.core.policy import AuthenticatedOnly, Public, TokenAccess
 
 HANDLED = ("get", "post", "put", "patch", "delete")
 
@@ -18,7 +18,18 @@ PARAMS = {
     "invite_id": "00000000-0000-0000-0000-000000000000",
     "version": "0.0.0",
     "defect_id": "1",
+    "requirement_id": "1",
+    "plan_id": "1",
+    "case_id": "1",
+    "source_id": "00000000-0000-0000-0000-000000000000",
+    "run_id": "1",
+    "token": "no-such-token",
+    "link_id": "00000000-0000-0000-0000-000000000000",
+    "result_id": "00000000-0000-0000-0000-000000000000",
     "item_id": "requirement.00000000-0000-0000-0000-000000000000",
+    "set_id": "00000000-0000-0000-0000-000000000000",
+    "screen_id": "00000000-0000-0000-0000-000000000000",
+    "idea_id": "00000000-0000-0000-0000-000000000000",
 }
 
 
@@ -46,6 +57,8 @@ def declared(view_cls):
             return actions
     if any(issubclass(p, Public) for p in perms):
         return "public"
+    if any(issubclass(p, TokenAccess) for p in perms):
+        return "token"  # a share link: the token in the URL is the only credential
     if any(issubclass(p, AuthenticatedOnly) for p in perms):
         return "authenticated"
     return None
@@ -69,13 +82,12 @@ import re as _re  # noqa: E402
 import struct  # noqa: E402
 import time  # noqa: E402
 from base64 import b32decode  # noqa: E402
+from datetime import timedelta  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
 
-from datetime import timedelta  # noqa: E402
-
 from django.core import mail  # noqa: E402
-from django.utils import timezone  # noqa: E402
 from django.test import Client  # noqa: E402
+from django.utils import timezone  # noqa: E402
 
 AUTH_BASE = "/_allauth/browser/v1"
 GOOD_PASSWORD = "correct horse battery staple"
@@ -154,7 +166,7 @@ class Browser:
 PNG_BYTES = bytes.fromhex("89504e470d0a1a0a") + b"0" * 32
 
 
-def stored_file(org, project, name: str, data: bytes = PNG_BYTES):
+def stored_file(org, project, name: str, data: bytes = PNG_BYTES, kind: str = "evidence"):
     """An uploaded, scanned, available file with its bytes in storage. Call in the org's scope."""
     import hashlib as _hashlib
     import uuid as _uuid
@@ -169,7 +181,7 @@ def stored_file(org, project, name: str, data: bytes = PNG_BYTES):
         id=file_id,
         org_id=org.id,
         project=project,
-        kind="evidence",
+        kind=kind,
         original_name=name,
         storage_key=key,
         declared_mime="image/png",
@@ -188,12 +200,14 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
     from apps.core.choices import Priority
     from apps.core.models import Membership
     from apps.defects import status
-    from apps.inbox.models import Snooze
+    from apps.inbox.models import Notification, Snooze
     from apps.plans import services as plans
     from apps.reports import services as reports
+    from apps.reports import sharing
     from apps.requirements.services import create_requirement
     from apps.runs import services as runs
     from apps.runs.models import CaseResult
+    from apps.sources.models import SourceDocument, SourceKind, SourceScreenshot, SourceState
 
     requirement = create_requirement(
         project, lead, title=f"{label} checkout", text=f"{label} users can pay by card."
@@ -236,9 +250,94 @@ def seed_spine(org, project, lead, tester, upload, label: str = "Sample"):
     sign_off = reports.sign_off(
         release, Membership.objects.get(user=lead), reason=f"{label} accepted the risk"
     )
+    share_link, share_token = sharing.create_link(release, lead)
+    Notification.objects.create(
+        org_id=org.id,
+        user=tester,
+        level="48h",
+        target_type="defect",
+        target_id=defect.pk,
+        cycle=f"{label} cycle",
+        sent_at=timezone.now(),
+    )
+    # A pasted PRD with requirements drafted from it (the stub provider answers from the text),
+    # and one draft the checks refused.
+    from apps.ai.models import AiCall, AiDroppedItem
+    from apps.core.models import Job
+    from apps.sources import jobs as source_jobs
+    from apps.sources import services as sources
+
+    source = sources.create_from_text(
+        project,
+        lead,
+        title=f"{label} PRD",
+        text=f"{label} users must be able to pay by card at the till. "
+        f"{label} shoppers can also collect their order in the shop.",
+    )
+    source_jobs.draft_requirements(Job.objects.get(pk=source.job_id), str(source.pk))
+    screenshot_file = stored_file(org, project, f"{label} checkout.png")
+    screenshot_file.kind = "screenshot"
+    screenshot_file.save(update_fields=["kind", "updated_at"])
+    screenshot_set = SourceDocument.objects.create(
+        org_id=org.id,
+        project=project,
+        kind=SourceKind.SCREENSHOT_SET,
+        title=f"{label} checkout screens",
+        state=SourceState.READY,
+        test_data_confirmed=True,
+        created_by=lead,
+    )
+    SourceScreenshot.objects.create(
+        org_id=org.id,
+        document=screenshot_set,
+        file=screenshot_file,
+        position=1,
+        title="Checkout",
+        created_by=lead,
+    )
+    AiDroppedItem.objects.create(
+        org_id=org.id,
+        call=AiCall.objects.filter(source_id=source.pk).first(),
+        reason="quote_not_found",
+        item={"title": f"{label} invented requirement"},
+    )
+    # The published case, taken before any drafts exist, then cases drafted for the plan by
+    # the stub provider and left waiting for review.
+    from apps.plans import drafting
+
+    case = plans.TestCase.objects.get(project=project)
+    job = drafting.queue_case_drafting(plan, lead, [requirement])
+    drafting.draft_cases(job, str(plan.pk), [str(requirement.pk)])
+    case_draft = plans.TestCase.objects.filter(project=project).exclude(pk=case.pk).first()
+    # A screenshot set read by the stub provider: screens, ideas and a flow.
+    from apps.screens import jobs as screen_jobs
+    from apps.screens import services as screens
+    from apps.screens.models import Screen, ScreenIdea
+
+    shot_set = screens.create_set(
+        project,
+        lead,
+        title=f"{label} screens",
+        file_ids=[
+            stored_file(org, project, f"{label} basket.png", kind="screenshot").pk,
+            stored_file(org, project, f"{label} payment.png", kind="screenshot").pk,
+        ],
+    )
+    screen_jobs.read_screens(Job.objects.get(pk=shot_set.job_id), str(shot_set.pk))
+    screen = Screen.objects.filter(source=shot_set).first()
     return {
+        "screen_set": shot_set,
+        "screen": screen,
+        "screen_idea": ScreenIdea.objects.filter(screen=screen).first(),
+        "source": source,
+        "screenshot_set": screenshot_set,
+        "screenshot_file": screenshot_file,
+        "share_link": share_link,
+        "share_token": share_token,
         "requirement": requirement,
         "plan": plan,
+        "case": case,
+        "case_draft": case_draft,
         "release": release,
         "run": run,
         "result": result,

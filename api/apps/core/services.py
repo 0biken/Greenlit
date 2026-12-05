@@ -203,7 +203,7 @@ def create_project(
         raise ServiceError("Give the project a name.")
     if not PROJECT_KEY_RE.match(key):
         raise ServiceError("The project key is 2 to 6 letters.")
-    if Project.all_objects.filter(key=key).exists():
+    if Project.all_objects.filter(org_id=creator.org_id, key=key).exists():
         raise ServiceError("That project key is already used in this organisation.")
 
     member_ids = list(dict.fromkeys(member_ids))

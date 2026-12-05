@@ -15,6 +15,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.core.choices import Priority, ReviewState
 from apps.core.models import CounterKind, Project
@@ -54,6 +55,7 @@ class RunFacts:
     failed: int
     blocked: int
     not_run: int
+    failed_filed: int = 0  # failed results that have a defect filed against them
     failed_cases: list[str] = field(default_factory=list)
     filed_defects: list[str] = field(default_factory=list)
 
@@ -83,6 +85,8 @@ class Facts:
     runs: list[RunFacts]
     open_defects: list[dict]
     risks: list[dict]
+    due: str | None = None  # the release's deadline (FR-RPT-05)
+    days_left: int | None = None  # negative once the deadline has passed
 
     def as_dict(self) -> dict:
         data = asdict(self)
@@ -231,6 +235,9 @@ def build_facts(release: Release) -> Facts:
                 failed=count[Outcome.FAILED],
                 blocked=count[Outcome.BLOCKED],
                 not_run=count[Outcome.NOT_RUN],
+                failed_filed=len(
+                    {d.found_in_result_id for d in defects} & {r.pk for r in failed_rs}
+                ),
                 failed_cases=[
                     format_display_id(CounterKind.TEST_CASE, r.case_revision.test_case.display_no)
                     for r in failed_rs
@@ -273,4 +280,8 @@ def build_facts(release: Release) -> Facts:
         runs=run_facts,
         open_defects=open_defects,
         risks=risks,
+        due=release.target_date.isoformat() if release.target_date else None,
+        days_left=(
+            (release.target_date - timezone.localdate()).days if release.target_date else None
+        ),
     )

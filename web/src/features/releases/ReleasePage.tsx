@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import type { Blocker, BlockerType, ReleaseDetail } from '../../api/planned'
+import type { Blocker, BlockerType, ReleaseDetail } from '../../api/records'
 import { ApiError } from '../../api/client'
-import { useRelease, useSignOff } from '../../api/queries'
+import {
+  serverMessage,
+  useDraftReport,
+  useEditRelease,
+  useEditReport,
+  useRelease,
+  useSignOff,
+} from '../../api/queries'
 import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark, type MarkKind } from '../../design/Mark'
+import { ReportSections } from '../../design/report/ReportSections'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { RetestDialog } from '../defects/RetestDialog'
 import { NotFound } from '../NotFound'
-import { CoverageBlock, Linkified } from '../projects/ProjectHome'
+import { Recommendations } from '../reports/Recommendations'
+import { CoverageBlock } from '../projects/ProjectHome'
+import { ProjectNav } from '../projects/ProjectNav'
 import { ReadinessChip } from './ReadinessChip'
+import { SignedActions } from './SignedActions'
 import './release.css'
 
 // Release readiness and sign-off (UX Flow 3, wireframe §8, M8-09). Blockers on the left
@@ -28,7 +40,71 @@ const BLOCKER: Record<BlockerType, { label: string; mark: MarkKind }> = {
 }
 const BLOCKER_ORDER: BlockerType[] = ['closed_failed_retest', 'open_critical', 'needs_retest', 'unfiled_failure', 'uncovered_critical']
 
-const SIGN_OFF_ROLES = ['owner', 'admin', 'qa_lead']
+
+function daysWord(days: number) {
+  if (days === 0) return 'due today'
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} late`
+  return `${days} ${days === 1 ? 'day' : 'days'} left`
+}
+
+// The deadline a project manager or lead sets (FR-RPT-05), with days left beside it.
+function Deadline({ projectKey, release }: { projectKey: string; release: ReleaseDetail }) {
+  const [editing, setEditing] = useState(false)
+  const edit = useEditRelease(projectKey, release.version)
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const due = String(new FormData(e.currentTarget).get('due') ?? '')
+    try {
+      await edit.mutateAsync({ due: due || null })
+      setEditing(false)
+    } catch {
+      // shown below
+    }
+  }
+  if (editing) {
+    return (
+      <form className="deadline-form" onSubmit={save}>
+        <label className="field-label" htmlFor="due">
+          Deadline
+        </label>
+        <input className="input" type="date" id="due" name="due" defaultValue={release.due ?? ''} />
+        <Button size="sm" variant="primary" type="submit" disabled={edit.isPending}>
+          Save deadline
+        </Button>
+        <Button size="sm" variant="quiet" type="button" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+        {edit.isError ? (
+          <p className="field-error" role="alert">
+            {serverMessage(edit.error) ?? "Couldn't change the deadline. Try again."}
+          </p>
+        ) : null}
+      </form>
+    )
+  }
+  return (
+    <p className="page-sub">
+      {release.due ? (
+        <>
+          Due {new Date(release.due).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+          {release.days_left !== null && release.days_left !== undefined && !release.sign_off ? (
+            <span className="faint"> · {daysWord(release.days_left)}</span>
+          ) : null}
+        </>
+      ) : (
+        'No deadline set'
+      )}
+      {release.can_edit ? (
+        <>
+          {' '}
+          <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>
+            {release.due ? 'Change deadline' : 'Set a deadline'}
+          </Button>
+        </>
+      ) : null}
+    </p>
+  )
+}
 
 export function ReleasePage() {
   const { projectKey = '', version = '' } = useParams()
@@ -52,13 +128,10 @@ export function ReleasePage() {
           <h1 className="page-title">
             Release <span className="mono-title">{version}</span>
           </h1>
-          {release.data?.due ? (
-            <p className="page-sub">
-              Due {new Date(release.data.due).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </p>
-          ) : null}
+          {release.data ? <Deadline projectKey={key} release={release.data} /> : null}
         </div>
       </header>
+      <ProjectNav projectKey={projectKey} />
 
       <div className="release-layout">
         <section className="readiness" aria-labelledby="readiness-h" aria-live="polite">
@@ -78,6 +151,7 @@ export function ReleasePage() {
           ) : (
             <ReadinessPanel release={release.data} onRetest={setRetesting} />
           )}
+          {release.data && !release.data.sign_off ? <Recommendations projectKey={key} version={version} /> : null}
         </section>
 
         <section className="report" aria-labelledby="report-h">
@@ -96,7 +170,7 @@ export function ReleasePage() {
       </div>
 
       <RetestDialog
-        defect={retesting ? { displayId: retesting.display_id, title: retesting.title } : null}
+        defect={retesting ? { projectKey: key, displayId: retesting.display_id, title: retesting.title } : null}
         onClose={() => setRetesting(null)}
       />
     </div>
@@ -104,6 +178,8 @@ export function ReleasePage() {
 }
 
 function ReadinessPanel({ release, onRetest }: { release: ReleaseDetail; onRetest: (b: Blocker) => void }) {
+  const { membership } = useOrg()
+  const canRetest = can(membership.role, 'write_testing')
   // The tick draws itself only when the release turns Ready while you watch.
   const wasReady = useRef(release.readiness === 'ready')
   const [justTurnedReady, setJustTurnedReady] = useState(false)
@@ -156,7 +232,7 @@ function ReadinessPanel({ release, onRetest }: { release: ReleaseDetail; onRetes
                       <span className="blocker-title">{b.title}</span>
                     </span>
                     {b.owner_name ? <span className="faint small">{b.owner_name}</span> : null}
-                    {type === 'needs_retest' ? (
+                    {type === 'needs_retest' && canRetest ? (
                       <Button size="sm" onClick={() => onRetest(b)}>
                         Retest
                       </Button>
@@ -179,47 +255,160 @@ function blockerPath(projectKey: string, displayId: string) {
   return `/${projectKey.toLowerCase()}/${prefix === 'REQ' ? 'requirements' : 'bugs'}/${no}`
 }
 
+const ORIGIN_WORD: Record<string, string> = {
+  greenlit: 'Written by Greenlit from the records.',
+  ai: 'Drafted by AI from the records. Lines that did not match the records were left out.',
+  human: 'Edited by a person.',
+}
+
 function ReportPane({ release }: { release: ReleaseDetail }) {
+  const { membership } = useOrg()
   const r = release.report
+  const [editing, setEditing] = useState(false)
+  const draft = useDraftReport(release.project_key, release.version)
+  const edit = useEditReport(release.project_key, release.version)
+  const canWrite = can(membership.role, 'sign_off') && r.state === 'draft' && !release.sign_off
+  const running = r.job?.running ?? false
+  const problem = serverMessage(draft.error) ?? serverMessage(edit.error)
+
   return (
-    <div className="report-sheet" data-frozen={r.state === 'signed' || undefined}>
+    <div className="report-sheet" data-frozen={r.state === 'signed' || undefined} aria-busy={running || undefined}>
       <div className="report-head">
         <h2 id="report-h" className="overline">
-          Release report <IdTag id={r.display_id} />
+          {r.title} {r.display_id ? <IdTag id={r.display_id} /> : null}
         </h2>
-        {r.state === 'draft' ? <StatusChip status="draft" /> : <StatusChip status="verified" detail="Signed" />}
+        {r.state === 'draft' ? (
+          <StatusChip status="draft" />
+        ) : (
+          // "Verified" is reserved for retested fixes, so a signed report says just that.
+          <span className="chip chip-ver" role="img" aria-label="Report: signed and frozen">
+            <span aria-hidden="true">Signed</span>
+          </span>
+        )}
       </div>
-      <p className="report-summary">{r.summary}</p>
-      {r.sections.map((sec) => (
-        <div key={sec.heading} className="report-section">
-          <h3>{sec.heading}</h3>
-          <ul>
-            {sec.lines.map((line, i) => (
-              <li key={i}>
-                <Linkified text={line.text} refs={line.refs} projectKey={release.project_key} />
-                <span className="report-refs">
-                  {line.refs
-                    .filter((ref) => !line.text.includes(ref))
-                    .map((ref) => (
-                      <IdTag key={ref} id={ref} />
-                    ))}
-                </span>
-              </li>
-            ))}
-          </ul>
+
+      {r.stale && r.state === 'draft' ? (
+        <p className="report-alert" role="status">
+          <Mark kind="hold" /> Records changed since this draft was written. Redraft it or discard it before signing off.
+        </p>
+      ) : null}
+      {r.notice ? <p className="report-alert">{r.notice}</p> : null}
+      {running ? (
+        <p className="report-alert" role="status">
+          {r.job?.progress || 'Drafting the report…'}
+        </p>
+      ) : r.job?.error ? (
+        <p className="report-alert field-error">{r.job.error}</p>
+      ) : null}
+
+      {editing ? (
+        <ReportEditor release={release} onDone={() => setEditing(false)} />
+      ) : (
+        <>
+          <p className="report-summary">{r.summary}</p>
+          <ReportSections sections={r.sections} projectKey={release.project_key} />
+        </>
+      )}
+
+      {r.state === 'draft' && !editing ? (
+        <p className="report-note faint">
+          {ORIGIN_WORD[r.origin]}
+          {r.edited_by ? ` Last edited by ${r.edited_by}.` : ''} Every claim links to the run or defect it came from.
+        </p>
+      ) : null}
+
+      {canWrite && !editing ? (
+        <div className="report-actions">
+          <Button size="sm" disabled={running || draft.isPending} onClick={() => draft.mutate()}>
+            {running || draft.isPending ? 'Drafting…' : r.origin === 'greenlit' ? 'Draft with AI' : 'Redraft with AI'}
+          </Button>
+          <Button size="sm" variant="quiet" disabled={running} onClick={() => setEditing(true)}>
+            Edit report
+          </Button>
+          {r.display_id ? (
+            <Button size="sm" variant="quiet" disabled={running || edit.isPending} onClick={() => edit.mutate(null)}>
+              Discard draft
+            </Button>
+          ) : null}
+          {problem ? <span className="field-error">{problem}</span> : null}
         </div>
-      ))}
-      {r.state === 'draft' ? (
-        <p className="report-note faint">Draft. Every claim links to the run or defect it came from. Edit before signing off.</p>
       ) : null}
     </div>
+  )
+}
+
+// The report editor (M8-05): the words are the person's, the record IDs each line cites stay.
+// A line can be reworded or removed; a claim without records cannot be added here.
+function ReportEditor({ release, onDone }: { release: ReleaseDetail; onDone: () => void }) {
+  const r = release.report
+  const [summary, setSummary] = useState(r.summary)
+  const [sections, setSections] = useState(() => r.sections.map((s) => ({ ...s, lines: s.lines.map((l) => ({ ...l })) })))
+  const edit = useEditReport(release.project_key, release.version)
+
+  function setLine(si: number, li: number, text: string | null) {
+    setSections((all) =>
+      all.map((s, i) =>
+        i !== si
+          ? s
+          : { ...s, lines: text === null ? s.lines.filter((_, j) => j !== li) : s.lines.map((l, j) => (j === li ? { ...l, text } : l)) },
+      ),
+    )
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    await edit.mutateAsync({ summary, sections })
+    onDone()
+  }
+
+  return (
+    <form className="report-editor" onSubmit={save}>
+      <label className="field">
+        <span className="field-label">Summary</span>
+        <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} required maxLength={2000} />
+      </label>
+      {sections.map((section, si) =>
+        section.lines.length ? (
+          <fieldset key={section.key || section.heading} className="report-section">
+            <legend>{section.heading}</legend>
+            {section.lines.map((line, li) => (
+              <div key={li} className="report-edit-line">
+                <textarea
+                  aria-label={`${section.heading}, line ${li + 1}`}
+                  value={line.text}
+                  rows={2}
+                  onChange={(e) => setLine(si, li, e.target.value)}
+                />
+                <span className="report-refs">
+                  {line.refs.map((ref) => (
+                    <IdTag key={ref} id={ref} />
+                  ))}
+                </span>
+                <Button size="sm" variant="quiet" onClick={() => setLine(si, li, null)}>
+                  Remove line
+                </Button>
+              </div>
+            ))}
+          </fieldset>
+        ) : null,
+      )}
+      <div className="report-actions">
+        <Button type="submit" variant="primary" size="sm" disabled={edit.isPending}>
+          {edit.isPending ? 'Saving…' : 'Save report'}
+        </Button>
+        <Button size="sm" variant="quiet" onClick={onDone}>
+          Cancel
+        </Button>
+        {edit.error ? <span className="field-error">{serverMessage(edit.error) ?? "Couldn't save the report. Try again."}</span> : null}
+      </div>
+    </form>
   )
 }
 
 function SignOffBox({ release, checking, failed }: { release?: ReleaseDetail; checking: boolean; failed: boolean }) {
   const { membership } = useOrg()
   const [open, setOpen] = useState(false)
-  const canSign = SIGN_OFF_ROLES.includes(membership.role)
+  const canSign = can(membership.role, 'sign_off')
 
   if (release?.sign_off) {
     const s = release.sign_off
@@ -246,14 +435,7 @@ function SignOffBox({ release, checking, failed }: { release?: ReleaseDetail; ch
             {s.reason}
           </p>
         ) : null}
-        <div className="sign-actions">
-          <Button disabled title="Arrives with M8-07">
-            Download PDF
-          </Button>
-          <Button disabled title="Arrives with M8-08">
-            Copy share link
-          </Button>
-        </div>
+        <SignedActions projectKey={release.project_key} version={release.version} canShare={canSign} />
       </div>
     )
   }
@@ -276,7 +458,7 @@ function SignOffBox({ release, checking, failed }: { release?: ReleaseDetail; ch
         <Button variant="go" disabled={!release || checking || failed || !canSign} onClick={() => setOpen(true)}>
           {label}
         </Button>
-        {!canSign ? <span className="faint small">Owners, admins and QA leads can sign off.</span> : null}
+        {!canSign ? <span className="faint small">Owners, admins, project managers and QA leads can sign off.</span> : null}
       </div>
       {release ? <SignOffDialog release={release} open={open} onOpenChange={setOpen} /> : null}
     </div>

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/planned'
+import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
 import { useProjects, useProjectSummary } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -7,7 +7,9 @@ import { Mark, type MarkKind } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { NotFound } from '../NotFound'
 import { ReadinessChip } from '../releases/ReadinessChip'
+import { ProjectNav } from './ProjectNav'
 import './projects.css'
+import { Recommendations } from '../reports/Recommendations'
 
 // Project home: the dashboard (UX screen 4). A ledger, not a wall of charts: the release,
 // how much is verified with evidence, and the open work, each linking to the records.
@@ -62,6 +64,7 @@ export function ProjectHome() {
           {s.client_name ? <p className="page-sub">For {s.client_name}</p> : null}
         </div>
       </header>
+      <ProjectNav projectKey={projectKey} />
 
       {s.is_new ? (
         <FirstVisit />
@@ -109,6 +112,8 @@ export function ProjectHome() {
               </ul>
             </section>
           </div>
+
+          <Recommendations projectKey={s.key} />
 
           <section className="dash-section activity" aria-labelledby="activity-h">
             <h2 id="activity-h" className="overline dash-h">
