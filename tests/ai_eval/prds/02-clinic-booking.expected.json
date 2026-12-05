@@ -1,10 +1,14 @@
 {
   "requirements": [
-    {"text": "A patient can view available consultation times for a selected clinic location and date.", "quote": "A patient can view available consultation times for a selected clinic location and date."},
-    {"text": "A patient can book an available consultation time using their name and email address.", "quote": "A patient can book an available consultation time using their name and email address."},
-    {"text": "The system sends a booking confirmation to the patient's email address after the booking is saved.", "quote": "The system sends a booking confirmation to the patient's email address after the booking is saved."},
-    {"text": "A time slot cannot be booked by two patients.", "quote": "A time slot cannot be booked by two patients."},
-    {"text": "If the booking request fails, the patient sees an error message and the selected time remains available.", "quote": "If the booking request fails, the patient sees an error message and the selected time remains available."}
+    {"id": "clinic-view-times", "text": "A patient can view available consultation times for a selected clinic location and date.", "quote": "A patient can view available consultation times for a selected clinic location and date."},
+    {"id": "clinic-book-time", "text": "A patient can book an available consultation time using their name and email address.", "quote": "A patient can book an available consultation time using their name and email address."},
+    {"id": "clinic-confirmation-email", "text": "The system sends a booking confirmation to the patient's email address after the booking is saved.", "quote": "The system sends a booking confirmation to the patient's email address after the booking is saved."},
+    {"id": "clinic-no-double-booking", "text": "A time slot cannot be booked by two patients.", "quote": "A time slot cannot be booked by two patients."},
+    {"id": "clinic-booking-failure", "text": "If the booking request fails, the patient sees an error message and the selected time remains available.", "quote": "If the booking request fails, the patient sees an error message and the selected time remains available."}
+  ],
+  "cases": [
+    {"id": "clinic-booking-confirmation", "requirement_ids": ["clinic-book-time", "clinic-confirmation-email"], "type": "positive", "expected": "The time is booked and confirmation is sent to the patient's email."},
+    {"id": "clinic-double-booking", "requirement_ids": ["clinic-no-double-booking", "clinic-booking-failure"], "type": "negative", "expected": "At most one booking is saved for the selected time; a competing patient sees an error."}
   ],
   "gaps": ["How long a time slot is held while a patient completes the form."]
 }

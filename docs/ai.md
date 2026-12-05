@@ -62,6 +62,6 @@ Logs and error reports from this layer carry IDs, hashes, outcomes and counts. D
 
 - **No real provider (D-008).** `AI_PROVIDER` defaults to `apps.ai.providers.StubProvider`, which drafts requirements by rule from the document's own sentences (those with must, can, should, will and similar). It makes the whole flow real, but it is not a model: it does not split compound statements or judge importance well.
 - **Gemini is available** as `apps.ai.providers.GeminiProvider`. Set `AI_PROVIDER` to that path and `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-flash-latest`) in `api/.env`. Tests mock the HTTP call; it has not been scored on the Phase 0 test set, so D-008 stays open.
-- **No quality scores yet.** The eval runner (M2-10) and the 30-document injection pack (M2-11) need a real provider and the Phase 0 test set. Today six hostile documents test the checks layer only.
+- **No real-provider quality scores yet.** `tests/ai_eval/runner.py` scores captured, human-reviewed F1/F2 replies and reviewed F5/injection outcomes, but it does not call a provider, capture outputs, or gate CI. Beta scores still require the Phase 0 expert-authored set and a resolved provider decision (D-008). Today six hostile documents test the checks layer only; the 30-document M2-11 pack is not built.
 - F1 (requirements from a PRD) and F2 (cases from requirements, docs/plans.md) are built. F3 to F5 are later tasks.
 - For F2 the stub writes one positive and one negative case per requirement, with placeholders. They show the flow; they are not good test cases.
