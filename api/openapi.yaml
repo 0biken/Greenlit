@@ -6167,18 +6167,6 @@ components:
       description: |-
         * `in_progress` - In Progress
         * `complete` - Complete
-    ScreenshotInput:
-      type: object
-      properties:
-        file_id:
-          type: string
-          format: uuid
-        title:
-          type: string
-          maxLength: 200
-      required:
-      - file_id
-      - title
     ScopeEnum:
       enum:
       - all
@@ -6377,6 +6365,18 @@ components:
       - ideas
       - screens
       - state
+      - title
+    ScreenshotInput:
+      type: object
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+      required:
+      - file_id
       - title
     SeverityEnum:
       enum:

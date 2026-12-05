@@ -2674,11 +2674,6 @@ export interface components {
          * @enum {string}
          */
         RunStateEnum: "in_progress" | "complete";
-        ScreenshotInput: {
-            /** Format: uuid */
-            file_id: string;
-            title: string;
-        };
         /**
          * @description * `all` - all
          *     * `regression` - regression
@@ -2754,6 +2749,11 @@ export interface components {
             flows: number;
             /** Format: date-time */
             created_at: string;
+        };
+        ScreenshotInput: {
+            /** Format: uuid */
+            file_id: string;
+            title: string;
         };
         /**
          * @description * `critical` - Critical
