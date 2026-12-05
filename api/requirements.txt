@@ -10,7 +10,7 @@ boto3==1.43.110
 botocore==1.43.110
 CacheControl==0.14.4
 celery==5.6.3
-certifi==2026.7.22
+certifi==2026.10.18
 cffi==2.1.1
 charset-normalizer==3.5.2
 clamd==1.0.2
@@ -25,13 +25,13 @@ defusedxml==0.7.1
 django-allauth==65.19.7
 django-environ==0.14.0
 django-stubs-ext==6.1.1
-django-stubs==6.1.1
+django-stubs==6.1.2
 Django==6.1.1
-djangorestframework-stubs==3.18.1
-djangorestframework==3.18.1
+djangorestframework-stubs==3.18.2
+djangorestframework==3.18.2
 drf-spectacular==0.30.0
 fido2==2.2.1
-filelock==4.0.10
+filelock==4.2.1
 gunicorn==23.0.0
 idna==3.20
 inflection==0.5.1
@@ -53,7 +53,7 @@ packaging==26.3
 pathspec==1.1.1
 pdfminer.six==20260107
 pdfplumber==0.11.10
-pillow==12.3.0
+pillow==13.0.0
 pip-requirements-parser==32.0.1
 pip_api==0.0.35
 pip_audit==2.10.1
