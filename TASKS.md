@@ -268,8 +268,8 @@ Scope set by the product owner: no integrations in phase 1 (Figma, Jira and GitH
 - [x] **M11-06** (`apps/reports/recommend.py`, `GET .../recommendations/`; F8 words the report's What to do next section) Recommendations panel on project home and release page; F8 summary (FR-RPT-06; AI F8).
 - [x] **M11-07** User flows from screenshots, and a flow converts to draft cases (FR-SHOT-04; AI F3). Done: `draft_flows` after the idea batches; "Draft a case for this flow" adds one draft case.
 - [x] **M11-08** F6 bug report from screenshots or a recording: filed as Needs triage, triage sets severity and assignee; drafts count nowhere until triaged (FR-DEF-07, FR-DEF-08; AI F6). Done: `apps/defects/reporting.py` and `jobs.py`, `POST defects/report/`, `triage/`, `dismiss/`, `write-up/`; Report a bug page and triage panel; Inbox group "Bugs waiting for triage". Live Gemini with video not verified.
-- [ ] **M11-09** Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).
-- [ ] **M11-10** Starter AI test set (synthetic, 3 PRDs, 2 screenshot sets, 1 recording) until P0-02 delivers the real one.
+- [x] **M11-09** (`api/apps/changes/`, `web/src/features/changes/`, and release readiness risks/recommendations) Change requests: CR- records, F7 task list and impact, review, approval, assignable developer tasks, open tasks as release risks (FR-CHG-01 to 04; AI F7).
+- [x] **M11-10** (`tests/ai_eval/`: 3 synthetic PRDs with answer keys, 2 ordered screenshot sets, and 1 short recording with an F6 review key) Starter AI test set until P0-02 delivers the real one. This data set is for smoke evaluation; it does not implement the M2-10 scoring runner or M2-11 injection pack.
 
 ---
 

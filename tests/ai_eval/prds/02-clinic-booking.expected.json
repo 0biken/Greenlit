@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {"text": "A patient can view available consultation times for a selected clinic location and date.", "quote": "A patient can view available consultation times for a selected clinic location and date."},
+    {"text": "A patient can book an available consultation time using their name and email address.", "quote": "A patient can book an available consultation time using their name and email address."},
+    {"text": "The system sends a booking confirmation to the patient's email address after the booking is saved.", "quote": "The system sends a booking confirmation to the patient's email address after the booking is saved."},
+    {"text": "A time slot cannot be booked by two patients.", "quote": "A time slot cannot be booked by two patients."},
+    {"text": "If the booking request fails, the patient sees an error message and the selected time remains available.", "quote": "If the booking request fails, the patient sees an error message and the selected time remains available."}
+  ],
+  "gaps": ["How long a time slot is held while a patient completes the form."]
+}

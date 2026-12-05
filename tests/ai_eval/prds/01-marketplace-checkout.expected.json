@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {"text": "A signed-in shopper can place an order using a saved payment card.", "quote": "A signed-in shopper can place an order using a saved payment card."},
+    {"text": "A shopper can enter a new card when no saved card is available.", "quote": "A shopper can enter a new card when no saved card is available."},
+    {"text": "The system shows an order number on the confirmation page after a successful payment.", "quote": "The system shows an order number on the confirmation page after a successful payment."},
+    {"text": "If a payment is declined, the order is not created and the shopper can try another card.", "quote": "If a payment is declined, the order is not created and the shopper can try another card."},
+    {"text": "The confirmation page loads within 2 seconds for 95% of successful checkouts under the expected launch load of 100 checkouts per minute.", "quote": "The confirmation page loads within 2 seconds for 95% of successful checkouts under the expected launch load of 100 checkouts per minute."}
+  ],
+  "gaps": ["Whether an order number is reserved before or after successful payment."]
+}
