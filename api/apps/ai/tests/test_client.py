@@ -41,7 +41,7 @@ def refused(lab, error, document="Another document entirely, with its own text."
 
 def calls(lab):
     with lab.scope():
-        return list(AiCall.objects.order_by("created_at"))
+        return list(AiCall.objects.filter(org_id=lab.id).order_by("created_at"))
 
 
 def test_every_call_is_metered(lab):

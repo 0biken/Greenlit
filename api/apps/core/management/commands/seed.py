@@ -95,8 +95,10 @@ class Command(BaseCommand):
                         projects[key], _ = Project.objects.get_or_create(
                             org_id=karma_id, key=key, defaults={"name": name, "client_name": client}
                         )
-                        # Owners and admins see every project; everyone else needs a row here.
-                        for user in people.values():
+                        # The owner sees every project without an explicit membership row.
+                        for local, user in people.items():
+                            if local == "owner":
+                                continue
                             ProjectMember.objects.get_or_create(
                                 org_id=karma_id, project=projects[key], user=user
                             )

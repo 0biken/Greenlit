@@ -12,6 +12,7 @@ import pytest
 from django.db import connection
 from django.test import Client
 
+from apps.changes.models import ChangeRequest, ChangeTask, TaskKind
 from apps.core import services
 from apps.core.models import (
     CounterKind,
@@ -67,6 +68,21 @@ def world():
             services.create_project(owner_membership, f"{display} private", private_key)
             services.invite_member(owner_membership, org, f"invitee@{domain}", Role.VIEWER.value)
             next_number(shared.pk, org.pk, CounterKind.DEFECT)
+            change = ChangeRequest.objects.create(
+                org_id=org.id,
+                project=shared,
+                display_no=next_number(shared.pk, org.pk, CounterKind.CHANGE_REQUEST),
+                title=f"{display} sample change",
+                description=f"Update the {display} checkout flow.",
+                raised_by=owner,
+            )
+            ChangeTask.objects.create(
+                org_id=org.id,
+                change_request=change,
+                position=1,
+                kind=TaskKind.DEV_TASK,
+                title=f"Implement {display} sample change",
+            )
             assert ProjectMember.objects.filter(user=engineer).exists()
             job = Job.objects.create(org_id=org.id, kind="sample", state=JobState.DEAD)
             upload = stored_file(org, shared, f"{display} evidence.png")
@@ -299,9 +315,9 @@ def test_alpha_cannot_change_or_remove_bravos_people_invitations_or_project_memb
     """The write routes for managing an organisation, called by Alpha's owner with Bravo's IDs."""
     from apps.core.models import Invitation, ProjectMember
 
+    as_app_role()
     with org_scope(world.bravo.id):
         bravo_invite = Invitation.objects.get()
-    as_app_role()
     client = client_for(world.alpha_owner)
     headers = {"X-Org": "alpha-iso"}
     engineer, owner = world.bravo_engineer.id, world.bravo_owner.id
@@ -453,8 +469,10 @@ def test_alpha_cannot_reach_bravos_requirements_plans_or_cases_under_its_own_pro
     )
     assert screenshot_taken.status_code == 400
     set_scope(world.alpha.id, world.alpha_owner.pk)
-    assert SourceDocument.objects.count() == 2  # Alpha's PRD and screenshot set only
-    # Both assertions make explicit that the screenshot set is present and is the only extra source.
+    # The fixture includes a pasted PRD, a source screenshot set, and a screen-analysis set.
+    # The rejected foreign-file requests above must not add another source.
+    assert SourceDocument.objects.count() == 3
+    # Only the PRD is not a screenshot set.
     assert SourceDocument.objects.exclude(kind="screenshot_set").count() == 1
 
     # Alpha's own plan: open a draft, then try to bring Bravo's case and requirement into it.

@@ -30,6 +30,7 @@ A refund must go back to the card that paid for the order.
 def lab(settings, django_capture_on_commit_callbacks):
     """Jobs run inline once the request that queued them commits, as they do locally."""
     settings.AI_PROVIDER = SCRIPTED
+    settings.FEATURE_FLAGS = ["all"]
     Scripted.script()
     lab = Lab()
     lab.commits = django_capture_on_commit_callbacks

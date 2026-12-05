@@ -47,6 +47,12 @@ ROLES = [r.value for r in Role]
 _counter = itertools.count(1)
 
 
+@pytest.fixture(autouse=True)
+def enable_all_feature_flags(settings):
+    """Exercise authorization independently of per-deployment module rollout flags."""
+    settings.FEATURE_FLAGS = ["all"]
+
+
 def _letters(n: int) -> str:
     out = ""
     for _ in range(3):
