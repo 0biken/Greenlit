@@ -534,7 +534,7 @@ def test_importing_a_qa_report_creates_a_draft_defect_without_guessing_severity(
         target = lab.defect("Existing checkout defect")
         target.steps = "Existing reproduction steps"
         target.save(update_fields=["steps"])
-        draft = Defect.objects.get()
+        draft = Defect.objects.get(triage__source_document_id=source_id)
     merged = lab.call(
         lab.tester,
         "post",
