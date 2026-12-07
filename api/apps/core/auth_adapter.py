@@ -9,8 +9,8 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from cryptography.fernet import Fernet, MultiFernet
 from django.conf import settings
 from django.core.cache import cache
-from django.core.mail import send_mail
 
+from apps.core.email import send_transactional_email
 from apps.core.models import User
 
 LOCKOUT_WINDOW_SECONDS = 15 * 60
@@ -44,15 +44,14 @@ class AccountAdapter(DefaultAccountAdapter):
             f"login-alert:{key}", 1, LOCKOUT_WINDOW_SECONDS
         ):
             if User.objects.filter(email__iexact=email, is_active=True).exists():
-                send_mail(
+                send_transactional_email(
                     "Someone is trying to sign in to your Greenlit account",
                     "There were several failed sign-in attempts on your account in the last "
                     "15 minutes, so further attempts are being slowed down.\n\n"
                     "If this was you, wait a few minutes and try again, or reset your password. "
                     "If it was not you, no action is needed, but you may want to set up "
                     "two-step verification.",
-                    None,
-                    [email],
+                    email,
                 )
 
 

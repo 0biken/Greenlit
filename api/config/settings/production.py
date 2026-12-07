@@ -1,5 +1,16 @@
 from .base import *  # noqa: F403
 
+MAILERS = {
+    "default": {
+        "BACKEND": "anymail.backends.brevo.EmailBackend",
+    }
+}
+ANYMAIL = {
+    "BREVO_API_KEY": env("BREVO_API_KEY"),  # noqa: F405
+    "WEBHOOK_SECRET": env("BREVO_WEBHOOK_SECRET"),  # noqa: F405
+}
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")  # noqa: F405
+
 DEBUG = False
 
 SECURE_SSL_REDIRECT = True

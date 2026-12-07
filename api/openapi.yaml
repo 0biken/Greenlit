@@ -5095,8 +5095,13 @@ components:
           type: string
         status:
           type: string
+        email_delivery_blocked:
+          type: boolean
+          nullable: true
+          readOnly: true
       required:
       - email
+      - email_delivery_blocked
       - name
       - role
       - status

@@ -11,11 +11,11 @@ from functools import partial
 from math import ceil
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db.models import Sum
 from django.utils import timezone
 
 from apps.ai.models import AiCall, CallOutcome
+from apps.core.email import send_transactional_email
 from apps.core.models import Membership, MembershipStatus, Organisation, Role
 from apps.core.services import ServiceError
 
@@ -81,13 +81,12 @@ def ensure_allowance(org_id, now: datetime | None = None) -> Usage:
 
 
 def _warn(email: str, current: Usage) -> None:
-    send_mail(
+    send_transactional_email(
         "Greenlit: 80% of this month's AI allowance is used",
         f"{current.used} of {current.allowance} AI credits are used. At 100%, AI drafting "
         f"stops until {current.resets_on.day} {current.resets_on:%B}; everything else keeps "
         "working. An owner can top up.",
-        None,
-        [email],
+        email,
     )
 
 

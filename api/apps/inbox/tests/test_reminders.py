@@ -256,17 +256,17 @@ def test_an_alert_that_could_not_be_sent_is_sent_by_the_retry(lab, monkeypatch):
 
     d = lab.retest(lab.set(lab.defect(), "fixed"), "failed")
     lab.set(d, "closed")
-    real = reminders.send_mail
+    real = reminders.send_transactional_email
 
     def provider_down(*args, **kwargs):
         raise ConnectionError("provider down")
 
-    monkeypatch.setattr(reminders, "send_mail", provider_down)
+    monkeypatch.setattr(reminders, "send_transactional_email", provider_down)
     with pytest.raises(ConnectionError):
         remind(lab)
     assert told(lab) == [] and mail.outbox == []  # nobody is recorded as told
 
-    monkeypatch.setattr(reminders, "send_mail", real)
+    monkeypatch.setattr(reminders, "send_transactional_email", real)
     assert remind(lab)["critical"] == 5
     assert len(mail.outbox) == 5
 
@@ -275,13 +275,15 @@ def test_a_digest_that_could_not_be_sent_is_sent_by_the_retry(lab, monkeypatch):
     from apps.inbox import reminders
 
     lab.set(lab.defect(), "fixed")
-    real = reminders.send_mail
+    real = reminders.send_transactional_email
     monkeypatch.setattr(
-        reminders, "send_mail", lambda *a, **k: (_ for _ in ()).throw(ConnectionError())
+        reminders,
+        "send_transactional_email",
+        lambda *a, **k: (_ for _ in ()).throw(ConnectionError()),
     )
     with pytest.raises(ConnectionError), lab.scope():
         run_digest(lab.id, at(7, 5))
-    monkeypatch.setattr(reminders, "send_mail", real)
+    monkeypatch.setattr(reminders, "send_transactional_email", real)
     with lab.scope():
         assert run_digest(lab.id, at(7, 20)) == 1
     assert len(mail.outbox) == 1

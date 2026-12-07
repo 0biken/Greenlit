@@ -141,6 +141,12 @@ class MemberSerializer(serializers.Serializer):
     name = serializers.CharField(source="user.name")
     role = serializers.CharField()
     status = serializers.CharField()
+    email_delivery_blocked = serializers.SerializerMethodField(allow_null=True)
+
+    def get_email_delivery_blocked(self, membership) -> bool | None:
+        if not self.context.get("can_manage_members"):
+            return None
+        return membership.user.notification_email_undeliverable
 
 
 class RoleChangeSerializer(serializers.Serializer):
@@ -157,7 +163,10 @@ def members(request):
         .select_related("user")
         .order_by("created_at")
     )
-    return Response(MemberSerializer(rows, many=True).data)
+    can_manage_members = request._request.membership.role in {Role.OWNER, Role.ADMIN}
+    return Response(
+        MemberSerializer(rows, many=True, context={"can_manage_members": can_manage_members}).data
+    )
 
 
 @extend_schema(request=RoleChangeSerializer, responses={200: MemberSerializer, 204: None})

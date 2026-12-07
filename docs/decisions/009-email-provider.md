@@ -24,6 +24,22 @@ Brevo, transactional email only.
 - Set up SPF, DKIM and DMARC on the sending domain before beta (LAUNCH-TASKS C4).
 - Add Brevo to the sub-processor list (SEC "Vendors and compliance roadmap") with its data location, and sign its data processing agreement.
 
+## Implementation and owner handoff
+
+The application uses django-anymail in production; local development keeps Django's console
+backend. Email messages include both escaped HTML and plain-text alternatives. Anymail's tracking
+webhook records only a normalized permanent delivery issue against the matching current account
+address. Owners and admins see a warning in the organisation member list; retryable reminder
+emails are skipped for an address already reported as undeliverable.
+
+Before enabling production email, the owner must configure `BREVO_API_KEY`,
+`BREVO_WEBHOOK_SECRET` (a randomly generated `username:password` pair), and `DEFAULT_FROM_EMAIL`
+in the production secrets manager. Configure Brevo's transactional tracking webhook to call
+`https://<username>:<password>@<api-host>/anymail/brevo/tracking/` and select bounce, rejection,
+and complaint events. Disable open and click tracking in Brevo's account settings; its API does
+not expose per-message tracking controls. Complete the sender-domain SPF, DKIM, and DMARC records
+before sending to customers.
+
 ## Revisit when
 
 Delivery rates to major inboxes are poor, or volume makes another provider much cheaper.
