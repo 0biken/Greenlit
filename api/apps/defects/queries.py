@@ -137,6 +137,7 @@ def allowed_actions(defect: Defect, membership: Membership) -> dict:
 
 
 def detail(defect: Defect, membership: Membership) -> dict:
+    merged_into = defect.merged_into
     retests = list(defect.retests.select_related("tested_by").order_by("-tested_at"))
     retest_evidence = evidence_for(EvidenceTarget.RETEST, [r.pk for r in retests])
     found = None
@@ -218,8 +219,8 @@ def detail(defect: Defect, membership: Membership) -> dict:
         "actions": allowed_actions(defect, membership),
         "triage": triage_view(defect),
         "merged_into": (
-            {"display_id": bug_id(defect.merged_into), "title": defect.merged_into.title}
-            if defect.merged_into_id
+            {"display_id": bug_id(merged_into), "title": merged_into.title}
+            if merged_into is not None
             else None
         ),
     }

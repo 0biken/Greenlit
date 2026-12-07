@@ -330,6 +330,7 @@ def _detail(request, defect: Defect) -> Response:
         "created_by",
         "fixed_by",
         "decided_by",
+        "merged_into",
         "found_in_result__run",
         "found_in_result__case_revision__test_case",
     ).get(pk=defect.pk)
