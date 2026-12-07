@@ -3,22 +3,45 @@
 import django.db.models.deletion
 from django.db import migrations, models
 
+from apps.core.rls import validation_scope
+
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('defects', '0006_alter_defect_severity'),
+        ("defects", "0006_alter_defect_severity"),
     ]
 
     operations = [
+        validation_scope(),
         migrations.AddField(
-            model_name='defect',
-            name='merged_into',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='merged_drafts', to='defects.defect'),
+            model_name="defect",
+            name="merged_into",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="merged_drafts",
+                to="defects.defect",
+            ),
         ),
         migrations.AlterField(
-            model_name='defect',
-            name='review_state',
-            field=models.CharField(choices=[('draft', 'Draft'), ('accepted', 'Accepted'), ('rejected', 'Rejected'), ('merged', 'Merged')], default='accepted', max_length=10),
+            model_name="defect",
+            name="review_state",
+            field=models.CharField(
+                choices=[
+                    ("draft", "Draft"),
+                    ("accepted", "Accepted"),
+                    ("rejected", "Rejected"),
+                    ("merged", "Merged"),
+                ],
+                default="accepted",
+                max_length=10,
+            ),
+        ),
+        migrations.RunSQL(
+            "CREATE TRIGGER defects_defect_merged_into_id_same_org "
+            "BEFORE INSERT OR UPDATE ON defects_defect FOR EACH ROW "
+            "EXECUTE FUNCTION enforce_same_org('defects_defect', 'merged_into_id')",
+            "DROP TRIGGER defects_defect_merged_into_id_same_org ON defects_defect",
         ),
     ]

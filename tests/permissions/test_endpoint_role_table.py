@@ -11,6 +11,10 @@ import uuid
 from datetime import timedelta
 
 import pytest
+from django.db import connection
+from django.test import Client
+from django.utils import timezone
+
 from apps.ai.models import AiDraft
 from apps.changes.models import ChangeRequest, ChangeState, ChangeTask, TaskKind
 from apps.core.models import (
@@ -37,11 +41,8 @@ from apps.reports.sharing import create_link
 from apps.requirements.services import create_requirement
 from apps.runs.models import CaseResult
 from apps.runs.services import create_release, start_run
+from apps.sources import parsing as source_parsing
 from apps.sources import services as sources
-from django.db import connection
-from django.test import Client
-from django.utils import timezone
-
 from tests.support import HANDLED, api_endpoints, declared, stored_file, url_for
 
 pytestmark = pytest.mark.django_db
@@ -146,6 +147,10 @@ SAMPLES = {
         "reason": "Not a bug"
     },
     ("api/projects/<str:key>/defects/<str:defect_id>/write-up/", "post"): lambda ctx: {},
+    ("api/projects/<str:key>/defects/<str:defect_id>/merge/", "post"): lambda ctx: ctx[
+        "fresh_merge_case"
+    ](),
+    ("api/projects/<str:key>/sources/<uuid:source_id>/import-report/", "post"): lambda ctx: {},
     ("api/projects/<str:key>/releases/<str:version>/", "patch"): lambda ctx: {
         "due": (timezone.localdate() + timedelta(days=next(_counter))).isoformat()
     },
@@ -332,6 +337,37 @@ def _org_with_a_member_of_each_role():
         with org_scope(org.id):
             return str(stored_file(org, project, "error.png").pk)
 
+    merge_case = {}
+
+    def fresh_qa_report() -> str:
+        """A parsed legacy QA report, ready for an authorized import request."""
+        with org_scope(org.id):
+            stored = stored_file(org, project, "legacy-report.pdf", kind="qa_report")
+            document = sources.create_qa_report(
+                project, users[Role.QA_ENGINEER.value], file_id=stored.pk
+            )
+            sources.store_extraction(
+                document, source_parsing.parse_text("Checkout fails after payment.")
+            )
+        return str(document.pk)
+
+    def fresh_merge_case() -> dict:
+        """An imported draft and open target for the reviewed merge endpoint."""
+        with org_scope(org.id):
+            draft = create_defect(
+                project,
+                users[Role.QA_ENGINEER.value],
+                title="Imported checkout defect",
+                severity="",
+                origin="ai",
+                review_state="draft",
+            )
+            draft.triage = {"source_document_id": str(uuid.uuid4()), "source_title": "Legacy QA"}
+            draft.save(update_fields=["triage", "updated_at"])
+            target = create_defect(project, None, title="Existing checkout defect")
+        merge_case["draft_id"] = str(draft.display_no)
+        return {"target": str(target.display_no)}
+
     def fresh_reported_defect() -> str:
         """A bug reported from evidence, waiting for triage: each call triages its own."""
         with org_scope(org.id):
@@ -405,9 +441,7 @@ def _org_with_a_member_of_each_role():
                     position=position,
                     kind=TaskKind.DEV_TASK,
                     title="Update checkout flow",
-                    review_state=(
-                        "accepted" if change.state == ChangeState.APPROVED else "draft"
-                    ),
+                    review_state=("accepted" if change.state == ChangeState.APPROVED else "draft"),
                 ).pk
             )
 
@@ -544,15 +578,9 @@ def _org_with_a_member_of_each_role():
     signed_release = {"version": "6.0", "link_id": fresh_link}
     ctx = {
         "route_params": {
-            "api/projects/<str:key>/changes/<uuid:change_id>/": {
-                "change_id": fresh_change
-            },
-            "api/projects/<str:key>/changes/<uuid:change_id>/replan/": {
-                "change_id": fresh_change
-            },
-            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/": {
-                "change_id": fresh_change
-            },
+            "api/projects/<str:key>/changes/<uuid:change_id>/": {"change_id": fresh_change},
+            "api/projects/<str:key>/changes/<uuid:change_id>/replan/": {"change_id": fresh_change},
+            "api/projects/<str:key>/changes/<uuid:change_id>/tasks/": {"change_id": fresh_change},
             "api/projects/<str:key>/changes/<uuid:change_id>/tasks/<uuid:task_id>/review/": {
                 "change_id": fresh_change,
                 "task_id": fresh_task,
@@ -591,6 +619,12 @@ def _org_with_a_member_of_each_role():
             "api/projects/<str:key>/defects/<str:defect_id>/write-up/": {
                 "defect_id": fresh_reported_defect
             },
+            "api/projects/<str:key>/defects/<str:defect_id>/merge/": {
+                "defect_id": lambda: merge_case["draft_id"]
+            },
+            "api/projects/<str:key>/sources/<uuid:source_id>/import-report/": {
+                "source_id": fresh_qa_report
+            },
             screens_base: shot_params,
             screens_base + "read/": shot_params,
             screens_base + "to-plan/": shot_params,
@@ -604,6 +638,7 @@ def _org_with_a_member_of_each_role():
         },
         "fresh_member": fresh_member,
         "fresh_screenshot": fresh_screenshot,
+        "fresh_merge_case": fresh_merge_case,
         "fresh_plan": fresh_plan,
         "fresh_screenshots": fresh_screenshots,
         "fresh_evidence": fresh_evidence,
