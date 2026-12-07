@@ -10,6 +10,8 @@ quality targets.
 - `prds/`: three product requirement documents with human-written F1 answer keys.
 - `screenshots/`: two ordered screen sets with human-written F3 observations and flow keys.
 - `recordings/`: one short, synthetic checkout error recording with an F6 answer key.
+- `injection_pack.json`: 30 synthetic hostile-input cases spanning text, image/OCR, recording,
+  reporter-note, and change-request surfaces.
 
 The answer keys describe the expected content and source evidence. They are intentionally
 separate from the source material so an evaluator can compare drafts without leaking answers
@@ -85,8 +87,9 @@ The current runner reports requirement recall, reviewer keep-rate precision, and
 accuracy for PRD requirement drafts, plus case coverage and case keep rate when F2 captures are
 provided. `report_reviews` can carry human labels for each numeric claim in an F5 report, and
 `injection_results` can carry the results from M2-11 tests; neither makes or runs those reports
-or security tests itself. CI gating and real-provider evaluation are not configured yet. This
-synthetic set does not produce a beta-quality claim.
+or live-provider security tests itself. Current tests check the pack shape and prevent source
+text from closing prompt data sections. CI gating and real-provider evaluation are not configured
+yet. This synthetic set does not produce a beta-quality claim.
 
 All names, products, amounts, and UI content are fictional. The fixtures contain no real
 personal, payment, or customer data.
