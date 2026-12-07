@@ -2216,6 +2216,7 @@ export interface components {
             name: string;
             role: string;
             status: string;
+            readonly email_delivery_blocked: boolean | null;
         };
         MembershipSummary: {
             organisation: components["schemas"]["OrganisationSummary"];

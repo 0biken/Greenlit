@@ -1,5 +1,20 @@
 from .base import *  # noqa: F403
 
+MAILERS = {
+    "default": {
+        "BACKEND": "anymail.backends.brevo.EmailBackend",
+    }
+}
+ANYMAIL = {
+    "BREVO_API_KEY": env("BREVO_API_KEY", default=""),  # noqa: F405
+}
+BREVO_WEBHOOK_SECRET = env("BREVO_WEBHOOK_SECRET", default="")  # noqa: F405
+if BREVO_WEBHOOK_SECRET:
+    ANYMAIL["WEBHOOK_SECRET"] = BREVO_WEBHOOK_SECRET
+DEFAULT_FROM_EMAIL = env(  # noqa: F405
+    "DEFAULT_FROM_EMAIL", default="Greenlit <no-reply@example.com>"
+)
+
 DEBUG = False
 
 SECURE_SSL_REDIRECT = True

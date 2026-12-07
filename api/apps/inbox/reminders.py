@@ -22,10 +22,10 @@ from functools import partial
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.core.email import send_transactional_email
 from apps.core.models import Membership, MembershipStatus, Project, User
 from apps.core.policy import visible_projects
 from apps.core.project_settings import project_settings
@@ -124,7 +124,9 @@ class _Leads:
 
 
 def _send(to: User, subject: str, lines: list[str]) -> None:
-    send_mail(subject, "\n".join(lines), None, [to.email])
+    if to.notification_email_undeliverable:
+        return
+    send_transactional_email(subject, "\n".join(lines), to.email)
 
 
 def _critical_alert(member: Membership, item: Item) -> None:

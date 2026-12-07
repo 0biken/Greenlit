@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.sites",
     "rest_framework",
     "drf_spectacular",
+    "anymail",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",

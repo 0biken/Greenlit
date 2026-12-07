@@ -331,6 +331,29 @@ def test_members_do_not_include_other_organisations_people(team):
     assert [r["email"] for r in rows] == ["owner@example.com"]
 
 
+def test_only_owners_and_admins_see_email_delivery_warnings(team):
+    org, owner, invitee, _ = team
+    add_member(org, invitee, Role.DEVELOPER)
+    invitee.email_delivery_blocked_address = invitee.email
+    invitee.email_delivery_issue = "bounced"
+    invitee.save(
+        update_fields=[
+            "email_delivery_blocked_address",
+            "email_delivery_issue",
+            "updated_at",
+        ]
+    )
+    as_app_role()
+
+    owner_rows = signed_in(owner).get("/api/members/", headers={"X-Org": "team"}).json()
+    blocked_owner_row = next(row for row in owner_rows if row["email"] == invitee.email)
+    assert blocked_owner_row["email_delivery_blocked"] is True
+
+    engineer_rows = signed_in(invitee).get("/api/members/", headers={"X-Org": "team"}).json()
+    blocked_engineer_row = next(row for row in engineer_rows if row["email"] == invitee.email)
+    assert blocked_engineer_row["email_delivery_blocked"] is None
+
+
 # --- Projects -----------------------------------------------------------------------------
 
 

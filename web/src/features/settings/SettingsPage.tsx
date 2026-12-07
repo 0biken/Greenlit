@@ -35,6 +35,11 @@ export function SettingsPage() {
                 <span className="ledger-body">
                   <span className="project-name">{m.name || m.email}</span>
                   <span className="faint">{m.email}</span>
+                  {m.email_delivery_blocked ? (
+                    <span className="faint small" role="status">
+                      Notification email is undeliverable. Update the account email before relying on email alerts.
+                    </span>
+                  ) : null}
                   {m.status !== 'active' ? <span className="faint small">{m.status}</span> : null}
                 </span>
               </li>

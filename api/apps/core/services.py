@@ -12,11 +12,11 @@ from datetime import timedelta
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.core import audit
+from apps.core.email import send_transactional_email
 from apps.core.models import (
     Invitation,
     Membership,
@@ -140,7 +140,7 @@ def invite_member(inviter: Membership, org: Organisation, email: str, role: str)
             f"Greenlit as {Role(role).label}.\n\nAccept the invitation: {link}\n\n"
             f"The link works for {settings.INVITE_TTL_DAYS} days."
         )
-        transaction.on_commit(lambda: send_mail(subject, body, None, [email]))
+        transaction.on_commit(lambda: send_transactional_email(subject, body, email))
     return invitation
 
 

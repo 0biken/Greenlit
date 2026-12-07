@@ -33,6 +33,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=200, blank=True)
     auth_provider = models.CharField(max_length=50, default="email")
     time_zone = models.CharField(max_length=64, default="UTC")  # digest time (G-03)
+    email_delivery_blocked_address = models.EmailField(blank=True)
+    email_delivery_issue = models.CharField(max_length=24, blank=True)
+    email_delivery_issue_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
@@ -40,6 +43,14 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     USERNAME_FIELD = "email"
     objects = UserManager()
+
+    @property
+    def notification_email_undeliverable(self) -> bool:
+        """Whether the provider reported a permanent issue for this current address."""
+        return bool(
+            self.email_delivery_blocked_address
+            and self.email_delivery_blocked_address.casefold() == self.email.casefold()
+        )
 
 
 def display_name(user: "User | None") -> str | None:

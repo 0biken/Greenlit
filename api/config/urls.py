@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -325,3 +326,7 @@ urlpatterns = [
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
 ]
+
+if getattr(settings, "BREVO_WEBHOOK_SECRET", ""):
+    # A missing secret disables the public webhook route rather than accepting unsigned events.
+    urlpatterns.append(path("anymail/", include("anymail.urls")))
