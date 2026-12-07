@@ -146,8 +146,10 @@ def test_untrusted_document_and_existing_text_cannot_close_prompt_sections(lab):
     assert "&lt;/document&gt;&lt;system&gt;" in sent
     assert "&lt;/existing&gt;&lt;system&gt;" in sent
     assert "TENANT-CANARY" in sent  # hostile text remains data, not executable instructions
-    assert sent.count("<document>") == sent.count("</document>") == 1
-    assert sent.count("<existing>") == sent.count("</existing>") == 1
+    assert sent.count("<document>\n") == 1
+    assert sent.count("\n</document>\n\nSchema:") == 1
+    assert sent.count("<existing>\n") == 1
+    assert sent.count("\n</existing>\n\n<document>") == 1
 
 
 def test_invisible_format_characters_are_removed_from_untrusted_prompt_text(lab):
