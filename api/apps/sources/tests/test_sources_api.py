@@ -7,6 +7,7 @@ from apps.ai.models import AiCall, AiDraft, AiDroppedItem
 from apps.ai.providers import ProviderUnavailable
 from apps.ai.tests.fakes import SCRIPTED, Scripted
 from apps.core.models import AuditEvent, Job, Organisation, Project
+from apps.defects.models import Defect
 from apps.files.models import FileState, StoredFile
 from apps.files.storage import get_storage
 from apps.requirements.models import Requirement
@@ -302,12 +303,12 @@ def test_drafting_again_skips_passages_that_already_have_a_draft_and_costs_nothi
 # --- Uploaded files ------------------------------------------------------------------------------
 
 
-def upload(lab, name: str, data: bytes, state=FileState.AVAILABLE, detected="markdown"):
+def upload(lab, name: str, data: bytes, state=FileState.AVAILABLE, detected="markdown", kind="prd"):
     with lab.scope():
         stored = lab.file(name)
         get_storage().put_bytes(stored.storage_key, data)
         StoredFile.objects.filter(pk=stored.pk).update(
-            kind="prd", state=state, detected_type=detected
+            kind=kind, state=state, detected_type=detected
         )
     return stored
 
@@ -434,6 +435,40 @@ def test_an_uploaded_prd_is_parsed_then_drafted(lab):
         evidence = lab.file("shot.png")
     not_prd = lab.call(lab.tester, "post", f"{P}/sources/", {"file_id": str(evidence.pk)})
     assert not_prd.status_code == 400
+
+
+def test_a_qa_report_is_extracted_without_becoming_a_prd_or_a_defect(lab):
+    from io import BytesIO
+
+    from docx import Document
+
+    document = Document()
+    document.add_heading("Checkout regression", level=1)
+    document.add_paragraph("The saved card checkout displays a blank page.")
+    contents = BytesIO()
+    document.save(contents)
+    stored = upload(
+        lab,
+        "legacy-report.docx",
+        contents.getvalue(),
+        detected="docx",
+        kind="qa_report",
+    )
+    with lab.commits(execute=True):
+        made = lab.call(
+            lab.tester,
+            "post",
+            f"{P}/sources/",
+            {"qa_report_file_id": str(stored.pk)},
+        )
+    assert made.status_code == 201, made.content
+    body = source(lab, made.json()["id"])
+    assert body["kind"] == "qa_report" and body["state"] == "ready"
+    assert body["drafts"] == 0
+    assert "The saved card checkout displays a blank page." in body["text_pages"][0]["text"]
+    with lab.scope():
+        assert list(Job.objects.values_list("kind", flat=True)) == ["parse_source"]
+        assert not Defect.objects.exists()
 
 
 def test_a_source_waits_for_its_file_to_pass_the_scan(lab):

@@ -46,7 +46,8 @@ def parse_source(job, source_id: str) -> None:
     job.set_progress(
         2, 2, f"Read {len(parsed.pages)} {'page' if len(parsed.pages) == 1 else 'pages'}"
     )
-    services._draft_if_allowed(document, document.created_by)
+    if document.kind != "qa_report":
+        services._draft_if_allowed(document, document.created_by)
 
 
 def _pages_label(pages: list[dict], start: int, end: int) -> str:

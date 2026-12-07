@@ -15,7 +15,7 @@ How a PRD becomes reviewed requirements (FR-PLAN-01, FR-PLAN-02, FR-PLAN-04; AI 
 | Call (under `/api/projects/{key}/`) | Who | Does |
 | --- | --- | --- |
 | `GET sources/` | Anyone on the project | The project's sources with state, progress and draft counts |
-| `POST sources/` | Testers | `{file_id, title?}` for an uploaded PRD; `{title, text}` for pasted text; or an ordered screenshot set |
+| `POST sources/` | Testers | `{file_id, title?}` for an uploaded PRD; `{qa_report_file_id, title?}` for an uploaded PDF/DOCX QA report; `{title, text}` for pasted PRD text; or an ordered screenshot set |
 | `GET sources/{id}/` | Anyone | The text by page, ordered screenshots, drafts with provenance, gaps, dropped count and job progress |
 | `POST sources/{id}/draft/` | Testers | Draft again. Passages that already have a draft are skipped; unchanged text is not paid for twice |
 | `POST sources/{id}/accept/` | Testers | Accept up to 20 drafts at once |
@@ -69,4 +69,4 @@ In every case the document is kept and requirements can still be added by hand.
 - **PDF sections are pages.** Headings in a PDF cannot be told from body text reliably, so each page is one section. Markdown and DOCX use their headings.
 - **DOCX pages are by length**, about 3,000 characters each, because Word files do not store page breaks in a readable way.
 - **Progress is polled** every two seconds (D-010 is open). Locally there is no worker, so drafting finishes inside the request that started it and progress is never seen moving.
-- Screenshot sets can be stored and reviewed in order. AI screen-idea drafting remains M7-02; old QA reports remain M7-04 and M7-05.
+- Screenshot sets can be stored and reviewed in order. AI screen-idea drafting is M7-02. QA reports can be uploaded and text-extracted as sources; embedded image extraction and defect drafting remain M7-04/M7-05.

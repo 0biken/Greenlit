@@ -94,6 +94,9 @@ class ScreenshotInputSerializer(serializers.Serializer):
 class SourceCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200, required=False, allow_blank=True)
     file_id = serializers.UUIDField(required=False, help_text="A file uploaded with kind prd")
+    qa_report_file_id = serializers.UUIDField(
+        required=False, help_text="A PDF or DOCX uploaded with kind qa_report"
+    )
     text = serializers.CharField(
         max_length=services.MAX_PASTED_CHARS, required=False, help_text="Or the PRD pasted as text"
     )
@@ -146,9 +149,16 @@ def sources(request, key: str):
     body = SourceCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data
-    modes = [bool(data.get("file_id")), bool(data.get("text")), bool(data.get("screens"))]
+    modes = [
+        bool(data.get("file_id")),
+        bool(data.get("qa_report_file_id")),
+        bool(data.get("text")),
+        bool(data.get("screens")),
+    ]
     if sum(modes) != 1:
-        raise ValidationError({"detail": "Send one uploaded file, pasted text or screenshot set."})
+        raise ValidationError(
+            {"detail": "Send one uploaded PRD, QA report, pasted text or screenshot set."}
+        )
     if data.get("screens"):
         made = _run(
             services.create_screenshot_set,
@@ -164,6 +174,14 @@ def sources(request, key: str):
             project,
             request.user,
             file_id=data["file_id"],
+            title=data.get("title", ""),
+        )
+    elif data.get("qa_report_file_id"):
+        made = _run(
+            services.create_qa_report,
+            project,
+            request.user,
+            file_id=data["qa_report_file_id"],
             title=data.get("title", ""),
         )
     else:

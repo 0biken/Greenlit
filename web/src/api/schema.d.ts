@@ -3032,6 +3032,11 @@ export interface components {
              * @description A file uploaded with kind prd
              */
             file_id?: string;
+            /**
+             * Format: uuid
+             * @description A PDF or DOCX uploaded with kind qa_report
+             */
+            qa_report_file_id?: string;
             /** @description Or the PRD pasted as text */
             text?: string;
             /** @default false */

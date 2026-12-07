@@ -7078,6 +7078,10 @@ components:
           type: string
           format: uuid
           description: A file uploaded with kind prd
+        qa_report_file_id:
+          type: string
+          format: uuid
+          description: A PDF or DOCX uploaded with kind qa_report
         text:
           type: string
           description: Or the PRD pasted as text
