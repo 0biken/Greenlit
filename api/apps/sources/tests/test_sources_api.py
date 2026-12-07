@@ -471,6 +471,62 @@ def test_a_qa_report_is_extracted_without_becoming_a_prd_or_a_defect(lab):
         assert not Defect.objects.exists()
 
 
+def test_importing_a_qa_report_creates_a_draft_defect_without_guessing_severity(lab):
+    from io import BytesIO
+
+    from docx import Document
+
+    report = "Checkout failed after payment. The user could not complete the transaction."
+    word = Document()
+    word.add_paragraph(report)
+    contents = BytesIO()
+    word.save(contents)
+    stored = upload(
+        lab, "legacy-report.docx", contents.getvalue(), detected="docx", kind="qa_report"
+    )
+    with lab.commits(execute=True):
+        made = lab.call(lab.tester, "post", f"{P}/sources/", {"qa_report_file_id": str(stored.pk)})
+    source_id = made.json()["id"]
+    Scripted.script(
+        {
+            "defects": [
+                {
+                    "title": "Checkout failed after payment",
+                    "reported_text_quote": "Checkout failed after payment.",
+                    "steps": [],
+                    "expected": "",
+                    "actual": "The user could not complete the transaction.",
+                    "severity": "critical",
+                    "severity_text": "",
+                    "duplicates": [],
+                }
+            ],
+            "gaps": [],
+        }
+    )
+
+    with lab.commits(execute=True):
+        response = lab.call(
+            lab.tester,
+            "post",
+            f"{P}/sources/{source_id}/import-report/",
+            {},
+        )
+
+    assert response.status_code == 200, response.content
+    with lab.scope():
+        defect = Defect.objects.get()
+        assert defect.review_state == "draft"
+        assert defect.severity == ""
+        assert defect.reporter_note == "Checkout failed after payment."
+        assert defect.triage["source_document_id"] == source_id
+        assert defect.triage["severity_suggestion"] == ""
+        assert defect.triage["state"] == "drafted"
+    body = source(lab, source_id)
+    assert body["imported_defects"] == 1
+    assert body["actions"]["import_report"] is False
+
+
 def test_a_source_waits_for_its_file_to_pass_the_scan(lab):
     stored = upload(lab, "checkout.md", PRD.encode(), state=FileState.SCANNING)
     with lab.commits(execute=True):

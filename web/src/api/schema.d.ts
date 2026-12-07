@@ -1593,6 +1593,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/sources/{source_id}/import-report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Start F4: turn a parsed legacy QA report into human-reviewable defect drafts. */
+        post: operations["projects_sources_import_report_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/summary/": {
         parameters: {
             query?: never;
@@ -1898,7 +1915,7 @@ export interface components {
             id: string;
             display_id: string;
             title: string;
-            severity: components["schemas"]["SeverityEnum"];
+            severity: components["schemas"]["SeverityEnum"] | components["schemas"]["BlankEnum"];
             tracker_status: components["schemas"]["TrackerStatusEnum"];
             qa_status: components["schemas"]["QaStatusEnum"];
             shown_as: string;
@@ -1939,7 +1956,7 @@ export interface components {
             id: string;
             display_id: string;
             title: string;
-            severity: components["schemas"]["SeverityEnum"];
+            severity: components["schemas"]["SeverityEnum"] | components["schemas"]["BlankEnum"];
             tracker_status: components["schemas"]["TrackerStatusEnum"];
             qa_status: components["schemas"]["QaStatusEnum"];
             shown_as: string;
@@ -3024,6 +3041,7 @@ export interface components {
         };
         SourceActions: {
             review: boolean;
+            import_report: boolean;
         };
         SourceCreate: {
             title?: string;
@@ -3062,6 +3080,7 @@ export interface components {
             rejected: number;
             job: components["schemas"]["JobProgress"] | null;
             screenshot_count: number;
+            imported_defects: number;
             screens: components["schemas"]["SourceScreenshot"][];
             text_pages: components["schemas"]["SourcePage"][];
             items: components["schemas"]["SourceItem"][];
@@ -3114,6 +3133,7 @@ export interface components {
             rejected: number;
             job: components["schemas"]["JobProgress"] | null;
             screenshot_count: number;
+            imported_defects: number;
         };
         SourceScreenshot: {
             /** Format: uuid */
@@ -3222,6 +3242,9 @@ export interface components {
             duplicates: components["schemas"]["Duplicate"][];
             suggested_assignee: components["schemas"]["Person"] | null;
             job: components["schemas"]["TriageJob"] | null;
+            /** Format: uuid */
+            source_document_id: string | null;
+            source_document_title: string;
         };
         /**
          * @description * `waiting` - waiting
@@ -6162,6 +6185,28 @@ export interface operations {
         };
     };
     projects_sources_draft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+        };
+    };
+    projects_sources_import_report_create: {
         parameters: {
             query?: never;
             header?: never;

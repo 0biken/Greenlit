@@ -129,7 +129,7 @@ export function DefectsList() {
                   <span className="defect-title">{d.title}</span>
                 </span>
                 <span className="defect-meta">
-                  <span>{SEVERITY_WORD[d.severity]}</span>
+                  <span>{d.severity ? SEVERITY_WORD[d.severity] : 'Severity not stated'}</span>
                   {d.owner_name ? <span>{d.owner_name}</span> : <span>No owner</span>}
                   {d.release ? <span className="mono">{d.release}</span> : null}
                 </span>

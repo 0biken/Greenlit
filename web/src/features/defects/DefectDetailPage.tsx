@@ -76,7 +76,7 @@ export function DefectDetailPage() {
           </h1>
           <p className="page-sub defect-facts">
             <StatusChip status={d.chip} word={d.shown_as} />
-            <span>{SEVERITY_WORD[d.severity]} severity</span>
+            <span>{d.severity ? `${SEVERITY_WORD[d.severity]} severity` : 'Severity not stated'}</span>
             <span>{d.owner_name ? `Owner: ${d.owner_name}` : 'No owner'}</span>
             <span>{d.assignee_name ? `Developer: ${d.assignee_name}` : 'No developer yet'}</span>
             {d.area ? <span>Area: {d.area}</span> : null}
@@ -95,6 +95,14 @@ export function DefectDetailPage() {
 
       <div className="defect-layout">
         <section className="defect-record" aria-label="The defect">
+          {d.triage?.source_document_id ? (
+            <p className="faint small">
+              Imported from{' '}
+              <Link to={`${base}/sources/${d.triage.source_document_id}`}>
+                {d.triage.source_document_title || 'the QA report'}
+              </Link>
+            </p>
+          ) : null}
           <Field label="Steps to reproduce" text={d.steps} />
           <Field label="Expected" text={d.expected} />
           <Field label="Actual" text={d.actual} />

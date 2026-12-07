@@ -222,8 +222,8 @@ Not engineering work, but the build gate depends on it.
 - [x] **M7-01** Ordered screenshot source sets: upload 1 to 30 scanned project screenshots, preserve submitted order and editable names, require test-data confirmation, and render the ordered gallery. Same-org/project checks and permission/isolation coverage apply through the source endpoints (FR-SHOT-01; SEC §7).
 - [x] **M7-02** F3 `draft_screen_ideas`: per screen, identify visible elements and test ideas tied to a region box (0 to 1), validate long/empty/error/loading cases, and mark unverifiable behaviour as an assumption (FR-SHOT-02; AI §3 F3). Done: the `apps/screens` workflow batches up to 6 images per call; `check_screen_ideas` drops outside-image regions and unknown screens. Tests are in `apps/screens/tests`. Live Gemini was not verified (503s on 2026-11-30).
 - [x] **M7-03** Convert an accepted screen idea into a draft case that follows normal draft review. Done: accepted ideas become AI-origin cases citing screen and region (`source_locator`) (FR-SHOT-03).
-- [~] **M7-04** QA report intake started: PDF/DOCX uploads are stored as `qa_report` sources and their text is extracted for review; embedded image extraction and evidence linking remain (FR-IMP-01).
-- [ ] **M7-05** F4 `import_report`: draft defects keeping the reporter's wording; severity left empty unless stated; only adjacent images attached; possible duplicates suggested, never merged automatically. Each proposal can be accepted, edited, merged or rejected (FR-IMP-02; AI §3 F4; G-09).
+- [~] **M7-04** PDF/DOCX uploads are stored as `qa_report` sources and their text is extracted for review; embedded image extraction and evidence linking remain (FR-IMP-01).
+- [~] **M7-05** F4 imports text-anchored defect drafts for human triage; severity stays empty without a report quote and duplicate suggestions never merge automatically. Adjacent embedded images and explicit merge handling remain (FR-IMP-02; AI §3 F4; G-09).
 
 ## M8. Release readiness, report and sign-off (weeks 12 to 13)
 

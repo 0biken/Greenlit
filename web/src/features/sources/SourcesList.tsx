@@ -133,6 +133,7 @@ export function SourcesList() {
                     {s.added_by ? ` by ${s.added_by}` : ''}
                   </span>
                   {s.accepted ? <span>{s.accepted} accepted</span> : null}
+                  {s.imported_defects ? <span>{s.imported_defects} defects to triage</span> : null}
                 </span>
                 <span className="defect-status">
                   {s.drafts ? (

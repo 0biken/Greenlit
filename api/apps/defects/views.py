@@ -31,7 +31,7 @@ class DefectRowSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     display_id = serializers.CharField()
     title = serializers.CharField()
-    severity = serializers.ChoiceField(choices=Priority.choices)
+    severity = serializers.ChoiceField(choices=Priority.choices, allow_blank=True)
     tracker_status = serializers.ChoiceField(choices=TrackerStatus.choices)
     qa_status = serializers.ChoiceField(choices=QaStatus.choices)
     shown_as = serializers.CharField()
@@ -136,6 +136,8 @@ class TriageViewSerializer(serializers.Serializer):
     duplicates = DuplicateSerializer(many=True)
     suggested_assignee = PersonSerializer(allow_null=True)
     job = TriageJobSerializer(allow_null=True)
+    source_document_id = serializers.UUIDField(allow_null=True)
+    source_document_title = serializers.CharField(allow_blank=True)
 
 
 class DefectDetailSerializer(DefectRowSerializer):

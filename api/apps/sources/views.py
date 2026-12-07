@@ -14,7 +14,7 @@ from apps.core.policy import Action, project_or_404, requires
 from apps.core.views_jobs import JobProgressSerializer
 from apps.core.views_orgs import _run
 from apps.requirements.views import requirement_or_404
-from apps.sources import queries, services
+from apps.sources import importing, queries, services
 from apps.sources.models import SourceDocument, SourceKind, SourceState
 
 # --- shapes ----------------------------------------------------------------------------------
@@ -46,6 +46,7 @@ class SourceRowSerializer(serializers.Serializer):
     rejected = serializers.IntegerField()
     job = JobProgressSerializer(allow_null=True)
     screenshot_count = serializers.IntegerField()
+    imported_defects = serializers.IntegerField()
 
 
 class SourcePageSerializer(serializers.Serializer):
@@ -73,6 +74,7 @@ class SourceItemSerializer(serializers.Serializer):
 
 class SourceActionsSerializer(serializers.Serializer):
     review = serializers.BooleanField()
+    import_report = serializers.BooleanField()
 
 
 class SourceDetailSerializer(SourceRowSerializer):
@@ -222,6 +224,16 @@ def draft(request, key: str, source_id: UUID):
     skipped, and unchanged text costs nothing."""
     document = source_or_404(project_or_404(request, key), source_id)
     _run(services.queue_drafting, document, request.user)
+    return _detail(request, document)
+
+
+@extend_schema(request=None, responses=SourceDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.WRITE_TESTING), flag_required("plan")])
+def import_report(request, key: str, source_id: UUID):
+    """Start F4: turn a parsed legacy QA report into human-reviewable defect drafts."""
+    document = source_or_404(project_or_404(request, key), source_id)
+    _run(importing.queue_import, document, request.user)
     return _detail(request, document)
 
 

@@ -76,7 +76,9 @@ def create_defect(
 ) -> Defect:
     if not title.strip():
         raise ServiceError("Give the defect a title.")
-    if severity not in Priority.values:
+    if severity not in Priority.values and not (
+        severity == "" and review_state == ReviewState.DRAFT
+    ):
         raise ServiceError("Choose a severity: Critical, High, Medium or Low.")
     if found_in_result is not None:
         if found_in_result.run.project_id != project.pk:

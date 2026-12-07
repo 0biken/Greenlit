@@ -34,7 +34,9 @@ class Defect(TenantModel):
     steps = models.TextField(blank=True)
     expected = models.TextField(blank=True)
     actual = models.TextField(blank=True)
-    severity = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    severity = models.CharField(
+        max_length=10, choices=Priority.choices, default=Priority.MEDIUM, blank=True
+    )
     tracker_status = models.CharField(
         max_length=12, choices=TrackerStatus.choices, default=TrackerStatus.OPEN
     )

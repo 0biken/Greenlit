@@ -216,6 +216,7 @@ def triage_view(defect: Defect) -> dict | None:
         return None
     from apps.core.jobs import describe
     from apps.core.models import Job, User
+    from apps.sources.models import SourceDocument
 
     info = defect.triage or {}
     duplicates = []
@@ -234,6 +235,9 @@ def triage_view(defect: Defect) -> dict | None:
         if user is not None:
             suggested = {"id": user.pk, "name": display_name(user)}
     job = Job.objects.filter(pk=defect.job_id).first() if defect.job_id else None
+    source = SourceDocument.objects.filter(
+        pk=info.get("source_document_id"), project_id=defect.project_id
+    ).first()
     return {
         "state": info.get("state", "waiting"),
         "note": defect.reporter_note,
@@ -243,4 +247,6 @@ def triage_view(defect: Defect) -> dict | None:
         "duplicates": duplicates,
         "suggested_assignee": suggested,
         "job": describe(job),
+        "source_document_id": source.pk if source else None,
+        "source_document_title": source.title if source else "",
     }

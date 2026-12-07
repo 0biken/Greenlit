@@ -777,6 +777,16 @@ export function useReview(key: string, sourceId: string) {
   })
 }
 
+/** Start importing human-reviewable defect drafts from a legacy QA report. */
+export function useImportReport(key: string, sourceId: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: () =>
+      api<SourceDetail>(`${project(key)}/sources/${sourceId}/import-report/`, { method: 'POST' }),
+    onSuccess: invalidate,
+  })
+}
+
 // ---- cases drafted by AI -----------------------------------------------------------------------
 
 export const useCaseDrafts = (key: string, planId: string) =>

@@ -277,6 +277,11 @@ urlpatterns = [
         name="recommendations",
     ),
     path("api/projects/<str:key>/defects/", defect_views.defects, name="defects"),
+    path(
+        "api/projects/<str:key>/sources/<uuid:source_id>/import-report/",
+        source_views.import_report,
+        name="source-import-report",
+    ),
     # Before the detail route, which would otherwise read "report" as a defect ID.
     path("api/projects/<str:key>/defects/report/", defect_views.report, name="defect-report"),
     path(
