@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -24,8 +25,6 @@ from apps.sources import views as source_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    # Brevo tracking events (HTTP Basic auth is enforced by django-anymail).
-    path("anymail/", include("anymail.urls")),
     # Sign-in for the single-page app (decision 012). `accounts/` stays only for the
     # social provider callbacks; allauth's own pages are switched off (HEADLESS_ONLY).
     path("_allauth/", include("allauth.headless.urls")),
@@ -327,3 +326,7 @@ urlpatterns = [
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
 ]
+
+if getattr(settings, "BREVO_WEBHOOK_SECRET", ""):
+    # A missing secret disables the public webhook route rather than accepting unsigned events.
+    urlpatterns.append(path("anymail/", include("anymail.urls")))

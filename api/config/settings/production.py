@@ -6,10 +6,14 @@ MAILERS = {
     }
 }
 ANYMAIL = {
-    "BREVO_API_KEY": env("BREVO_API_KEY"),  # noqa: F405
-    "WEBHOOK_SECRET": env("BREVO_WEBHOOK_SECRET"),  # noqa: F405
+    "BREVO_API_KEY": env("BREVO_API_KEY", default=""),  # noqa: F405
 }
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")  # noqa: F405
+BREVO_WEBHOOK_SECRET = env("BREVO_WEBHOOK_SECRET", default="")  # noqa: F405
+if BREVO_WEBHOOK_SECRET:
+    ANYMAIL["WEBHOOK_SECRET"] = BREVO_WEBHOOK_SECRET
+DEFAULT_FROM_EMAIL = env(  # noqa: F405
+    "DEFAULT_FROM_EMAIL", default="Greenlit <no-reply@example.com>"
+)
 
 DEBUG = False
 

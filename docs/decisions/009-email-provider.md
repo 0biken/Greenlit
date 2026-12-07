@@ -34,7 +34,8 @@ emails are skipped for an address already reported as undeliverable.
 
 Before enabling production email, the owner must configure `BREVO_API_KEY`,
 `BREVO_WEBHOOK_SECRET` (a randomly generated `username:password` pair), and `DEFAULT_FROM_EMAIL`
-in the production secrets manager. Configure Brevo's transactional tracking webhook to call
+in the production secrets manager before enabling email. Without the webhook secret the public
+tracking route is not registered. Configure Brevo's transactional tracking webhook to call
 `https://<username>:<password>@<api-host>/anymail/brevo/tracking/` and select bounce, rejection,
 and complaint events. Disable open and click tracking in Brevo's account settings; its API does
 not expose per-message tracking controls. Complete the sender-domain SPF, DKIM, and DMARC records
