@@ -6,8 +6,10 @@ be built, tested and shown. A real provider is one more class here and a setting
 """
 
 import base64
+import html
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import cache
 from typing import Any, Protocol
@@ -56,11 +58,19 @@ class Provider(Protocol):
 
 def prompt(request: Request) -> str:
     """The one message a real provider is sent: rules first, then the data in its sections."""
+    existing = _untrusted_text(request.existing)
+    document = _untrusted_text(request.document)
     return (
-        f"{request.instructions}\n\n<existing>\n{request.existing}\n</existing>\n\n"
-        f"<document>\n{request.document}\n</document>\n\n"
+        f"{request.instructions}\n\n<existing>\n{existing}\n</existing>\n\n"
+        f"<document>\n{document}\n</document>\n\n"
         f"Schema:\n{json.dumps(request.schema, sort_keys=True)}"
     )
+
+
+def _untrusted_text(value: str) -> str:
+    """Keep user data inside its prompt section by escaping markup and removing format chars."""
+    without_format_chars = "".join(char for char in value if unicodedata.category(char) != "Cf")
+    return html.escape(without_format_chars, quote=False)
 
 
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
