@@ -150,7 +150,10 @@ def test_only_testers_add_sources_and_review_drafts(lab):
         assert paste(lab, user=user).status_code == 403
         assert review(lab, 1, user=user, decision="accepted").status_code == 403
         assert lab.call(user, "post", f"{P}/sources/{source_id}/draft/", {}).status_code == 403
-        assert source(lab, source_id, user=user)["actions"] == {"review": False}
+        assert source(lab, source_id, user=user)["actions"] == {
+            "review": False,
+            "import_report": False,
+        }
         assert lab.call(user, "get", f"{P}/sources/").status_code == 200
     other = Lab(slug="other", key="OTH")
     assert lab.call(other.tester, "get", f"{P}/sources/{source_id}/").status_code == 404
