@@ -19,6 +19,7 @@ const STATES = [
   { id: 'verified', label: 'Verified' },
   { id: 'decided', label: "Won't fix or deferred" },
   { id: 'dismissed', label: 'Not a bug' },
+  { id: 'merged', label: 'Merged' },
 ]
 
 export const SEVERITY_WORD = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const

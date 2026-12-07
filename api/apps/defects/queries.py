@@ -8,7 +8,7 @@ from apps.core.models import AuditEvent, CounterKind, Membership, Project, displ
 from apps.core.numbering import format_display_id
 from apps.core.policy import Action, can
 from apps.defects import status
-from apps.defects.models import Defect, QaStatus, TrackerStatus
+from apps.defects.models import Defect, DefectReviewState, QaStatus, TrackerStatus
 from apps.plans.models import CaseRequirement
 from apps.runs.models import EvidenceTarget
 from apps.runs.queries import evidence_for
@@ -29,6 +29,7 @@ STATES: dict[str, Q] = {
     "verified": _TRIAGED & Q(qa_status=QaStatus.VERIFIED),
     "decided": _TRIAGED & Q(qa_status__in=DECIDED),
     "dismissed": Q(review_state=ReviewState.REJECTED),
+    "merged": Q(review_state=DefectReviewState.MERGED),
 }
 
 
@@ -43,7 +44,7 @@ def defect_list(
     if state in STATES:
         rows = rows.filter(STATES[state])
     else:
-        rows = rows.exclude(review_state=ReviewState.REJECTED)
+        rows = rows.exclude(review_state__in=(ReviewState.REJECTED, DefectReviewState.MERGED))
     if severity:
         rows = rows.filter(severity=severity)
     if release:
@@ -82,6 +83,14 @@ def list_row(defect: Defect) -> dict:
     }
 
 
+def _merged_history(after: dict) -> str:
+    page = after.get("source_page")
+    location = f", page {page}" if page else ""
+    return (
+        f"merged a draft from {after.get('source_title', 'a QA report')}{location} into this defect"
+    )
+
+
 HISTORY = {
     "defect.created": lambda a: "filed this defect",
     "defect.edited": lambda a: "edited " + ", ".join(a.get("fields", [])),
@@ -96,6 +105,7 @@ HISTORY = {
     "defect.decided": lambda a: "marked it " + str(a.get("qa_status", "")).replace("_", " "),
     "defect.triaged": lambda a: "triaged it as " + str(a.get("severity", "")),
     "defect.dismissed": lambda a: "dismissed it: not a bug",
+    "defect.merged": _merged_history,
 }
 
 
@@ -207,6 +217,11 @@ def detail(defect: Defect, membership: Membership) -> dict:
         "history": history,
         "actions": allowed_actions(defect, membership),
         "triage": triage_view(defect),
+        "merged_into": (
+            {"display_id": bug_id(defect.merged_into), "title": defect.merged_into.title}
+            if defect.merged_into_id
+            else None
+        ),
     }
 
 

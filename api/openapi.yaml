@@ -1036,6 +1036,7 @@ paths:
           enum:
           - decided
           - dismissed
+          - merged
           - needs_retest
           - needs_triage
           - open
@@ -1095,6 +1096,7 @@ paths:
           enum:
           - decided
           - dismissed
+          - merged
           - needs_retest
           - needs_triage
           - open
@@ -1336,6 +1338,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/merge/:
+    post:
+      operationId: projects_defects_merge_create
+      description: Merge a report-import draft into an open defect; preserve both
+        audit records.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
           description: ''
   /api/projects/{key}/defects/{defect_id}/retests/:
     post:
@@ -4398,6 +4439,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/TriageView'
           nullable: true
+        merged_into:
+          allOf:
+          - $ref: '#/components/schemas/MergedInto'
+          nullable: true
       required:
       - actions
       - actual
@@ -4418,6 +4463,7 @@ components:
       - found_in
       - history
       - id
+      - merged_into
       - origin
       - owner_id
       - owner_name
@@ -5154,6 +5200,24 @@ components:
       - organisation
       - role
       - status
+    MergeImported:
+      type: object
+      properties:
+        target:
+          type: string
+          maxLength: 30
+      required:
+      - target
+    MergedInto:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+      required:
+      - display_id
+      - title
     NextActionEnum:
       enum:
       - retest

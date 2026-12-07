@@ -438,6 +438,7 @@ def check_imported_defects(
                 **item,
                 "title": title,
                 "reported_text": document.text[where[0] : where[1]],
+                "reported_text_start": where[0],
                 "steps": steps,
                 "severity": severity,
                 "severity_text": severity_quote if severity else "",

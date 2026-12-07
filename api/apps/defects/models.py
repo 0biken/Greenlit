@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
-from apps.core.choices import Origin, Priority, ReviewState
+from apps.core.choices import Origin, Priority
 from apps.core.models import Project, TenantModel
 from apps.runs.models import CaseResult, Release
 
@@ -22,6 +22,13 @@ class QaStatus(models.TextChoices):
     RETEST_FAILED = "retest_failed"
     WONT_FIX = "wont_fix"
     DEFERRED = "deferred"
+
+
+class DefectReviewState(models.TextChoices):
+    DRAFT = "draft"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    MERGED = "merged"
 
 
 class Defect(TenantModel):
@@ -68,7 +75,10 @@ class Defect(TenantModel):
         CaseResult, null=True, blank=True, on_delete=models.PROTECT, related_name="defects"
     )
     review_state = models.CharField(
-        max_length=10, choices=ReviewState.choices, default=ReviewState.ACCEPTED
+        max_length=10, choices=DefectReviewState.choices, default=DefectReviewState.ACCEPTED
+    )
+    merged_into = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="merged_drafts"
     )
     origin = models.CharField(max_length=10, choices=Origin.choices, default=Origin.HUMAN)
     # A bug reported from evidence (F6, FR-DEF-07): the reporter's own words, the job drafting

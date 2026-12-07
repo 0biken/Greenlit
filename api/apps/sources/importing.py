@@ -11,6 +11,7 @@ from apps.core.numbering import format_display_id
 from apps.core.services import ServiceError
 from apps.defects import status
 from apps.defects.models import Defect, QaStatus, TrackerStatus
+from apps.sources import parsing
 from apps.sources.models import SourceDocument, SourceExtraction, SourceKind, SourceState
 
 OPEN_BUGS_MAX = 200
@@ -31,7 +32,10 @@ def queue_import(document: SourceDocument, actor) -> SourceDocument:
     with transaction.atomic():
         document = SourceDocument.objects.select_for_update().get(pk=document.pk)
         current = Job.objects.filter(pk=document.job_id, kind="import_report").first()
-        if current and current.state in (JobState.QUEUED, JobState.RUNNING):
+        if current and (
+            current.state in (JobState.QUEUED, JobState.RUNNING)
+            or (current.state == JobState.FAILED and current.finished_at is None)
+        ):
             raise ServiceError("This report is already being imported.", code="conflict")
         usage.ensure_allowance(document.org_id)
         job = enqueue(
@@ -129,6 +133,7 @@ def import_report(job, source_id: str) -> None:
                 "suggested_assignee": None,
                 "source_document_id": source_id,
                 "source_title": document.title,
+                "source_page": parsing.page_of(extraction.pages, item["reported_text_start"]),
                 "call_id": str(call.pk),
             }
             defect.save(update_fields=["reporter_note", "job_id", "triage", "updated_at"])

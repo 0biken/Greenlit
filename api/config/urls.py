@@ -325,6 +325,11 @@ urlpatterns = [
         name="defect-dismiss",
     ),
     path(
+        "api/projects/<str:key>/defects/<str:defect_id>/merge/",
+        defect_views.merge_imported,
+        name="defect-import-merge",
+    ),
+    path(
         "api/projects/<str:key>/defects/<str:defect_id>/write-up/",
         defect_views.write_up,
         name="defect-write-up",

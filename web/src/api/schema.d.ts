@@ -629,6 +629,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/defects/{defect_id}/merge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Merge a report-import draft into an open defect; preserve both audit records. */
+        post: operations["projects_defects_merge_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/defects/{defect_id}/retests/": {
         parameters: {
             query?: never;
@@ -1950,6 +1967,7 @@ export interface components {
             history: components["schemas"]["HistoryLine"][];
             actions: components["schemas"]["DefectActions"];
             triage: components["schemas"]["TriageView"] | null;
+            merged_into: components["schemas"]["MergedInto"] | null;
         };
         DefectRow: {
             /** Format: uuid */
@@ -2240,6 +2258,13 @@ export interface components {
             role: string;
             status: string;
             needs_mfa: boolean;
+        };
+        MergeImported: {
+            target: string;
+        };
+        MergedInto: {
+            display_id: string;
+            title: string;
         };
         /**
          * @description * `retest` - retest
@@ -4250,7 +4275,7 @@ export interface operations {
                 q?: string;
                 release?: string;
                 severity?: "critical" | "high" | "low" | "medium";
-                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
+                state?: "decided" | "dismissed" | "merged" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
             };
             header?: never;
             path: {
@@ -4285,7 +4310,7 @@ export interface operations {
                 q?: string;
                 release?: string;
                 severity?: "critical" | "high" | "low" | "medium";
-                state?: "decided" | "dismissed" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
+                state?: "decided" | "dismissed" | "merged" | "needs_retest" | "needs_triage" | "open" | "retest_failed" | "verified";
             };
             header?: never;
             path: {
@@ -4471,6 +4496,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DefectState"];
+                };
+            };
+        };
+    };
+    projects_defects_merge_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeImported"];
+                "application/x-www-form-urlencoded": components["schemas"]["MergeImported"];
+                "multipart/form-data": components["schemas"]["MergeImported"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
                 };
             };
         };

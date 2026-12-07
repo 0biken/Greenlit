@@ -453,13 +453,19 @@ export function useTriageDefect(key: string, id: string) {
   const invalidate = useInvalidateWork()
   return useMutation({
     mutationFn: (
-      a: { do: 'confirm'; body: TriageInput } | { do: 'dismiss'; reason: string } | { do: 'write_up' },
+      a:
+        | { do: 'confirm'; body: TriageInput }
+        | { do: 'dismiss'; reason: string }
+        | { do: 'write_up' }
+        | { do: 'merge'; target: string },
     ) =>
       a.do === 'confirm'
         ? api<DefectDetail>(`${defectUrl(key, id)}triage/`, { method: 'POST', body: a.body })
         : a.do === 'dismiss'
           ? api<DefectDetail>(`${defectUrl(key, id)}dismiss/`, { method: 'POST', body: { reason: a.reason } })
-          : api<DefectDetail>(`${defectUrl(key, id)}write-up/`, { method: 'POST' }),
+          : a.do === 'write_up'
+            ? api<DefectDetail>(`${defectUrl(key, id)}write-up/`, { method: 'POST' })
+            : api<DefectDetail>(`${defectUrl(key, id)}merge/`, { method: 'POST', body: { target: a.target } }),
     onSuccess: invalidate,
   })
 }

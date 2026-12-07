@@ -526,6 +526,26 @@ def test_importing_a_qa_report_creates_a_draft_defect_without_guessing_severity(
     assert body["imported_defects"] == 1
     assert body["actions"]["import_report"] is False
 
+    with lab.scope():
+        target = lab.defect("Existing checkout defect")
+        target.steps = "Existing reproduction steps"
+        target.save(update_fields=["steps"])
+        draft = Defect.objects.get()
+    merged = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/defects/{draft.pk}/merge/",
+        {"target": f"BUG-{target.display_no}"},
+    )
+    assert merged.status_code == 200, merged.content
+    with lab.scope():
+        draft.refresh_from_db()
+        target.refresh_from_db()
+        assert draft.review_state == "merged" and draft.merged_into_id == target.pk
+        assert target.title == "Existing checkout defect"
+        assert target.steps == "Existing reproduction steps"
+        assert target.actual == "The user could not complete the transaction."
+
 
 def test_a_source_waits_for_its_file_to_pass_the_scan(lab):
     stored = upload(lab, "checkout.md", PRD.encode(), state=FileState.SCANNING)

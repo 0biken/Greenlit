@@ -103,6 +103,14 @@ export function DefectDetailPage() {
               </Link>
             </p>
           ) : null}
+          {d.merged_into ? (
+            <p className="faint small">
+              Merged into{' '}
+              <Link to={`${base}/bugs/${d.merged_into.display_id.split('-')[1]}`}>
+                {d.merged_into.display_id}: {d.merged_into.title}
+              </Link>
+            </p>
+          ) : null}
           <Field label="Steps to reproduce" text={d.steps} />
           <Field label="Expected" text={d.expected} />
           <Field label="Actual" text={d.actual} />

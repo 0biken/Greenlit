@@ -149,7 +149,8 @@ def detail(document: SourceDocument, membership: Membership) -> dict:
     import_running = Job.objects.filter(
         pk=document.job_id,
         kind="import_report",
-        state__in=(JobState.QUEUED, JobState.RUNNING),
+        state__in=(JobState.QUEUED, JobState.RUNNING, JobState.FAILED),
+        finished_at__isnull=True,
     ).exists()
     return {
         **_row(document, _counts([document]), _jobs([document]), include_screens=True),
