@@ -495,6 +495,7 @@ def test_importing_a_qa_report_creates_a_draft_defect_without_guessing_severity(
             "defects": [
                 {
                     "title": "Checkout failed after payment",
+                    "reported_text": "Checkout failed after payment.",
                     "reported_text_quote": "Checkout failed after payment.",
                     "steps": [],
                     "expected": "",
