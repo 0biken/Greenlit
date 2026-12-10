@@ -10,8 +10,6 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
-import '../defects/defects.css'
-import '../plans/plans.css'
 import '../review/review.css'
 
 // Sources (UX screen 5, M2-01): the documents requirements are drafted from. Upload a PRD or

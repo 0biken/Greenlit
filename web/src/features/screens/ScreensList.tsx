@@ -7,8 +7,6 @@ import { Button } from '../../design/Button'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 import './screens.css'
 
 // Screens (FR-SHOT-01, AI F3): screenshots of the app under test. The AI reads each set into

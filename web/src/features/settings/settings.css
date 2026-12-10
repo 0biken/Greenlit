@@ -1,0 +1,86 @@
+/* Settings page: members, invitations, and per-project thresholds */
+
+.settings-stack {
+  display: grid;
+  gap: 44px;
+}
+.settings-banner {
+  margin-bottom: 12px;
+}
+.settings-list {
+  list-style: none;
+  padding: 0;
+  border-top: 0;
+  margin-top: -20px;
+}
+.settings-member-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.settings-member-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.settings-member-name {
+  font-weight: 500;
+}
+.settings-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-role-select {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.settings-project-picker {
+  max-width: 360px;
+  margin-bottom: 20px;
+}
+.settings-form {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  padding: 20px;
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.settings-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.settings-aging {
+  border: 0;
+  padding: 0;
+}
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .settings-grid-2,
+  .settings-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}

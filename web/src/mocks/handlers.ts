@@ -158,19 +158,82 @@ export const backendHandlers = [
   http.get('/api/me/', () => HttpResponse.json(ME)),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
-  http.get('/api/projects/', async () => {
-    await wait()
-    return HttpResponse.json(PROJECTS)
-  }),
-  http.get('/api/projects/:key/', ({ params }) => {
-    const p = PROJECTS.find((x) => x.key === String(params.key).toUpperCase())
-    return p ? HttpResponse.json(p) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
-  }),
-  http.get('/api/members/', () =>
-    HttpResponse.json([
+  ...(() => {
+    const defaultSettings = {
+      stale_after_days: 30,
+      retest_escalation_hours: [48, 96] as [number, number],
+      aging_days: { critical: 2, high: 7, medium: 14, low: 30 },
+      fixer_cannot_verify: true,
+      stage: 'pre_launch' as 'pre_launch' | 'live',
+    }
+    const projectStore = PROJECTS.map((p) => ({ ...p, settings: structuredClone(defaultSettings) }))
+    const memberStore = [
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner', status: 'active' },
       { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active' },
       { user_id: 'u3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer', status: 'active' },
-    ]),
-  ),
+    ]
+    const inviteStore = [
+      {
+        id: 'inv-1',
+        email: 'tunde@karmagroups.example',
+        role: 'qa_engineer',
+        expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        invited_by: ME.email,
+      },
+    ]
+    return [
+      http.get('/api/projects/', async () => {
+        await wait()
+        return HttpResponse.json(projectStore)
+      }),
+      http.get('/api/projects/:key/', ({ params }) => {
+        const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
+        return p ? HttpResponse.json(p) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+      }),
+      http.patch('/api/projects/:key/', async ({ params, request }) => {
+        const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
+        if (!p) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        const body = (await request.json()) as Record<string, any>
+        if (typeof body.name === 'string') p.name = body.name
+        if (typeof body.client_name === 'string') p.client_name = body.client_name
+        if (body.settings && typeof body.settings === 'object') {
+          p.settings = { ...p.settings, ...body.settings }
+        }
+        return HttpResponse.json(p)
+      }),
+      http.get('/api/members/', () => HttpResponse.json(memberStore)),
+      http.patch('/api/members/:userId/', async ({ params, request }) => {
+        const m = memberStore.find((x) => x.user_id === params.userId)
+        if (!m) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        const body = (await request.json()) as { role: string }
+        m.role = body.role
+        return HttpResponse.json(m)
+      }),
+      http.delete('/api/members/:userId/', ({ params }) => {
+        const idx = memberStore.findIndex((x) => x.user_id === params.userId)
+        if (idx < 0) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        memberStore.splice(idx, 1)
+        return new HttpResponse(null, { status: 204 })
+      }),
+      http.get('/api/invites/', () => HttpResponse.json(inviteStore)),
+      http.post('/api/invites/', async ({ request }) => {
+        const body = (await request.json()) as { email: string; role: string }
+        const created = {
+          id: crypto.randomUUID(),
+          email: body.email,
+          role: body.role,
+          expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+          invited_by: ME.email,
+        }
+        inviteStore.unshift(created)
+        return HttpResponse.json(created, { status: 201 })
+      }),
+      http.delete('/api/invites/:inviteId/', ({ params }) => {
+        const idx = inviteStore.findIndex((x) => x.id === params.inviteId)
+        if (idx < 0) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        inviteStore.splice(idx, 1)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ]
+  })(),
 ]

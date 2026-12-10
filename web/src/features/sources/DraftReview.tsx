@@ -21,8 +21,6 @@ import {
   useReviewCursor,
 } from '../review/review'
 import { sourceStatus } from './SourcesList'
-import '../defects/defects.css'
-import '../plans/plans.css'
 
 // Requirement drafts from one source (UX §7, M2-07): the source on the left with the passage
 // a draft came from highlighted, the drafts on the right. The keys and the rest of the review

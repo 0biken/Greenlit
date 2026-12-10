@@ -13,6 +13,7 @@ export function Dialog({
   description,
   children,
   width = 520,
+  className = '',
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -20,12 +21,13 @@ export function Dialog({
   description?: ReactNode
   children: ReactNode
   width?: number
+  className?: string
 }) {
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="dialog-overlay" />
-        <RDialog.Content className="dialog" style={{ maxWidth: width }}>
+        <RDialog.Overlay className={`dialog-overlay ${className}`.trim()} />
+        <RDialog.Content className={`dialog ${className}`.trim()} style={{ maxWidth: width }}>
           <RDialog.Title className="dialog-title">{title}</RDialog.Title>
           {description ? (
             <RDialog.Description className="dialog-desc">{description}</RDialog.Description>

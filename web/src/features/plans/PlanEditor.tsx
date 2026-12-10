@@ -10,7 +10,6 @@ import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
 import './plans.css'
 
 // The draft editor (M3-02, M3-10). Cases on the left in run order; the case being written on

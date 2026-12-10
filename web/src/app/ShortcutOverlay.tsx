@@ -5,6 +5,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Anywhere',
     keys: [
+      ['⌘K / Ctrl+K', 'Jump to project or page'],
       ['?', 'Show shortcuts'],
       ['g i', 'Go to Inbox'],
       ['g p', 'Go to Projects'],

@@ -21,8 +21,6 @@ import { Button } from '../../design/Button'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 import './changes.css'
 
 const STATES: Record<ChangeRequest['state'], string> = {

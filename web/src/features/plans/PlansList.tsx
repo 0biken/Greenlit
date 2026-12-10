@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
-import '../defects/defects.css'
 import './plans.css'
 
 // Test plans (M3-10): each plan with its current version and whether a draft is open.

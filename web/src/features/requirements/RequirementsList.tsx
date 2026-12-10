@@ -9,8 +9,6 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 
 // Requirements (M2-08): what must be true, and whether a test case covers each one.
 

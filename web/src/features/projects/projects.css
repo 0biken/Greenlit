@@ -153,6 +153,14 @@
 .open-label {
   font-weight: 500;
 }
+.open-work-link {
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .open-work-row:hover {
+    background: var(--sheet);
+  }
+}
 .mark-gap {
   width: 16px;
 }
@@ -213,9 +221,13 @@
   gap: 4px;
   margin-bottom: 28px;
   border-bottom: 1px solid var(--ink);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .project-nav a {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   padding: 8px 12px;
   font-size: 14px;
   font-weight: 500;

@@ -9,7 +9,6 @@ import { Mark } from '../../design/Mark'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
 import './runs.css'
 
 // Test runs (UX screen 9): newest first, each with its plan version, release and counts.

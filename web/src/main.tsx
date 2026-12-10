@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-mono/500.css'
 import './design/tokens.css'
 import './design/base.css'
 import './design/components.css'
+import './design/patterns.css'
 import './design/forms.css'
 
 import { QueryClientProvider } from '@tanstack/react-query'

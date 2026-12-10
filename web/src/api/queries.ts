@@ -57,7 +57,9 @@ const org = () => getCurrentOrg() ?? '-'
 export const keys = {
   me: ['me'] as const,
   projects: () => ['org', org(), 'projects'] as const,
+  projectDetail: (key: string) => ['org', org(), 'project', key, 'detail'] as const,
   members: () => ['org', org(), 'members'] as const,
+  invites: () => ['org', org(), 'invites'] as const,
   inbox: (snoozed: boolean) => ['org', org(), 'inbox', snoozed] as const,
   summary: (key: string) => ['org', org(), 'project', key, 'summary'] as const,
   release: (key: string, version: string) => ['org', org(), 'project', key, 'release', version] as const,
@@ -877,5 +879,91 @@ export function useScreensToPlan(key: string, id: string) {
     mutationFn: (body: { plan: string; idea_ids?: string[]; flow_id?: string }) =>
       api<{ cases: string[] }>(`${screensUrl(key)}${id}/to-plan/`, { method: 'POST', body }),
     onSuccess: invalidate,
+  })
+}
+
+// ---- organisation & project settings (M1-19) ---------------------------------------------------
+
+export type Invitation = {
+  id: string
+  email: string
+  role: string
+  expires_at: string
+  invited_by: string
+}
+
+export type ProjectSettings = {
+  stale_after_days: number
+  retest_escalation_hours: [number, number]
+  aging_days: { critical: number; high: number; medium: number; low: number }
+  fixer_cannot_verify: boolean
+  stage: 'pre_launch' | 'live'
+}
+
+export type ProjectDetail = Project & {
+  settings: ProjectSettings
+}
+
+export const useInvites = (enabled = true) =>
+  useQuery({
+    queryKey: keys.invites(),
+    queryFn: () => api<Invitation[]>('/api/invites/'),
+    enabled,
+  })
+
+export function useInviteMember() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { email: string; role: string }) =>
+      api<Invitation>('/api/invites/', { method: 'POST', body }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.invites() })
+      void client.invalidateQueries({ queryKey: keys.members() })
+    },
+  })
+}
+
+export function useRevokeInvite() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (inviteId: string) => api(`/api/invites/${inviteId}/`, { method: 'DELETE' }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: keys.invites() }),
+  })
+}
+
+export function useChangeMemberRole() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: string }) =>
+      api<Member>(`/api/members/${userId}/`, { method: 'PATCH', body: { role } }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: keys.members() }),
+  })
+}
+
+export function useRemoveMember() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => api(`/api/members/${userId}/`, { method: 'DELETE' }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: keys.members() }),
+  })
+}
+
+export const useProjectDetail = (key: string, enabled = true) =>
+  useQuery({
+    queryKey: keys.projectDetail(key),
+    queryFn: () => api<ProjectDetail>(`${project(key)}/`),
+    enabled: enabled && Boolean(key),
+  })
+
+export function useUpdateProject(key: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name?: string; client_name?: string; settings?: Partial<ProjectSettings> }) =>
+      api<ProjectDetail>(`${project(key)}/`, { method: 'PATCH', body }),
+    onSuccess: (updated) => {
+      client.setQueryData(keys.projectDetail(key), updated)
+      void client.invalidateQueries({ queryKey: keys.projects() })
+      void client.invalidateQueries({ queryKey: keys.summary(key) })
+    },
   })
 }

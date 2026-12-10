@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router'
 import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
 import { useProjects, useProjectSummary } from '../../api/queries'
-import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark, type MarkKind } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -14,13 +13,13 @@ import { Recommendations } from '../reports/Recommendations'
 // Project home: the dashboard (UX screen 4). A ledger, not a wall of charts: the release,
 // how much is verified with evidence, and the open work, each linking to the records.
 
-const OPEN_WORK: Record<OpenWorkRow['kind'], { label: string; mark: MarkKind }> = {
-  retest_failed: { label: 'Retest failed', mark: 'fail' },
-  needs_retest: { label: 'Fixed but not retested', mark: 'hold' },
-  unfiled_failures: { label: 'Failures without a defect', mark: 'fail' },
-  missing_evidence: { label: 'Results missing evidence', mark: 'hold' },
-  stale: { label: 'Stale tests', mark: 'stale' },
-  uncovered: { label: 'Requirements without tests', mark: 'open' },
+const OPEN_WORK: Record<OpenWorkRow['kind'], { label: string; mark: MarkKind; to: (base: string) => string }> = {
+  retest_failed: { label: 'Retest failed', mark: 'fail', to: () => '/inbox?group=closed_failed_retest' },
+  needs_retest: { label: 'Fixed but not retested', mark: 'hold', to: () => '/inbox?group=needs_retest' },
+  unfiled_failures: { label: 'Failures without a defect', mark: 'fail', to: () => '/inbox?group=unfiled_failures' },
+  missing_evidence: { label: 'Results missing evidence', mark: 'hold', to: () => '/inbox?group=missing_evidence' },
+  stale: { label: 'Stale tests', mark: 'stale', to: () => '/inbox?group=stale_tests' },
+  uncovered: { label: 'Requirements without tests', mark: 'open', to: (base) => `${base}/requirements?coverage=uncovered` },
 }
 const OPEN_ORDER: OpenWorkRow['kind'][] = ['retest_failed', 'needs_retest', 'unfiled_failures', 'missing_evidence', 'stale', 'uncovered']
 
@@ -67,7 +66,7 @@ export function ProjectHome() {
       <ProjectNav projectKey={projectKey} />
 
       {s.is_new ? (
-        <FirstVisit />
+        <FirstVisit projectKey={s.key} />
       ) : (
         <>
           {s.release ? <ReleaseStrip projectKey={s.key} release={s.release} /> : null}
@@ -94,18 +93,19 @@ export function ProjectHome() {
                   const row = s.open_work.find((w) => w.kind === kind) ?? { kind, count: 0, oldest_days: null }
                   const def = OPEN_WORK[kind]
                   const clear = row.count === 0
+                  const base = `/${s.key.toLowerCase()}`
                   return (
-                    <li key={kind} className="ledger-row" data-clear={clear || undefined}>
+                    <li key={kind} className="ledger-row open-work-row" data-clear={clear || undefined}>
                       <span className="ledger-margin">
                         <span className="open-count">{row.count}</span>
                         {clear ? <span className="mark-gap" /> : <Mark kind={def.mark} />}
                       </span>
-                      <span className="ledger-body">
+                      <Link to={def.to(base)} className="ledger-body open-work-link">
                         <span className="open-label">{def.label}</span>
                         <span className="faint open-age">
                           {clear ? 'None' : row.oldest_days !== null ? `oldest ${row.oldest_days}d` : ''}
                         </span>
-                      </span>
+                      </Link>
                     </li>
                   )
                 })}
@@ -212,21 +212,22 @@ function Count({ label, value }: { label: string; value: number }) {
   )
 }
 
-function FirstVisit() {
+function FirstVisit({ projectKey }: { projectKey: string }) {
+  const base = `/${projectKey.toLowerCase()}`
   return (
     <EmptyState
-      title="Start with a PRD, screenshots, or an old QA report."
+      title="Start with a PRD, screenshots, or a test plan."
       actions={
         <>
-          <Button variant="primary" disabled title="Arrives with Sources (M2)">
+          <Link className="btn btn-primary" to={`${base}/sources`}>
             Upload a PRD
-          </Button>
-          <Button disabled title="Arrives with Sources (M7)">
+          </Link>
+          <Link className="btn btn-secondary" to={`${base}/screens`}>
             Add screenshots
-          </Button>
-          <Button disabled title="Arrives with Sources (M7)">
-            Import a QA report
-          </Button>
+          </Link>
+          <Link className="btn btn-secondary" to={`${base}/plans`}>
+            Create a test plan
+          </Link>
         </>
       }
     >

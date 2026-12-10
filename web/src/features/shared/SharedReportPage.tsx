@@ -6,7 +6,7 @@ import { IdTag } from '../../design/IdTag'
 import { Logo } from '../../design/Logo'
 import { Mark, type MarkKind } from '../../design/Mark'
 import { ReportSections } from '../../design/report/ReportSections'
-import '../releases/release.css'
+import { SkeletonRows } from '../../design/states'
 import './shared.css'
 
 // What a share link opens (FR-RPT-04): the signed report and its sign-off, as they were
@@ -26,7 +26,19 @@ export function SharedReportPage() {
   const [downloading, setDownloading] = useState(false)
   const [problem, setProblem] = useState(false)
 
-  if (shared.isPending) return <div className="shared-page" aria-busy="true" />
+  if (shared.isPending) {
+    return (
+      <div className="shared-page" aria-busy="true">
+        <main className="shared-sheet">
+          <header className="shared-head">
+            <Logo width={96} />
+            <span className="overline">Loading signed report…</span>
+          </header>
+          <SkeletonRows rows={6} />
+        </main>
+      </div>
+    )
+  }
   if (shared.isError) {
     return (
       <div className="shared-page">

@@ -13,12 +13,15 @@ export const ROLE_WORD: Record<string, string> = {
   viewer: 'Viewer',
 }
 
+const ADMINS: Role[] = ['owner', 'admin']
 const LEADS: Role[] = ['owner', 'admin', 'qa_lead']
 const DECIDERS: Role[] = [...LEADS, 'pm']
 const TESTERS: Role[] = [...LEADS, 'qa_engineer']
 const REPORTERS: Role[] = [...TESTERS, 'pm']
 
 export type Action =
+  | 'manage_members'
+  | 'create_project'
   | 'write_testing'
   | 'file_defect'
   | 'assign'
@@ -29,6 +32,8 @@ export type Action =
   | 'set_fixed'
 
 const MATRIX: Record<Action, Role[]> = {
+  manage_members: ADMINS,
+  create_project: ADMINS,
   write_testing: TESTERS,
   file_defect: REPORTERS,
   assign: DECIDERS,

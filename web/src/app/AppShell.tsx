@@ -1,23 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Logo } from '../design/Logo'
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../design/overlays'
 import { useSignOut } from '../features/auth/session'
+import { CommandPalette } from './CommandPalette'
 import { useOrg } from './Gate'
 import { ROLE_WORD } from './roles'
 import { useHotkeys } from './hotkeys'
 import { ShortcutOverlay } from './ShortcutOverlay'
+import { useTheme, type ThemePref } from './theme'
 import './shell.css'
 
 export function AppShell() {
   const navigate = useNavigate()
   const [help, setHelp] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const { pref, resolved, setTheme } = useTheme()
+
   useHotkeys({
     '?': () => setHelp(true),
     'g i': () => navigate('/inbox'),
     'g p': () => navigate('/projects'),
     'g s': () => navigate('/settings'),
   })
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className="shell">
@@ -35,11 +51,20 @@ export function AppShell() {
             <NavLink to="/settings">Settings</NavLink>
           </nav>
           <div className="topbar-end">
+            <button
+              type="button"
+              className="palette-trigger"
+              onClick={() => setPalette(true)}
+              aria-label="Jump to project or page (Ctrl+K)"
+            >
+              <span className="faint">Jump to…</span>
+              <kbd>⌘K</kbd>
+            </button>
             <button type="button" className="kbd-hint" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts">
               <kbd>?</kbd>
             </button>
             <OrgSwitcher />
-            <UserMenu />
+            <UserMenu themePref={pref} onThemeChange={setTheme} />
           </div>
         </div>
       </header>
@@ -47,6 +72,12 @@ export function AppShell() {
         <Outlet />
       </main>
       <ShortcutOverlay open={help} onOpenChange={setHelp} />
+      <CommandPalette
+        open={palette}
+        onOpenChange={setPalette}
+        onOpenShortcuts={() => setHelp(true)}
+        onToggleTheme={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
+      />
     </div>
   )
 }
@@ -82,7 +113,13 @@ function OrgSwitcher() {
   )
 }
 
-function UserMenu() {
+function UserMenu({
+  themePref,
+  onThemeChange,
+}: {
+  themePref: ThemePref
+  onThemeChange: (next: ThemePref) => void
+}) {
   const { me } = useOrg()
   const signOut = useSignOut()
   const navigate = useNavigate()
@@ -102,6 +139,16 @@ function UserMenu() {
     >
       <MenuLabel>{me.email}</MenuLabel>
       <MenuItem onSelect={() => navigate('/settings')}>Settings</MenuItem>
+      <MenuSeparator />
+      <MenuLabel>Appearance</MenuLabel>
+      {(['light', 'dark', 'system'] as const).map((mode) => (
+        <MenuItem key={mode} onSelect={() => onThemeChange(mode)}>
+          <span className="menu-check" aria-hidden="true">
+            {themePref === mode ? '✓' : ''}
+          </span>
+          <span>{mode[0].toUpperCase() + mode.slice(1)}</span>
+        </MenuItem>
+      ))}
       <MenuSeparator />
       <MenuItem onSelect={signOut}>Sign out</MenuItem>
     </Menu>

@@ -1,0 +1,295 @@
+/* Shared layout, list, report and alert patterns used across multiple features.
+   Imported once in main.tsx so feature folders never import sibling feature stylesheets. */
+
+.small {
+  font-size: 13px;
+}
+.mono-title {
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- section headings and counts ---------- */
+.dash-section {
+  min-width: 0;
+}
+.dash-h {
+  padding-bottom: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--sans);
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 32px;
+  border-top: var(--hairline);
+}
+.counts > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: var(--hairline);
+  font-size: 14px;
+}
+.counts > div:nth-child(odd) {
+  padding-right: 16px;
+  border-right: var(--hairline);
+}
+.counts > div:nth-child(even) {
+  padding-left: 16px;
+}
+.counts dd {
+  font-weight: 500;
+}
+
+/* ---------- filter & search bar for list screens ---------- */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.chip-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-filters .filter {
+  min-height: 32px;
+  border: var(--hairline);
+}
+.search-input {
+  width: 240px;
+  min-height: 34px;
+  padding: 5px 10px;
+}
+
+/* ---------- standard ledger record list & two-column record detail ---------- */
+.defect-list {
+  list-style: none;
+  padding: 0;
+}
+.defect-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'main status'
+    'meta status';
+  column-gap: 16px;
+  row-gap: 2px;
+  text-decoration: none;
+}
+.defect-main {
+  grid-area: main;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.defect-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.defect-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.defect-status {
+  grid-area: status;
+  align-self: center;
+  padding-right: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .defect-list .ledger-row:hover {
+    background: var(--sheet);
+  }
+}
+
+.defect-heading {
+  font-size: 28px;
+}
+.defect-heading .id {
+  font-size: 15px;
+  vertical-align: middle;
+}
+.defect-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+.defect-layout {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 48px;
+  align-items: start;
+}
+.defect-record,
+.defect-side {
+  min-width: 0;
+}
+.defect-field {
+  padding-bottom: 20px;
+}
+.defect-field .overline {
+  margin-bottom: 6px;
+}
+.plain-list {
+  padding: 0;
+  list-style: none;
+}
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.link-row-title {
+  flex: 1 1 12ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.earlier-text {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.earlier-text summary {
+  cursor: pointer;
+  min-height: 28px;
+}
+.earlier-text .pre {
+  margin: 8px 0 4px;
+  color: var(--ink-2);
+}
+.draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--draft-bg);
+  border: 1px solid var(--draft-line);
+  border-radius: var(--radius);
+}
+.draft-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- shared report / alert / sign-off primitives ---------- */
+.report-summary {
+  margin-top: 16px;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.4;
+}
+.report-section {
+  margin-top: 20px;
+}
+.report-section h3 {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+.report-section ul {
+  padding: 0;
+  list-style: none;
+}
+.report-section li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.report-refs {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+.report-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--hold-line);
+  border-radius: var(--radius);
+  background: var(--hold-bg);
+  font-size: 13px;
+}
+.sign-box {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+.sign-line {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 24px;
+}
+.sign-line > div {
+  display: grid;
+  gap: 4px;
+}
+.sign-name {
+  min-height: 26px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.2;
+}
+.sign-name.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+  display: flex;
+  align-items: flex-end;
+}
+.sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sign-actions .btn-go {
+  height: 44px;
+  padding: 0 20px;
+}
+.sign-reason {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--hold);
+  background: var(--paper);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .defect-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}

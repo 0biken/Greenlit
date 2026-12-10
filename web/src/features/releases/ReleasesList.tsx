@@ -7,7 +7,6 @@ import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
 
 // Releases (UX screen 11): each opens its readiness, report and sign-off.
 
