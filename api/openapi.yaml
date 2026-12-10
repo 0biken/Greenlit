@@ -1036,6 +1036,7 @@ paths:
           enum:
           - decided
           - dismissed
+          - merged
           - needs_retest
           - needs_triage
           - open
@@ -1095,6 +1096,7 @@ paths:
           enum:
           - decided
           - dismissed
+          - merged
           - needs_retest
           - needs_triage
           - open
@@ -1336,6 +1338,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DefectState'
+          description: ''
+  /api/projects/{key}/defects/{defect_id}/merge/:
+    post:
+      operationId: projects_defects_merge_create
+      description: Merge a report-import draft into an open defect; preserve both
+        audit records.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MergeImported'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
           description: ''
   /api/projects/{key}/defects/{defect_id}/retests/:
     post:
@@ -3593,6 +3634,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/SourceDetail'
           description: ''
+  /api/projects/{key}/sources/{source_id}/import-report/:
+    post:
+      operationId: projects_sources_import_report_create
+      description: 'Start F4: turn a parsed legacy QA report into human-reviewable
+        defect drafts.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
   /api/projects/{key}/summary/:
     get:
       operationId: projects_summary_retrieve
@@ -4281,7 +4350,9 @@ components:
         title:
           type: string
         severity:
-          $ref: '#/components/schemas/SeverityEnum'
+          oneOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         tracker_status:
           $ref: '#/components/schemas/TrackerStatusEnum'
         qa_status:
@@ -4368,6 +4439,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/TriageView'
           nullable: true
+        merged_into:
+          allOf:
+          - $ref: '#/components/schemas/MergedInto'
+          nullable: true
       required:
       - actions
       - actual
@@ -4388,6 +4463,7 @@ components:
       - found_in
       - history
       - id
+      - merged_into
       - origin
       - owner_id
       - owner_name
@@ -4413,7 +4489,9 @@ components:
         title:
           type: string
         severity:
-          $ref: '#/components/schemas/SeverityEnum'
+          oneOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         tracker_status:
           $ref: '#/components/schemas/TrackerStatusEnum'
         qa_status:
@@ -5122,6 +5200,24 @@ components:
       - organisation
       - role
       - status
+    MergeImported:
+      type: object
+      properties:
+        target:
+          type: string
+          maxLength: 30
+      required:
+      - target
+    MergedInto:
+      type: object
+      properties:
+        display_id:
+          type: string
+        title:
+          type: string
+      required:
+      - display_id
+      - title
     NextActionEnum:
       enum:
       - retest
@@ -7066,7 +7162,10 @@ components:
       properties:
         review:
           type: boolean
+        import_report:
+          type: boolean
       required:
+      - import_report
       - review
     SourceCreate:
       type: object
@@ -7078,6 +7177,10 @@ components:
           type: string
           format: uuid
           description: A file uploaded with kind prd
+        qa_report_file_id:
+          type: string
+          format: uuid
+          description: A PDF or DOCX uploaded with kind qa_report
         text:
           type: string
           description: Or the PRD pasted as text
@@ -7132,6 +7235,8 @@ components:
           nullable: true
         screenshot_count:
           type: integer
+        imported_defects:
+          type: integer
         screens:
           type: array
           items:
@@ -7170,6 +7275,7 @@ components:
       - file_name
       - gaps
       - id
+      - imported_defects
       - items
       - job
       - kind
@@ -7291,6 +7397,8 @@ components:
           nullable: true
         screenshot_count:
           type: integer
+        imported_defects:
+          type: integer
       required:
       - accepted
       - added_at
@@ -7299,6 +7407,7 @@ components:
       - failure
       - file_name
       - id
+      - imported_defects
       - job
       - kind
       - pages
@@ -7553,6 +7662,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/TriageJob'
           nullable: true
+        source_document_id:
+          type: string
+          format: uuid
+          nullable: true
+        source_document_title:
+          type: string
       required:
       - duplicates
       - job
@@ -7560,6 +7675,8 @@ components:
       - pointers
       - severity_reason
       - severity_suggestion
+      - source_document_id
+      - source_document_title
       - state
       - suggested_assignee
     TriageViewStateEnum:

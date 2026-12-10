@@ -45,8 +45,15 @@ export function SourcesList() {
   const [screenshotUpload, setScreenshotUpload] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
 
-  function upload(file: File | undefined) {
-    if (file) add.mutate({ file }, { onSuccess: (made) => navigate(`${base}/${made.id}`) })
+  function chooseFile(kind: 'prd' | 'qa_report') {
+    if (!picker.current) return
+    picker.current.dataset.kind = kind
+    picker.current.accept = kind === 'qa_report' ? '.pdf,.docx' : '.pdf,.docx,.md,.markdown,.txt'
+    picker.current.click()
+  }
+
+  function upload(file: File | undefined, kind: 'prd' | 'qa_report') {
+    if (file) add.mutate({ file, kind }, { onSuccess: (made) => navigate(`${base}/${made.id}`) })
   }
 
   return (
@@ -64,16 +71,18 @@ export function SourcesList() {
           <div className="source-add">
             <Button onClick={() => setPasting(true)}>Paste text</Button>
             <Button onClick={() => setScreenshotUpload(true)}>Upload screenshots</Button>
-            <Button variant="primary" disabled={add.isPending} onClick={() => picker.current?.click()}>
+            <Button variant="primary" disabled={add.isPending} onClick={() => chooseFile('prd')}>
               {add.isPending ? 'Uploading…' : 'Upload a PRD'}
+            </Button>
+            <Button disabled={add.isPending} onClick={() => chooseFile('qa_report')}>
+              Upload a past QA report
             </Button>
             <input
               ref={picker}
               type="file"
               hidden
-              accept=".pdf,.docx,.md,.markdown,.txt"
               onChange={(e) => {
-                upload(e.target.files?.[0])
+                upload(e.target.files?.[0], e.currentTarget.dataset.kind === 'qa_report' ? 'qa_report' : 'prd')
                 e.target.value = ''
               }}
             />
@@ -124,6 +133,7 @@ export function SourcesList() {
                     {s.added_by ? ` by ${s.added_by}` : ''}
                   </span>
                   {s.accepted ? <span>{s.accepted} accepted</span> : null}
+                  {s.imported_defects ? <span>{s.imported_defects} defects to triage</span> : null}
                 </span>
                 <span className="defect-status">
                   {s.drafts ? (

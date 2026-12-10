@@ -20,6 +20,7 @@ export type Status =
   | 'in_progress'
   | 'needs_triage'
   | 'dismissed'
+  | 'merged'
 
 type Def = { mark: MarkKind; word: string; tone: 'pass' | 'fail' | 'hold' | 'open' | 'draft' | 'ver' }
 
@@ -43,6 +44,7 @@ export const STATUS: Record<Status, Def> = {
   // Reported from evidence and not yet confirmed by a person (FR-DEF-08): counts nowhere.
   needs_triage: { mark: 'hold', word: 'Needs triage', tone: 'hold' },
   dismissed: { mark: 'draft', word: 'Not a bug', tone: 'draft' },
+  merged: { mark: 'draft', word: 'Merged', tone: 'draft' },
 }
 
 type Props = {

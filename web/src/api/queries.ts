@@ -268,7 +268,7 @@ type UploadStarted = components['schemas']['UploadStarted']
 export async function uploadFile(
   projectKey: string,
   file: File,
-  kind: 'evidence' | 'prd' | 'screenshot',
+  kind: 'evidence' | 'prd' | 'qa_report' | 'screenshot',
 ): Promise<string> {
   const started = await api<UploadStarted>(`/api/projects/${encodeURIComponent(projectKey)}/files/`, {
     method: 'POST',
@@ -453,13 +453,19 @@ export function useTriageDefect(key: string, id: string) {
   const invalidate = useInvalidateWork()
   return useMutation({
     mutationFn: (
-      a: { do: 'confirm'; body: TriageInput } | { do: 'dismiss'; reason: string } | { do: 'write_up' },
+      a:
+        | { do: 'confirm'; body: TriageInput }
+        | { do: 'dismiss'; reason: string }
+        | { do: 'write_up' }
+        | { do: 'merge'; target: string },
     ) =>
       a.do === 'confirm'
         ? api<DefectDetail>(`${defectUrl(key, id)}triage/`, { method: 'POST', body: a.body })
         : a.do === 'dismiss'
           ? api<DefectDetail>(`${defectUrl(key, id)}dismiss/`, { method: 'POST', body: { reason: a.reason } })
-          : api<DefectDetail>(`${defectUrl(key, id)}write-up/`, { method: 'POST' }),
+          : a.do === 'write_up'
+            ? api<DefectDetail>(`${defectUrl(key, id)}write-up/`, { method: 'POST' })
+            : api<DefectDetail>(`${defectUrl(key, id)}merge/`, { method: 'POST', body: { target: a.target } }),
     onSuccess: invalidate,
   })
 }
@@ -712,13 +718,18 @@ export const useSource = (key: string, id: string) =>
     refetchInterval: (query) => (query.state.data && busy(query.state.data) ? BUSY_EVERY_MS : false),
   })
 
-/** Add a PRD: a file (uploaded first, through the file service) or pasted text. */
+/** Add a PRD or legacy QA report (uploaded first, through the file service), or pasted text. */
 export function useAddSource(key: string) {
   const invalidate = useInvalidateWork()
   return useMutation({
-    mutationFn: async (input: { title: string; text: string } | { file: File }) => {
-      const body =
-        'file' in input ? { file_id: await uploadFile(key, input.file, 'prd') } : { title: input.title, text: input.text }
+    mutationFn: async (
+      input: { title: string; text: string } | { file: File; kind?: 'prd' | 'qa_report' },
+    ) => {
+      const body = 'file' in input
+        ? input.kind === 'qa_report'
+          ? { qa_report_file_id: await uploadFile(key, input.file, 'qa_report') }
+          : { file_id: await uploadFile(key, input.file, 'prd') }
+        : { title: input.title, text: input.text }
       return api<SourceDetail>(`${project(key)}/sources/`, { method: 'POST', body })
     },
     onSuccess: invalidate,
@@ -768,6 +779,16 @@ export function useReview(key: string, sourceId: string) {
           return api(`${source}draft/`, { method: 'POST' })
       }
     },
+    onSuccess: invalidate,
+  })
+}
+
+/** Start importing human-reviewable defect drafts from a legacy QA report. */
+export function useImportReport(key: string, sourceId: string) {
+  const invalidate = useInvalidateWork()
+  return useMutation({
+    mutationFn: () =>
+      api<SourceDetail>(`${project(key)}/sources/${sourceId}/import-report/`, { method: 'POST' }),
     onSuccess: invalidate,
   })
 }

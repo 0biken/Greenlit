@@ -31,7 +31,7 @@ class DefectRowSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     display_id = serializers.CharField()
     title = serializers.CharField()
-    severity = serializers.ChoiceField(choices=Priority.choices)
+    severity = serializers.ChoiceField(choices=Priority.choices, allow_blank=True)
     tracker_status = serializers.ChoiceField(choices=TrackerStatus.choices)
     qa_status = serializers.ChoiceField(choices=QaStatus.choices)
     shown_as = serializers.CharField()
@@ -67,6 +67,11 @@ class FoundInSerializer(serializers.Serializer):
     case = serializers.CharField()
     case_title = serializers.CharField()
     result_id = serializers.UUIDField()
+
+
+class MergedIntoSerializer(serializers.Serializer):
+    display_id = serializers.CharField()
+    title = serializers.CharField()
 
 
 class RequirementRefSerializer(serializers.Serializer):
@@ -136,6 +141,8 @@ class TriageViewSerializer(serializers.Serializer):
     duplicates = DuplicateSerializer(many=True)
     suggested_assignee = PersonSerializer(allow_null=True)
     job = TriageJobSerializer(allow_null=True)
+    source_document_id = serializers.UUIDField(allow_null=True)
+    source_document_title = serializers.CharField(allow_blank=True)
 
 
 class DefectDetailSerializer(DefectRowSerializer):
@@ -159,6 +166,7 @@ class DefectDetailSerializer(DefectRowSerializer):
     history = HistoryLineSerializer(many=True)
     actions = DefectActionsSerializer()
     triage = TriageViewSerializer(allow_null=True)
+    merged_into = MergedIntoSerializer(allow_null=True)
 
 
 class DefectEditSerializer(serializers.Serializer):
@@ -211,6 +219,10 @@ class TriageSerializer(serializers.Serializer):
 
 class DismissSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
+
+
+class MergeImportedSerializer(serializers.Serializer):
+    target = serializers.CharField(max_length=30)
 
 
 class StatusChangeSerializer(serializers.Serializer):
@@ -318,6 +330,7 @@ def _detail(request, defect: Defect) -> Response:
         "created_by",
         "fixed_by",
         "decided_by",
+        "merged_into",
         "found_in_result__run",
         "found_in_result__case_revision__test_case",
     ).get(pk=defect.pk)
@@ -552,6 +565,20 @@ def dismiss(request, key: str, defect_id: str):
     body.is_valid(raise_exception=True)
     reason = body.validated_data["reason"]
     return _detail(request, _run(reporting.dismiss, defect, request.user, reason))
+
+
+@extend_schema(request=MergeImportedSerializer, responses=DefectDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.FILE_DEFECT), flag_required("def")])
+def merge_imported(request, key: str, defect_id: str):
+    """Merge a report-import draft into an open defect; preserve both audit records."""
+    project = project_or_404(request, key)
+    draft = defect_or_404(project, defect_id)
+    body = MergeImportedSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    target = defect_or_404(project, body.validated_data["target"])
+    merged = _run(reporting.merge_imported_defect, draft, target, request.user)
+    return _detail(request, merged)
 
 
 @extend_schema(request=None, responses=DefectDetailSerializer)

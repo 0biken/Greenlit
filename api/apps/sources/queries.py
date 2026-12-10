@@ -8,9 +8,10 @@ from apps.ai import drafts, usage
 from apps.ai.models import AiCall, AiDraft, AiDroppedItem
 from apps.core.choices import ReviewState
 from apps.core.jobs import describe
-from apps.core.models import CounterKind, Job, Membership, Project, display_name
+from apps.core.models import CounterKind, Job, JobState, Membership, Project, display_name
 from apps.core.numbering import format_display_id
 from apps.core.policy import Action, can
+from apps.defects.models import Defect
 from apps.files.models import FileState
 from apps.inbox.services import LEADS
 from apps.requirements.models import Requirement
@@ -74,6 +75,9 @@ def _row(
         "rejected": counts.get((document.pk, ReviewState.REJECTED), 0),
         "job": describe(jobs.get(document.job_id)),
         "screenshot_count": len(screens),
+        "imported_defects": Defect.objects.filter(
+            project=document.project, triage__source_document_id=str(document.pk)
+        ).count(),
     }
     if include_screens:
         row["screens"] = [
@@ -138,9 +142,16 @@ def detail(document: SourceDocument, membership: Membership) -> dict:
         else []
     )
     role = membership.role
+    state, _ = _state(document)
     fast = AiDraft.objects.filter(
         target_type="requirement", target_id__in=[r.pk for r in requirements], fast_accept=True
     ).count()
+    import_running = Job.objects.filter(
+        pk=document.job_id,
+        kind="import_report",
+        state__in=(JobState.QUEUED, JobState.RUNNING, JobState.FAILED),
+        finished_at__isnull=True,
+    ).exists()
     return {
         **_row(document, _counts([document]), _jobs([document]), include_screens=True),
         "text_pages": pages,
@@ -170,5 +181,17 @@ def detail(document: SourceDocument, membership: Membership) -> dict:
         "allowance_message": allowance_message,
         # Accepts made in under two seconds each, for whoever answers for the plan (AI §6).
         "fast_accepts": fast if role in LEADS else None,
-        "actions": {"review": can(role, Action.WRITE_TESTING)},
+        "actions": {
+            "review": can(role, Action.WRITE_TESTING),
+            "import_report": (
+                can(role, Action.WRITE_TESTING)
+                and document.kind == SourceKind.QA_REPORT
+                and state == SourceState.READY
+                and not import_running
+                and not Defect.objects.filter(
+                    project=document.project,
+                    triage__source_document_id=str(document.pk),
+                ).exists()
+            ),
+        },
     }

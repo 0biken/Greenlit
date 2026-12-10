@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, api } from '../../api/client'
-import { serverMessage, useReview, useSource } from '../../api/queries'
+import { serverMessage, useImportReport, useReview, useSource } from '../../api/queries'
 import type { Severity, SourceDetail, SourceItem } from '../../api/records'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -44,6 +44,7 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
   const key = projectKey.toUpperCase()
   const base = `/${projectKey.toLowerCase()}`
   const act = useReview(key, source.id)
+  const importReport = useImportReport(key, source.id)
   const canReview = source.actions.review
   const markRef = useRef<HTMLElement>(null)
   const review = useReviewCursor(source.items, {
@@ -82,12 +83,29 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
           </p>
         </div>
         {canReview && source.state === 'ready' && !busy ? (
-          <Button
-            disabled={act.isPending || Boolean(source.allowance_message)}
-            onClick={() => act.mutate({ do: 'draft_again' })}
-          >
-            Draft again
-          </Button>
+          <div className="source-add">
+            {source.kind === 'qa_report' && source.actions.import_report ? (
+              <Button
+                disabled={importReport.isPending || Boolean(source.allowance_message)}
+                onClick={() => importReport.mutate()}
+              >
+                {importReport.isPending ? 'Starting import…' : 'Draft defects from report'}
+              </Button>
+            ) : null}
+            {source.kind === 'qa_report' && source.imported_defects > 0 ? (
+              <Link className="btn" to={`${base}/bugs?state=needs_triage`}>
+                Review {source.imported_defects} imported {source.imported_defects === 1 ? 'defect' : 'defects'}
+              </Link>
+            ) : null}
+            {source.kind === 'prd' ? (
+              <Button
+                disabled={act.isPending || Boolean(source.allowance_message)}
+                onClick={() => act.mutate({ do: 'draft_again' })}
+              >
+                Draft again
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </header>
       <ProjectNav projectKey={projectKey} />
@@ -98,7 +116,11 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
         failure={source.state === 'failed' ? source.failure : undefined}
         allowance={source.allowance_message}
         leftOut={source.left_out}
-        actionError={act.isError ? (serverMessage(act.error) ?? "That didn't work. Try again.") : null}
+        actionError={
+          act.isError || importReport.isError
+            ? (serverMessage(act.error ?? importReport.error) ?? "That didn't work. Try again.")
+            : null
+        }
       />
       {source.kind === 'screenshot_set' ? (
         <ScreenshotGallery projectKey={key} screens={source.screens} />

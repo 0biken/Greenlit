@@ -7,6 +7,7 @@ from apps.ai.models import AiCall, AiDraft, AiDroppedItem
 from apps.ai.providers import ProviderUnavailable
 from apps.ai.tests.fakes import SCRIPTED, Scripted
 from apps.core.models import AuditEvent, Job, Organisation, Project
+from apps.defects.models import Defect
 from apps.files.models import FileState, StoredFile
 from apps.files.storage import get_storage
 from apps.requirements.models import Requirement
@@ -149,7 +150,10 @@ def test_only_testers_add_sources_and_review_drafts(lab):
         assert paste(lab, user=user).status_code == 403
         assert review(lab, 1, user=user, decision="accepted").status_code == 403
         assert lab.call(user, "post", f"{P}/sources/{source_id}/draft/", {}).status_code == 403
-        assert source(lab, source_id, user=user)["actions"] == {"review": False}
+        assert source(lab, source_id, user=user)["actions"] == {
+            "review": False,
+            "import_report": False,
+        }
         assert lab.call(user, "get", f"{P}/sources/").status_code == 200
     other = Lab(slug="other", key="OTH")
     assert lab.call(other.tester, "get", f"{P}/sources/{source_id}/").status_code == 404
@@ -302,12 +306,12 @@ def test_drafting_again_skips_passages_that_already_have_a_draft_and_costs_nothi
 # --- Uploaded files ------------------------------------------------------------------------------
 
 
-def upload(lab, name: str, data: bytes, state=FileState.AVAILABLE, detected="markdown"):
+def upload(lab, name: str, data: bytes, state=FileState.AVAILABLE, detected="markdown", kind="prd"):
     with lab.scope():
         stored = lab.file(name)
         get_storage().put_bytes(stored.storage_key, data)
         StoredFile.objects.filter(pk=stored.pk).update(
-            kind="prd", state=state, detected_type=detected
+            kind=kind, state=state, detected_type=detected
         )
     return stored
 
@@ -434,6 +438,117 @@ def test_an_uploaded_prd_is_parsed_then_drafted(lab):
         evidence = lab.file("shot.png")
     not_prd = lab.call(lab.tester, "post", f"{P}/sources/", {"file_id": str(evidence.pk)})
     assert not_prd.status_code == 400
+
+
+def test_a_qa_report_is_extracted_without_becoming_a_prd_or_a_defect(lab):
+    from io import BytesIO
+
+    from docx import Document
+
+    document = Document()
+    document.add_heading("Checkout regression", level=1)
+    document.add_paragraph("The saved card checkout displays a blank page.")
+    contents = BytesIO()
+    document.save(contents)
+    stored = upload(
+        lab,
+        "legacy-report.docx",
+        contents.getvalue(),
+        detected="docx",
+        kind="qa_report",
+    )
+    with lab.commits(execute=True):
+        made = lab.call(
+            lab.tester,
+            "post",
+            f"{P}/sources/",
+            {"qa_report_file_id": str(stored.pk)},
+        )
+    assert made.status_code == 201, made.content
+    body = source(lab, made.json()["id"])
+    assert body["kind"] == "qa_report" and body["state"] == "ready"
+    assert body["drafts"] == 0
+    assert "The saved card checkout displays a blank page." in body["text_pages"][0]["text"]
+    with lab.scope():
+        assert list(Job.objects.values_list("kind", flat=True)) == ["parse_source"]
+        assert not Defect.objects.exists()
+
+
+def test_importing_a_qa_report_creates_a_draft_defect_without_guessing_severity(lab):
+    from io import BytesIO
+
+    from docx import Document
+
+    report = "Checkout failed after payment. The user could not complete the transaction."
+    word = Document()
+    word.add_paragraph(report)
+    contents = BytesIO()
+    word.save(contents)
+    stored = upload(
+        lab, "legacy-report.docx", contents.getvalue(), detected="docx", kind="qa_report"
+    )
+    with lab.commits(execute=True):
+        made = lab.call(lab.tester, "post", f"{P}/sources/", {"qa_report_file_id": str(stored.pk)})
+    source_id = made.json()["id"]
+    Scripted.script(
+        {
+            "defects": [
+                {
+                    "title": "Checkout failed after payment",
+                    "reported_text": "Checkout failed after payment.",
+                    "reported_text_quote": "Checkout failed after payment.",
+                    "steps": [],
+                    "expected": "",
+                    "actual": "The user could not complete the transaction.",
+                    "severity": "critical",
+                    "severity_text": "",
+                    "duplicates": [],
+                }
+            ],
+            "gaps": [],
+        }
+    )
+
+    with lab.commits(execute=True):
+        response = lab.call(
+            lab.tester,
+            "post",
+            f"{P}/sources/{source_id}/import-report/",
+            {},
+        )
+
+    assert response.status_code == 200, response.content
+    with lab.scope():
+        defect = Defect.objects.get()
+        assert defect.review_state == "draft"
+        assert defect.severity == ""
+        assert defect.reporter_note == "Checkout failed after payment."
+        assert defect.triage["source_document_id"] == source_id
+        assert defect.triage["severity_suggestion"] == ""
+        assert defect.triage["state"] == "drafted"
+    body = source(lab, source_id)
+    assert body["imported_defects"] == 1
+    assert body["actions"]["import_report"] is False
+
+    with lab.scope():
+        target = lab.defect("Existing checkout defect")
+        target.steps = "Existing reproduction steps"
+        target.save(update_fields=["steps"])
+        draft = Defect.objects.get(triage__source_document_id=source_id)
+    merged = lab.call(
+        lab.tester,
+        "post",
+        f"{P}/defects/{draft.pk}/merge/",
+        {"target": f"BUG-{target.display_no}"},
+    )
+    assert merged.status_code == 200, merged.content
+    with lab.scope():
+        draft.refresh_from_db()
+        target.refresh_from_db()
+        assert draft.review_state == "merged" and draft.merged_into_id == target.pk
+        assert target.title == "Existing checkout defect"
+        assert target.steps == "Existing reproduction steps"
+        assert target.actual == "The user could not complete the transaction."
 
 
 def test_a_source_waits_for_its_file_to_pass_the_scan(lab):

@@ -19,6 +19,7 @@ const STATES = [
   { id: 'verified', label: 'Verified' },
   { id: 'decided', label: "Won't fix or deferred" },
   { id: 'dismissed', label: 'Not a bug' },
+  { id: 'merged', label: 'Merged' },
 ]
 
 export const SEVERITY_WORD = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const
@@ -129,7 +130,7 @@ export function DefectsList() {
                   <span className="defect-title">{d.title}</span>
                 </span>
                 <span className="defect-meta">
-                  <span>{SEVERITY_WORD[d.severity]}</span>
+                  <span>{d.severity ? SEVERITY_WORD[d.severity] : 'Severity not stated'}</span>
                   {d.owner_name ? <span>{d.owner_name}</span> : <span>No owner</span>}
                   {d.release ? <span className="mono">{d.release}</span> : null}
                 </span>

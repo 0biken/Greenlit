@@ -14,7 +14,7 @@ from apps.core.policy import Action, project_or_404, requires
 from apps.core.views_jobs import JobProgressSerializer
 from apps.core.views_orgs import _run
 from apps.requirements.views import requirement_or_404
-from apps.sources import queries, services
+from apps.sources import importing, queries, services
 from apps.sources.models import SourceDocument, SourceKind, SourceState
 
 # --- shapes ----------------------------------------------------------------------------------
@@ -46,6 +46,7 @@ class SourceRowSerializer(serializers.Serializer):
     rejected = serializers.IntegerField()
     job = JobProgressSerializer(allow_null=True)
     screenshot_count = serializers.IntegerField()
+    imported_defects = serializers.IntegerField()
 
 
 class SourcePageSerializer(serializers.Serializer):
@@ -73,6 +74,7 @@ class SourceItemSerializer(serializers.Serializer):
 
 class SourceActionsSerializer(serializers.Serializer):
     review = serializers.BooleanField()
+    import_report = serializers.BooleanField()
 
 
 class SourceDetailSerializer(SourceRowSerializer):
@@ -94,6 +96,9 @@ class ScreenshotInputSerializer(serializers.Serializer):
 class SourceCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200, required=False, allow_blank=True)
     file_id = serializers.UUIDField(required=False, help_text="A file uploaded with kind prd")
+    qa_report_file_id = serializers.UUIDField(
+        required=False, help_text="A PDF or DOCX uploaded with kind qa_report"
+    )
     text = serializers.CharField(
         max_length=services.MAX_PASTED_CHARS, required=False, help_text="Or the PRD pasted as text"
     )
@@ -146,9 +151,16 @@ def sources(request, key: str):
     body = SourceCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data
-    modes = [bool(data.get("file_id")), bool(data.get("text")), bool(data.get("screens"))]
+    modes = [
+        bool(data.get("file_id")),
+        bool(data.get("qa_report_file_id")),
+        bool(data.get("text")),
+        bool(data.get("screens")),
+    ]
     if sum(modes) != 1:
-        raise ValidationError({"detail": "Send one uploaded file, pasted text or screenshot set."})
+        raise ValidationError(
+            {"detail": "Send one uploaded PRD, QA report, pasted text or screenshot set."}
+        )
     if data.get("screens"):
         made = _run(
             services.create_screenshot_set,
@@ -164,6 +176,14 @@ def sources(request, key: str):
             project,
             request.user,
             file_id=data["file_id"],
+            title=data.get("title", ""),
+        )
+    elif data.get("qa_report_file_id"):
+        made = _run(
+            services.create_qa_report,
+            project,
+            request.user,
+            file_id=data["qa_report_file_id"],
             title=data.get("title", ""),
         )
     else:
@@ -204,6 +224,16 @@ def draft(request, key: str, source_id: UUID):
     skipped, and unchanged text costs nothing."""
     document = source_or_404(project_or_404(request, key), source_id)
     _run(services.queue_drafting, document, request.user)
+    return _detail(request, document)
+
+
+@extend_schema(request=None, responses=SourceDetailSerializer)
+@api_view(["POST"])
+@permission_classes([*requires(Action.WRITE_TESTING), flag_required("plan")])
+def import_report(request, key: str, source_id: UUID):
+    """Start F4: turn a parsed legacy QA report into human-reviewable defect drafts."""
+    document = source_or_404(project_or_404(request, key), source_id)
+    _run(importing.queue_import, document, request.user)
     return _detail(request, document)
 
 

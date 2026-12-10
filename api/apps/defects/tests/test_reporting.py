@@ -11,8 +11,8 @@ from apps.ai.providers import ProviderUnavailable
 from apps.ai.tests.fakes import SCRIPTED, Scripted
 from apps.core.choices import Origin, ReviewState
 from apps.core.models import Role
-from apps.defects import reporting
-from apps.defects.models import Defect, TrackerStatus
+from apps.defects import reporting, status
+from apps.defects.models import Defect, DefectReviewState, QaStatus, TrackerStatus
 from apps.files.models import FileState
 from apps.inbox.models import Notification
 from apps.inbox.services import inbox
@@ -294,3 +294,52 @@ def test_a_person_s_edits_are_kept_when_the_ai_finishes(lab):
     assert defect.title == "My own title"
     assert defect.area == "Checkout"
     assert defect.origin == Origin.AI and defect.review_state == ReviewState.DRAFT
+
+
+def test_imported_report_merge_fills_only_empty_fields_and_refuses_verified_targets(lab):
+    from uuid import uuid4
+
+    from apps.core.services import ServiceError
+
+    with lab.scope():
+        draft = status.create_defect(
+            lab.project,
+            lab.tester,
+            title="Reported checkout problem",
+            steps="Imported steps",
+            expected="Expected from report",
+            actual="Actual from report",
+            severity="",
+            origin=Origin.AI,
+            review_state=ReviewState.DRAFT,
+        )
+        draft.triage = {"source_document_id": str(uuid4())}
+        draft.save(update_fields=["triage"])
+        target = lab.defect("Existing checkout problem")
+        target.steps = "Existing steps"
+        target.save(update_fields=["steps"])
+
+        merged = reporting.merge_imported_defect(draft, target, lab.tester)
+
+        assert merged.title == "Existing checkout problem"
+        assert merged.steps == "Existing steps"
+        assert merged.expected == "Expected from report"
+        assert merged.actual == "Actual from report"
+        draft.refresh_from_db()
+        assert draft.review_state == DefectReviewState.MERGED
+        assert draft.merged_into_id == target.pk
+
+        target.qa_status = QaStatus.VERIFIED
+        target.save(update_fields=["qa_status"])
+        closed_draft = status.create_defect(
+            lab.project,
+            lab.tester,
+            title="The same issue in an imported report",
+            severity="",
+            origin=Origin.AI,
+            review_state=ReviewState.DRAFT,
+        )
+        closed_draft.triage = {"source_document_id": str(uuid4())}
+        closed_draft.save(update_fields=["triage"])
+        with pytest.raises(ServiceError, match="closed or verified"):
+            reporting.merge_imported_defect(closed_draft, target, lab.tester)

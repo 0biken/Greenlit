@@ -24,7 +24,14 @@ from apps.core.models import CounterKind, Project
 from apps.core.numbering import next_number
 from apps.core.project_settings import project_settings
 from apps.core.services import ServiceError
-from apps.defects.models import Defect, QaStatus, Retest, RetestOutcome, TrackerStatus
+from apps.defects.models import (
+    Defect,
+    DefectReviewState,
+    QaStatus,
+    Retest,
+    RetestOutcome,
+    TrackerStatus,
+)
 from apps.runs.models import CaseResult, EvidenceLink, EvidenceTarget, Release
 from apps.runs.services import attach_evidence
 
@@ -76,7 +83,9 @@ def create_defect(
 ) -> Defect:
     if not title.strip():
         raise ServiceError("Give the defect a title.")
-    if severity not in Priority.values:
+    if severity not in Priority.values and not (
+        severity == "" and review_state == ReviewState.DRAFT
+    ):
         raise ServiceError("Choose a severity: Critical, High, Medium or Low.")
     if found_in_result is not None:
         if found_in_result.run.project_id != project.pk:
@@ -348,6 +357,8 @@ def chip(defect: Defect) -> str:
         return "needs_triage"
     if defect.review_state == ReviewState.REJECTED:
         return "dismissed"
+    if defect.review_state == DefectReviewState.MERGED:
+        return "merged"
     t, q = defect.tracker_status, defect.qa_status
     if q in (QaStatus.WONT_FIX, QaStatus.DEFERRED, QaStatus.VERIFIED):
         return str(q)
@@ -366,6 +377,8 @@ def shown_as(defect: Defect) -> str:
         return "Needs triage"
     if defect.review_state == ReviewState.REJECTED:
         return "Not a bug"
+    if defect.review_state == DefectReviewState.MERGED:
+        return "Merged"
     t, q = defect.tracker_status, defect.qa_status
     if q == QaStatus.WONT_FIX:
         return "Won't fix"
