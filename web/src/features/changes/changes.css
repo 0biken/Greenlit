@@ -6,9 +6,10 @@
 .change-card {
   min-width: 0;
   padding: 20px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 
 .change-head,
@@ -21,9 +22,9 @@
 
 .change-head h2 {
   margin: 6px 0 2px;
-  font-family: var(--serif, inherit);
-  font-size: 22px;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
 }
 
 .change-kicker,
@@ -154,9 +155,9 @@
   gap: 12px;
   padding: 14px;
   margin-top: 12px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
 }
 
 .change-task-form .btn {
@@ -166,7 +167,8 @@
 @media (max-width: 640px) {
   .change-card {
     padding: 14px;
-  }
+  box-shadow: var(--shadow-xs);
+}
 
   .change-head {
     flex-direction: column;

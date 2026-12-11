@@ -1,5 +1,22 @@
+import * as RDialog from '@radix-ui/react-dialog'
+import {
+  Check,
+  ChevronsUpDown,
+  FolderKanban,
+  Inbox,
+  Keyboard,
+  LogOut,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Search,
+  Settings,
+  Sun,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Logo } from '../design/Logo'
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../design/overlays'
 import { useSignOut } from '../features/auth/session'
@@ -11,10 +28,22 @@ import { ShortcutOverlay } from './ShortcutOverlay'
 import { useTheme, type ThemePref } from './theme'
 import './shell.css'
 
+// App frame (design-system/components/sidebar-shell.md): a left sidebar on desktop; under
+// 900 px a slim top bar whose menu button opens the same sidebar as a drawer.
+
+const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/inbox', label: 'Inbox', icon: Inbox },
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+const THEME_ICON: Record<ThemePref, LucideIcon> = { light: Sun, dark: Moon, system: Monitor }
+
 export function AppShell() {
   const navigate = useNavigate()
   const [help, setHelp] = useState(false)
   const [palette, setPalette] = useState(false)
+  const [drawer, setDrawer] = useState(false)
   const { pref, resolved, setTheme } = useTheme()
 
   useHotkeys({
@@ -35,42 +64,71 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Choosing a page in the drawer closes it (a no-op on desktop).
+  const sidebar = (
+    <SidebarContent
+      onNavigate={() => setDrawer(false)}
+      themePref={pref}
+      onThemeChange={setTheme}
+      onOpenPalette={() => {
+        setDrawer(false)
+        setPalette(true)
+      }}
+      onOpenHelp={() => {
+        setDrawer(false)
+        setHelp(true)
+      }}
+    />
+  )
+
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/inbox" className="topbar-logo" aria-label="Greenlit, go to Inbox">
-            <Logo width={96} />
-          </Link>
-          <nav className="topnav" aria-label="Main">
-            <NavLink to="/inbox">Inbox</NavLink>
-            <NavLink to="/projects">Projects</NavLink>
-            <NavLink to="/settings">Settings</NavLink>
-          </nav>
-          <div className="topbar-end">
-            <button
-              type="button"
-              className="palette-trigger"
-              onClick={() => setPalette(true)}
-              aria-label="Jump to project or page (Ctrl+K)"
-            >
-              <span className="faint">Jump to…</span>
-              <kbd>⌘K</kbd>
+
+      <aside className="sidebar" aria-label="Main">
+        {sidebar}
+      </aside>
+
+      <header className="mobilebar">
+        <RDialog.Root open={drawer} onOpenChange={setDrawer}>
+          <RDialog.Trigger asChild>
+            <button type="button" className="icon-btn" aria-label="Open navigation">
+              <PanelLeft size={18} aria-hidden="true" />
             </button>
-            <button type="button" className="kbd-hint" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts">
-              <kbd>?</kbd>
-            </button>
-            <OrgSwitcher />
-            <UserMenu themePref={pref} onThemeChange={setTheme} />
-          </div>
-        </div>
+          </RDialog.Trigger>
+          <RDialog.Portal>
+            <RDialog.Overlay className="drawer-overlay" />
+            <RDialog.Content className="drawer" aria-label="Navigation">
+              <RDialog.Title className="sr-only">Navigation</RDialog.Title>
+              <RDialog.Description className="sr-only">Pages, organisation and account</RDialog.Description>
+              <RDialog.Close asChild>
+                <button type="button" className="icon-btn drawer-close" aria-label="Close navigation">
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </RDialog.Close>
+              {sidebar}
+            </RDialog.Content>
+          </RDialog.Portal>
+        </RDialog.Root>
+        <Link to="/inbox" className="mobilebar-logo" aria-label="Greenlit, go to Inbox">
+          <Logo width={84} />
+        </Link>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setPalette(true)}
+          aria-label="Jump to project or page"
+        >
+          <Search size={18} aria-hidden="true" />
+        </button>
       </header>
+
       <main id="main" className="page" tabIndex={-1}>
         <Outlet />
       </main>
+
       <ShortcutOverlay open={help} onOpenChange={setHelp} />
       <CommandPalette
         open={palette}
@@ -82,26 +140,93 @@ export function AppShell() {
   )
 }
 
+function SidebarContent({
+  onNavigate,
+  themePref,
+  onThemeChange,
+  onOpenPalette,
+  onOpenHelp,
+}: {
+  onNavigate: () => void
+  themePref: ThemePref
+  onThemeChange: (next: ThemePref) => void
+  onOpenPalette: () => void
+  onOpenHelp: () => void
+}) {
+  // Project pages live at /:projectKey/*, so "Projects" stays lit inside any project.
+  const { pathname } = useLocation()
+  const inProject = !/^\/(inbox|settings)(\/|$)/.test(pathname)
+  return (
+    <div className="sidebar-inner">
+      <Link to="/inbox" className="sidebar-logo" aria-label="Greenlit, go to Inbox" onClick={onNavigate}>
+        <Logo width={96} />
+      </Link>
+
+      <OrgSwitcher />
+
+      <button type="button" className="jump" onClick={onOpenPalette} aria-label="Jump to project or page (Ctrl+K)">
+        <Search size={15} aria-hidden="true" />
+        <span>Jump to…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <nav className="side-nav" aria-label="Pages">
+        {NAV.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              isActive || (to === '/projects' && inProject) ? 'side-link active' : 'side-link'
+            }
+            {...(to === '/projects' && inProject ? { 'aria-current': 'page' as const } : {})}
+            onClick={onNavigate}
+          >
+            <Icon size={16} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="sidebar-foot">
+        <button type="button" className="side-link" onClick={onOpenHelp}>
+          <Keyboard size={16} aria-hidden="true" />
+          <span>Shortcuts</span>
+          <kbd className="side-kbd">?</kbd>
+        </button>
+        <UserMenu themePref={themePref} onThemeChange={onThemeChange} onNavigate={onNavigate} />
+      </div>
+    </div>
+  )
+}
+
 function OrgSwitcher() {
   const { me, membership, switchOrg } = useOrg()
   const active = me.memberships.filter((m) => m.status === 'active')
   return (
     <Menu
+      align="start"
       trigger={
-        <button type="button" className="org-trigger" aria-label={`Organisation: ${membership.organisation.name}. Switch organisation`}>
-          <span className="org-name">{membership.organisation.name}</span>
-          <span className="org-role">{ROLE_WORD[membership.role] ?? membership.role}</span>
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <button
+          type="button"
+          className="org-trigger"
+          aria-label={`Organisation: ${membership.organisation.name}. Switch organisation`}
+        >
+          <span className="org-text">
+            <span className="org-name">{membership.organisation.name}</span>
+            <span className="org-role">{ROLE_WORD[membership.role] ?? membership.role}</span>
+          </span>
+          <ChevronsUpDown size={15} aria-hidden="true" />
         </button>
       }
     >
       <MenuLabel>Organisations</MenuLabel>
       {active.map((m) => (
-        <MenuItem key={m.organisation.id} onSelect={() => m.organisation.slug !== membership.organisation.slug && switchOrg(m.organisation.slug)}>
+        <MenuItem
+          key={m.organisation.id}
+          onSelect={() => m.organisation.slug !== membership.organisation.slug && switchOrg(m.organisation.slug)}
+        >
           <span className="menu-check" aria-hidden="true">
-            {m.organisation.slug === membership.organisation.slug ? '✓' : ''}
+            {m.organisation.slug === membership.organisation.slug ? <Check size={14} /> : null}
           </span>
           <span style={{ flex: 1 }}>{m.organisation.name}</span>
           <span className="faint" style={{ fontSize: 12.5 }}>
@@ -116,9 +241,11 @@ function OrgSwitcher() {
 function UserMenu({
   themePref,
   onThemeChange,
+  onNavigate,
 }: {
   themePref: ThemePref
   onThemeChange: (next: ThemePref) => void
+  onNavigate: () => void
 }) {
   const { me } = useOrg()
   const signOut = useSignOut()
@@ -131,26 +258,50 @@ function UserMenu({
     .join('')
   return (
     <Menu
+      align="start"
+      side="top"
       trigger={
-        <button type="button" className="avatar" aria-label={`Account: ${me.name || me.email}`}>
-          {initials}
+        <button type="button" className="account" aria-label={`Account: ${me.name || me.email}`}>
+          <span className="avatar" aria-hidden="true">
+            {initials}
+          </span>
+          <span className="account-text">
+            <span className="account-name">{me.name || me.email}</span>
+            {me.name ? <span className="account-email">{me.email}</span> : null}
+          </span>
+          <ChevronsUpDown size={15} aria-hidden="true" />
         </button>
       }
     >
       <MenuLabel>{me.email}</MenuLabel>
-      <MenuItem onSelect={() => navigate('/settings')}>Settings</MenuItem>
+      <MenuItem
+        onSelect={() => {
+          onNavigate()
+          navigate('/settings')
+        }}
+      >
+        <Settings size={15} aria-hidden="true" />
+        Settings
+      </MenuItem>
       <MenuSeparator />
       <MenuLabel>Appearance</MenuLabel>
-      {(['light', 'dark', 'system'] as const).map((mode) => (
-        <MenuItem key={mode} onSelect={() => onThemeChange(mode)}>
-          <span className="menu-check" aria-hidden="true">
-            {themePref === mode ? '✓' : ''}
-          </span>
-          <span>{mode[0].toUpperCase() + mode.slice(1)}</span>
-        </MenuItem>
-      ))}
+      {(['light', 'dark', 'system'] as const).map((mode) => {
+        const Icon = THEME_ICON[mode]
+        return (
+          <MenuItem key={mode} onSelect={() => onThemeChange(mode)}>
+            <Icon size={15} aria-hidden="true" />
+            <span style={{ flex: 1 }}>{mode[0]!.toUpperCase() + mode.slice(1)}</span>
+            <span className="menu-check" aria-hidden="true">
+              {themePref === mode ? <Check size={14} /> : null}
+            </span>
+          </MenuItem>
+        )
+      })}
       <MenuSeparator />
-      <MenuItem onSelect={signOut}>Sign out</MenuItem>
+      <MenuItem onSelect={signOut}>
+        <LogOut size={15} aria-hidden="true" />
+        Sign out
+      </MenuItem>
     </Menu>
   )
 }

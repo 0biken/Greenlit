@@ -139,9 +139,10 @@
 .defect-actions {
   padding: 16px;
   margin-bottom: 8px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 .defect-actions-row {
   display: flex;
@@ -242,9 +243,10 @@ select.input {
   gap: 12px;
   margin-bottom: 24px;
   padding: 16px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 .triage .dash-h {
   margin: 0;

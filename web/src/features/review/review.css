@@ -24,9 +24,9 @@
 .review-note {
   margin: 0;
   padding: 10px 12px;
-  background: var(--sheet);
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
 }
 .review-warn {
   background: var(--hold-bg);
@@ -42,13 +42,14 @@
 }
 .review-source {
   position: sticky;
-  top: calc(var(--topbar-h) + 16px);
-  max-height: calc(100vh - var(--topbar-h) - 32px);
+  top: calc(var(--shell-top) + 16px);
+  max-height: calc(100vh - var(--shell-top) - 32px);
   overflow: auto;
   padding: 16px 20px;
-  background: var(--sheet);
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
 }
 .review-page + .review-page {
   margin-top: 20px;
@@ -57,7 +58,7 @@
 }
 .review-text {
   margin: 6px 0 0;
-  font-family: var(--serif);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
 }
@@ -78,7 +79,7 @@
   padding: 12px 14px;
   background: var(--open-bg);
   border: 1px solid var(--open-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
 }
 .gaps-head {
   display: flex;
@@ -174,7 +175,8 @@
   .review-source {
     position: static;
     max-height: 40vh;
-  }
+  box-shadow: var(--shadow-xs);
+}
 }
 .screenshot-upload-list,
 .screenshot-gallery ol {

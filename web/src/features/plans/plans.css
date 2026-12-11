@@ -71,9 +71,9 @@
 .case-expected {
   margin: 8px 0;
   padding: 10px 12px;
-  background: var(--sheet);
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
 }
 .case-expected .overline,
 .case-reqs .overline {
@@ -106,7 +106,7 @@
   padding: 12px 16px;
   background: var(--draft-bg);
   border: 1px solid var(--draft-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
 }
 .draft-bar-actions {
   display: flex;
@@ -231,7 +231,7 @@
   padding: 10px 12px;
   background: var(--open-bg);
   border: 1px solid var(--open-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
 }
 
 /* ---------- diff ---------- */

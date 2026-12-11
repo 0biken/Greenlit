@@ -42,12 +42,12 @@
 /* ---------- the list of cases ---------- */
 .run-cases {
   position: sticky;
-  top: calc(var(--topbar-h) + 16px);
-  max-height: calc(100dvh - var(--topbar-h) - 32px);
+  top: calc(var(--shell-top) + 16px);
+  max-height: calc(100dvh - var(--shell-top) - 32px);
   overflow: auto;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--border);
 }
 .run-case {
   display: grid;
@@ -110,6 +110,7 @@
   font-size: 26px;
   line-height: 1.2;
   letter-spacing: -0.012em;
+  font-weight: var(--weight-light);
 }
 .run-steps {
   display: grid;
@@ -117,7 +118,7 @@
   padding-left: 22px;
 }
 .run-steps li::marker {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--ink-3);
 }
@@ -125,7 +126,7 @@
   display: grid;
   gap: 4px;
   padding: 12px 14px;
-  border-left: 2px solid var(--ink);
+  border-left: 2px solid var(--border-strong);
   background: var(--sheet);
 }
 .run-outcomes {
@@ -139,9 +140,9 @@
   justify-content: center;
   gap: 8px;
   height: 46px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
   font-size: 14px;
   font-weight: 500;
 }

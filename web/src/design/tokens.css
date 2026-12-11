@@ -1,104 +1,277 @@
-/* Greenlit brand tokens, copied from the brand guidelines v2.0 (sections 05, 06, 07, 09).
-   Change them there first. Green is for verified or ready to go, nothing else. */
+/* Greenlit design tokens v3 ("Loop").
+   Visual language taken from Stitch Loop (neutral greys, blurple accent, Google Sans Flex,
+   pill controls, soft rounded cards). Greenlit's rules stay: green means verified or ready,
+   nothing else; status is always a Mark plus a word.
+
+   This is a copy of design-system/tokens/tokens.css. Change that file first, then copy it here.
+   Themes: light on :root, dark on :root[data-theme='dark'] (set before first paint). */
+
 :root {
-  /* Neutrals: ink and paper */
-  --ink: #161812;
-  --ink-2: #4a4c40;
-  --ink-3: #686a5e;
-  --paper: #f2efe4;
-  --paper-2: #e8e4d3;
-  --sheet: #faf8f0;
-  --rule: #cbc8b5;
-  --rule-soft: #dddaca;
+  color-scheme: light;
 
-  /* Status colours. Text uses the -deep variants; --tick is for marks and fills only (2.9:1). */
-  --tick: #22a049;
-  --tick-deep: #15692c;
-  --tick-lift: #52d274; /* the tick on ink */
-  --stop: #c93a22;
-  --stop-deep: #a82b16;
-  --hold: #d9a21b;
-  --hold-deep: #8a5f00;
-  --pencil: #3556a8;
-  --graphite: #8c8f84;
-  --graphite-deep: #565950;
+  /* ---------- palette: neutral ---------- */
+  --neutral-0: #ffffff;
+  --neutral-50: #fafafa;
+  --neutral-100: #f4f4f5;
+  --neutral-150: #ededed;
+  --neutral-200: #e5e5e5;
+  --neutral-300: #d4d4d4;
+  --neutral-400: #a1a1a1;
+  --neutral-500: #737373;
+  --neutral-600: #525252;
+  --neutral-700: #404040;
+  --neutral-800: #262626;
+  --neutral-900: #171717;
+  --neutral-950: #0a0a0a;
 
-  /* Chip tints (guide section 09) */
-  --pass-bg: #e1edd6;
-  --pass-line: #b7d2a6;
-  --fail-bg: #f4ddd5;
-  --fail-line: #e3b4a6;
-  --hold-bg: #f5e8c6;
-  --hold-line: #e2ca8a;
-  --open-bg: #e6e3d5;
-  --open-line: #cdcab9;
-  --draft-bg: #dfe4f1;
-  --draft-line: #b8c3e0;
+  /* ---------- palette: blurple (the accent) ---------- */
+  --blurple-50: #edf0ff;
+  --blurple-100: #dee2ff;
+  --blurple-200: #c4caff;
+  --blurple-300: #a0a7ff;
+  --blurple-400: #7a7aff;
+  --blurple-500: #6256f9;
+  --blurple-600: #583dee;
+  --blurple-700: #4c30d2;
+  --blurple-800: #3d29aa;
+  --blurple-900: #352986;
+  --blurple-950: #20184e;
 
-  /* Type */
-  --serif: 'Newsreader Variable', 'Newsreader', Georgia, 'Times New Roman', serif;
-  --sans: 'IBM Plex Sans', Arial, 'Helvetica Neue', sans-serif;
-  --mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+  /* ---------- palette: brand gradients (for brand moments only, never for status) ---------- */
+  --gradient-cool-1: linear-gradient(270deg, #f2b9ff 0%, #fe76be 13.08%, #3b5eff 64.52%, #0edaf7 100%);
+  --gradient-cool-2: linear-gradient(270deg, #f2b9ff 0%, #fe76be 25%, #3b5eff 100%);
+  --gradient-cool-3: linear-gradient(270deg, #fe76be 0%, #a638ff 2%, #3b5eff 21%, #3b5eff 70%, #0edaf7 100%);
+  --gradient-warm-1: linear-gradient(270deg, #ff3f4f 0%, #ffa052 30%, #f0e756 100%);
 
-  --text-overline: 11px;
+  /* ---------- semantic: surfaces ---------- */
+  --bg: #f9fafb; /* app canvas */
+  --surface: #ffffff; /* cards, panels, inputs */
+  --surface-2: #f4f4f5; /* secondary fill: ID tags, table heads, quiet blocks */
+  --popover: #ffffff; /* menus, dialogs, tooltips' opposite */
+  --sidebar: #fafafa;
+  --overlay: rgb(10 10 10 / 0.4); /* dialog backdrop */
+
+  /* ---------- semantic: text ---------- */
+  --fg: #0a0a0a;
+  --fg-2: #525252; /* secondary text */
+  --fg-3: #6b6b6b; /* tertiary, captions, placeholders (5.1:1 on --bg) */
+  --fg-on-primary: #ffffff;
+
+  /* ---------- semantic: lines ---------- */
+  --border: #e5e5e5;
+  --border-soft: #ededed;
+  --border-strong: #d4d4d4;
+  --input-border: #e5e5e5;
+
+  /* ---------- semantic: interaction ---------- */
+  --primary: var(--blurple-500);
+  --primary-hover: var(--blurple-600);
+  --primary-text: var(--blurple-600); /* links and accent text: 6.4:1 on white */
+  --primary-tint: rgb(98 86 249 / 0.1); /* icon badges, selected rows */
+  --hover: rgb(0 0 0 / 0.04); /* hover fill on quiet controls */
+  --pressed: rgb(0 0 0 / 0.07);
+  --selected: rgb(0 0 0 / 0.06); /* active nav item */
+  --ring: rgb(98 86 249 / 0.45);
+
+  /* ---------- semantic: status (green is reserved for verified, pass, ready) ---------- */
+  --status-pass: #22a049; /* marks and fills only */
+  --status-pass-text: #15692c;
+  --status-pass-bg: #ecf7ef;
+  --status-pass-line: #c6e6cf;
+  --status-fail: #d23f26;
+  --status-fail-text: #a82b16;
+  --status-fail-bg: #fdeeeb;
+  --status-fail-line: #f6cdc4;
+  --status-hold: #d9a21b;
+  --status-hold-text: #8a5f00;
+  --status-hold-bg: #fdf6e3;
+  --status-hold-line: #f0dca6;
+  --status-open: #8a8a8a;
+  --status-open-text: #525252;
+  --status-open-bg: #f4f4f5;
+  --status-open-line: #e2e2e4;
+  --status-draft: var(--blurple-500);
+  --status-draft-text: var(--blurple-600);
+  --status-draft-bg: var(--blurple-50);
+  --status-draft-line: var(--blurple-200);
+  --status-verified-on-ink: #52d274; /* the tick on the dark "Verified" chip */
+
+  /* ---------- type ---------- */
+  --font-sans: 'Google Sans Flex Variable', 'Google Sans Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Google Sans Code Variable', 'Google Sans Code', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --text-eyebrow: 11px; /* mono, uppercase, +0.1em */
+  --text-caption: 12px; /* mono */
   --text-label: 13px;
+  --text-body-2: 14px;
   --text-body: 15px;
-  --text-sub: 20px; /* serif from here up only */
-  --text-heading: 32px;
-  --text-display: 64px;
+  --text-lead: 18px;
+  --text-h4: 20px;
+  --text-h3: 24px;
+  --text-h2: 32px; /* light 300 */
+  --text-h1: clamp(40px, 5vw, 56px); /* light 300 */
 
-  /* Shape and layout */
-  --radius: 3px;
-  --hairline: 1px solid var(--rule);
-  --margin-col: 88px; /* the ledger margin that holds marks and numbers */
-  --gutter: 24px;
-  --page-max: 1240px;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.01em;
+  --tracking-eyebrow: 0.1em;
+
+  /* ---------- shape ---------- */
+  --radius-xs: 4px; /* kbd, tiny tags */
+  --radius-sm: 6px; /* ID tags, menu items */
+  --radius-md: 8px; /* sidebar items, inner controls */
+  --radius-lg: 10px; /* inputs (non-pill), small panels */
+  --radius-xl: 14px; /* inner panels, list groups */
+  --radius-2xl: 18px; /* cards */
+  --radius-3xl: 22px; /* dialogs */
+  --radius-full: 9999px; /* buttons, chips, search, segmented controls */
+
+  /* ---------- elevation: opaque surfaces step up; shadow stays faint ---------- */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 4px 16px -4px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --shadow-dialog: 0 24px 48px -12px rgb(0 0 0 / 0.22);
+
+  /* ---------- space and layout (4 px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --sidebar-w: 248px;
   --topbar-h: 56px;
+  --page-max: 1200px;
+  --gutter: 24px;
+  --margin-col: 88px; /* ledger margin that holds marks and numbers */
+  --control-h: 40px;
+  --control-h-sm: 32px;
 
-  /* Motion: short, ease-out, never on keyboard actions */
+  /* ---------- motion ---------- */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* default 150 ms */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1); /* sheets and drawers entering */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15); /* sheets and drawers leaving */
+  --dur-fast: 150ms;
   --dur-press: 140ms;
   --dur-pop: 160ms;
   --dur-pop-exit: 120ms;
   --dur-dialog: 220ms;
   --dur-collapse: 200ms;
+  --dur-sheet: 400ms;
+  --dur-sheet-exit: 200ms;
 
-  --focus-ring: 2px solid var(--pencil);
+  --focus-ring: 2px solid var(--primary);
+
+  /* ======================================================================
+     Greenlit app aliases. The app's stylesheets were written against these
+     names (v2 "ink and paper"); they now resolve to the semantic tokens above.
+     New code should use the semantic names.
+     ====================================================================== */
+  --ink: var(--fg);
+  --ink-2: var(--fg-2);
+  --ink-3: var(--fg-3);
+  --paper: var(--bg);
+  --paper-2: var(--surface-2);
+  --sheet: var(--surface);
+  --rule: var(--border);
+  --rule-soft: var(--border-soft);
+  --hairline: 1px solid var(--border);
+
+  --tick: var(--status-pass);
+  --tick-deep: var(--status-pass-text);
+  --tick-lift: var(--status-verified-on-ink);
+  --stop: var(--status-fail);
+  --stop-deep: var(--status-fail-text);
+  --hold: var(--status-hold);
+  --hold-deep: var(--status-hold-text);
+  --pencil: var(--primary-text);
+  --graphite: var(--status-open);
+  --graphite-deep: var(--status-open-text);
+
+  --pass-bg: var(--status-pass-bg);
+  --pass-line: var(--status-pass-line);
+  --fail-bg: var(--status-fail-bg);
+  --fail-line: var(--status-fail-line);
+  --hold-bg: var(--status-hold-bg);
+  --hold-line: var(--status-hold-line);
+  --open-bg: var(--status-open-bg);
+  --open-line: var(--status-open-line);
+  --draft-bg: var(--status-draft-bg);
+  --draft-line: var(--status-draft-line);
+
+  --serif: var(--font-sans); /* the serif is retired; headings use light Google Sans Flex */
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+
+  --text-overline: var(--text-eyebrow);
+  --text-sub: var(--text-h4);
+  --text-heading: var(--text-h2);
+  --text-display: var(--text-h1);
+  --radius: var(--radius-lg);
 }
 
-/* Warm charcoal-ink dark theme: preserves the editorial ledger contrast and status discipline. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --ink: #ebe7d8;
-  --ink-2: #b9b6a6;
-  --ink-3: #8c8a7b;
-  --paper: #141611;
-  --paper-2: #23261e;
-  --sheet: #1b1e17;
-  --rule: #393c31;
-  --rule-soft: #2a2d24;
+  --bg: #0a0a0a;
+  --surface: #171717;
+  --surface-2: #232323;
+  --popover: #1c1c1c;
+  --sidebar: #121212;
+  --overlay: rgb(0 0 0 / 0.6);
 
-  --tick: #3cc163;
-  --tick-deep: #7ae597;
-  --tick-lift: #141611;
-  --stop: #e35d44;
-  --stop-deep: #f49784;
-  --hold: #e6b332;
-  --hold-deep: #f2cf6c;
-  --pencil: #7fa2f5;
-  --graphite: #7c7f74;
-  --graphite-deep: #b8bbb0;
+  --fg: #fafafa;
+  --fg-2: #c7c7c7;
+  --fg-3: #a1a1a1; /* 7.4:1 on --bg, 6.6:1 on --surface */
+  --fg-on-primary: #ffffff;
 
-  --pass-bg: #1d3122;
-  --pass-line: #335c3d;
-  --fail-bg: #361e1a;
-  --fail-line: #6b352b;
-  --hold-bg: #332914;
-  --hold-line: #665022;
-  --open-bg: #252820;
-  --open-line: #43473a;
-  --draft-bg: #1e2638;
-  --draft-line: #3a4c73;
+  --border: rgb(255 255 255 / 0.09);
+  --border-soft: rgb(255 255 255 / 0.06);
+  --border-strong: rgb(255 255 255 / 0.16);
+  --input-border: rgb(255 255 255 / 0.15);
+
+  --primary: var(--blurple-500);
+  --primary-hover: var(--blurple-600);
+  --primary-text: var(--blurple-300);
+  --primary-tint: rgb(98 86 249 / 0.2);
+  --hover: rgb(255 255 255 / 0.05);
+  --pressed: rgb(255 255 255 / 0.08);
+  --selected: rgb(255 255 255 / 0.07);
+  --ring: rgb(160 167 255 / 0.5);
+
+  --status-pass: #3cc163;
+  --status-pass-text: #7ae597;
+  --status-pass-bg: #10241a;
+  --status-pass-line: #1f4a2c;
+  --status-fail: #ef6b55;
+  --status-fail-text: #f8a395;
+  --status-fail-bg: #2b1411;
+  --status-fail-line: #5a2a21;
+  --status-hold: #e6b332;
+  --status-hold-text: #f2cf6c;
+  --status-hold-bg: #2a2111;
+  --status-hold-line: #574519;
+  --status-open: #8a8a8a;
+  --status-open-text: #c7c7c7;
+  --status-open-bg: #1f1f1f;
+  --status-open-line: #333333;
+  --status-draft: var(--blurple-400);
+  --status-draft-text: var(--blurple-300);
+  --status-draft-bg: #1d1a3d;
+  --status-draft-line: #3b3680;
+  --status-verified-on-ink: #15803d; /* the "Verified" chip is light in dark mode */
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 8px 24px -6px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-dialog: 0 24px 64px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
 }

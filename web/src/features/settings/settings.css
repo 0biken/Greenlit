@@ -46,9 +46,10 @@
   gap: 18px;
   max-width: 720px;
   padding: 20px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 .settings-grid-2 {
   display: grid;

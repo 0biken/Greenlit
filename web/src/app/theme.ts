@@ -12,7 +12,7 @@ function readStored(): ThemePref {
   } catch {
     // ignore storage errors
   }
-  return 'light'
+  return 'system'
 }
 
 function systemTheme(): ResolvedTheme {
@@ -27,7 +27,7 @@ export function applyTheme(pref: ThemePref): ResolvedTheme {
   const resolved = resolveTheme(pref)
   document.documentElement.dataset.theme = resolved
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#141611' : '#F2EFE4')
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0A0A0A' : '#F9FAFB')
   return resolved
 }
 

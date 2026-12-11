@@ -7,24 +7,45 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  position: relative;
+  overflow: hidden;
   padding: 48px;
-  background: var(--ink);
-  color: var(--paper);
+  /* The sign-in panel is a brand moment: always dark, with Stitch's cool gradient as a glow. */
+  background: var(--neutral-950);
+  color: var(--neutral-50);
+}
+.auth-side::before {
+  content: '';
+  position: absolute;
+  inset: auto -20% -35% -20%;
+  height: 70%;
+  background: var(--gradient-cool-1);
+  filter: blur(90px);
+  opacity: 0.32;
+  pointer-events: none;
+}
+.auth-side > * {
+  position: relative;
 }
 .auth-motto {
-  font-family: var(--serif);
+  font-family: var(--font-sans);
   font-size: clamp(44px, 5.6vw, 72px);
-  font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.028em;
+  font-weight: var(--weight-light);
 }
 .auth-motto em {
-  font-weight: 400;
+  font-style: normal;
+  font-weight: var(--weight-regular);
+  background: var(--gradient-cool-2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .auth-promise {
   max-width: 340px;
   margin-top: 24px;
-  color: #c9c7ba;
+  color: var(--neutral-400);
   font-size: 14px;
 }
 .auth-main {
@@ -76,25 +97,25 @@
 .form-error {
   padding: 10px 12px;
   border: 1px solid var(--fail-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
   background: var(--fail-bg);
   color: var(--stop-deep);
   font-size: 14px;
 }
 .notice {
   padding: 12px 14px;
-  border-left: 2px solid var(--ink);
+  border-left: 2px solid var(--border-strong);
   background: var(--sheet);
   font-size: 14px;
 }
 .qr {
   width: 184px;
   padding: 10px;
-  background: #fff;
+  background: var(--neutral-0); /* QR codes need a white quiet zone in both themes */
   border: var(--hairline);
 }
 .secret {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 13px;
   word-break: break-all;
   color: var(--ink-2);
@@ -106,7 +127,7 @@
   padding: 14px 16px;
   border: var(--hairline);
   background: var(--sheet);
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 14px;
 }
 

@@ -47,16 +47,18 @@ export function Menu({
   trigger,
   children,
   align = 'end',
+  side = 'bottom',
 }: {
   trigger: ReactNode
   children: ReactNode
   align?: 'start' | 'end'
+  side?: 'top' | 'right' | 'bottom' | 'left'
 }) {
   return (
     <RMenu.Root>
       <RMenu.Trigger asChild>{trigger}</RMenu.Trigger>
       <RMenu.Portal>
-        <RMenu.Content className="menu" align={align} sideOffset={6} collisionPadding={12}>
+        <RMenu.Content className="menu" align={align} side={side} sideOffset={6} collisionPadding={12}>
           {children}
         </RMenu.Content>
       </RMenu.Portal>
