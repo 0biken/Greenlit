@@ -248,3 +248,51 @@
     height: var(--tap-min);
   }
 }
+
+/* Under 900 px the shell shows this nav as the section strip under the top bar (AppShell), so
+   the copy inside the page is hidden. The strip is one row of tabs that scrolls sideways: no
+   scrollbar, gentle snapping, and a fade only on an edge that hides more tabs (ProjectNav sets
+   data-more-before / data-more-after and keeps the current tab in view). */
+@media (max-width: 899px) {
+  .page .project-nav {
+    display: none;
+  }
+  .topbar .project-nav {
+    width: auto;
+    max-width: none;
+    height: var(--strip-h);
+    margin: 0;
+    padding: 0 var(--shell-edge) 8px;
+    gap: 2px;
+    background: none;
+    border-radius: 0;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--shell-edge);
+    overscroll-behavior-x: contain;
+  }
+  .topbar .project-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar .project-nav a {
+    height: var(--tap-min);
+    scroll-snap-align: start;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .topbar .project-nav a.active {
+    background: var(--selected);
+    box-shadow: none;
+    font-weight: var(--weight-semibold);
+  }
+  .topbar .project-nav[data-more-after] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .topbar .project-nav[data-more-before] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+  }
+  .topbar .project-nav[data-more-before][data-more-after] {
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+}

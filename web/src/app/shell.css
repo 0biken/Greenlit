@@ -242,105 +242,285 @@
   color: var(--fg);
 }
 
-/* ---------- mobile bar and drawer ---------- */
-.mobilebar {
+/* ---------- phones and tablets (< 900 px): top bar, section strip, tab bar ---------- */
+/* design-system/components/sidebar-shell.md, "Mobile". Opaque surfaces, hairline edges, no blur. */
+.topbar,
+.tabbar {
   display: none;
-}
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-full);
-  color: var(--fg-2);
-  transition: background-color var(--dur-fast) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .icon-btn:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
 }
 
 @media (max-width: 899px) {
   :root {
-    --shell-top: var(--topbar-h);
+    /* Sticky chrome above the content: the top bar, plus the section strip inside a project. */
+    --shell-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+    --shell-edge: var(--page-pad);
+  }
+  .shell.has-strip {
+    --shell-top: calc(var(--topbar-h) + var(--strip-h) + env(safe-area-inset-top, 0px));
   }
   .sidebar {
     display: none;
   }
-  .mobilebar {
+
+  .topbar {
     position: sticky;
     top: 0;
     z-index: 40;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: var(--topbar-h);
-    padding: 0 8px;
-    background: color-mix(in oklab, var(--bg) 85%, transparent);
-    backdrop-filter: blur(12px);
+    display: block;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
-  .mobilebar-logo {
-    margin-right: auto;
-    padding: 4px;
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    height: var(--topbar-h);
+    padding-inline: max(var(--shell-edge), env(safe-area-inset-left, 0px)) max(var(--shell-edge), env(safe-area-inset-right, 0px));
+  }
+  .topbar-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    margin-left: -6px;
+    padding: 0 6px;
     border-radius: var(--radius-md);
+  }
+
+  /* Bottom tab bar: four equal cells, each a full-height target, clear of the home indicator. */
+  .tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      max(var(--space-2), env(safe-area-inset-left, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: var(--tabbar-h);
+    color: var(--fg-3);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    text-decoration: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .tab-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 30px;
+    border-radius: var(--radius-full);
+  }
+  .tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Current place: accent colour, a tinted pill behind the icon, a heavier stroke and label. */
+  .tab.active {
+    color: var(--primary-text);
+    font-weight: var(--weight-semibold);
+  }
+  .tab.active .tab-icon {
+    background: var(--primary-tint);
+  }
+  .tab:focus-visible {
+    outline: none;
+  }
+  .tab:focus-visible .tab-icon {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .tab[aria-expanded='true'] {
+    color: var(--fg);
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --shell-edge: var(--page-pad-phone);
+  }
+}
+@media (max-width: 899px) and (hover: hover) and (pointer: fine) {
+  .tab:not(.active):hover {
+    color: var(--fg);
   }
 }
 
-.drawer-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: var(--overlay);
+/* ---------- account sheet (opened from the tab bar) ---------- */
+.acct-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-soft);
 }
-.drawer {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 81;
-  width: min(86vw, 300px);
-  background: var(--sidebar);
-  border-right: 1px solid var(--border);
-  box-shadow: var(--shadow-dialog);
-  outline: none;
+.avatar.avatar-lg {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
 }
-.drawer-close {
+.acct-who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.acct-name,
+.acct-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-name {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--fg);
+}
+.acct-email {
+  font-size: var(--text-body-2);
+  color: var(--fg-3);
+}
+.acct-section {
+  margin-top: 20px;
+}
+.acct-label {
+  margin-bottom: 6px;
+  padding: 0 12px;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+fieldset.acct-section .acct-label {
+  padding: 0;
+  margin-left: 12px;
+}
+.acct-list {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+.acct-list.acct-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+.acct-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-body);
+  text-align: left;
+  text-decoration: none;
+  color: var(--fg);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.acct-row > svg {
+  flex: none;
+  color: var(--fg-3);
+}
+button.acct-row:active,
+a.acct-row:active {
+  background: var(--selected);
+}
+.acct-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.acct-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-row-meta {
+  font-size: var(--text-body-2);
+  color: var(--fg-3);
+}
+.acct-row > .acct-check {
+  color: var(--primary-text);
+}
+.acct-row > .acct-chevron {
+  color: var(--fg-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.acct-row:hover,
+  a.acct-row:hover {
+    background: var(--hover);
+  }
+}
+
+/* Appearance: a segmented control, the same track-and-thumb as the project tabs. */
+.seg-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-full);
+}
+.seg {
+  position: relative;
+  min-width: 0;
+}
+.seg input {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
 }
-.drawer-overlay[data-state='open'] {
-  animation: fade-in var(--dur-sheet) var(--ease-emphasized);
+.seg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body-2);
+  font-weight: var(--weight-medium);
+  color: var(--fg-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.drawer-overlay[data-state='closed'] {
-  animation: fade-out var(--dur-sheet-exit) var(--ease-exit);
+.seg input:checked + span {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+  font-weight: var(--weight-semibold);
 }
-.drawer[data-state='open'] {
-  animation: drawer-in var(--dur-sheet) var(--ease-emphasized);
+.seg input:focus-visible + span {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
-.drawer[data-state='closed'] {
-  animation: drawer-out var(--dur-sheet-exit) var(--ease-exit) forwards;
-}
-@keyframes drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-}
-@keyframes drawer-out {
-  to {
-    transform: translateX(-100%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .drawer[data-state='open'] {
-    animation: fade-in 120ms ease;
-  }
-  .drawer[data-state='closed'] {
-    animation: fade-out 100ms ease;
+@media (hover: hover) and (pointer: fine) {
+  .seg input:not(:checked) + span:hover {
+    color: var(--fg);
   }
 }
 
@@ -402,9 +582,11 @@
   color: var(--fg-2);
   text-decoration: none;
 }
-.crumbs a:hover {
-  color: var(--fg);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+  }
 }
 
 /* ---------- command palette: opens in the top third, instantly (keyboard-summoned) ---------- */
@@ -454,6 +636,11 @@
   padding: 12px;
 }
 
+/* As a phone sheet the palette keeps one height, so it does not jump as results narrow. */
+.sheet.palette-dialog {
+  min-height: min(568px, 70dvh);
+}
+
 /* ---------- shortcuts overlay: no motion, it is keyboard-summoned ---------- */
 .dialog.instant[data-state],
 .dialog-overlay.instant[data-state] {
@@ -483,10 +670,16 @@
   gap: 4px;
 }
 
+@media (max-width: 899px) {
+  .page {
+    /* Clear of the tab bar and the home indicator, then the usual breathing room. */
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-10));
+  }
+}
 @media (max-width: 720px) {
   .page {
-    /* 72 = --space-12 + --space-6, clear of the mobile bar (Task 3 revisits this). */
-    padding: var(--space-6) var(--page-pad-phone) calc(var(--space-12) + var(--space-6));
+    padding-top: var(--space-6);
+    padding-inline: var(--page-pad-phone);
   }
   .page-title {
     font-size: 26px;
@@ -500,10 +693,6 @@
 @media (pointer: coarse) {
   .jump,
   .side-link {
-    height: var(--tap-min);
-  }
-  .icon-btn {
-    width: var(--tap-min);
     height: var(--tap-min);
   }
   .palette-item {

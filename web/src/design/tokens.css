@@ -147,7 +147,9 @@
   --space-10: 40px;
   --space-12: 48px;
   --sidebar-w: 248px;
-  --topbar-h: 56px;
+  --topbar-h: 56px; /* phones and tablets: slim top bar */
+  --tabbar-h: 56px; /* phones and tablets: bottom tab bar, before the home-indicator inset */
+  --strip-h: 52px; /* the project section strip under the top bar (44 px tabs + 8 px) */
   --page-max: 1200px;
   --gutter: 24px;
   --margin-col: 88px; /* ledger margin that holds marks and numbers */
