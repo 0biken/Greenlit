@@ -456,7 +456,10 @@ function SignOffBox({ release, checking, failed }: { release?: ReleaseDetail; ch
         </p>
         {s.reason ? (
           <p className="sign-reason">
-            <span className="overline">Reason for signing off while not ready</span>
+            <span className="overline">
+              <Mark kind="hold" size={14} />
+              Reason for signing off while not ready
+            </span>
             {s.reason}
           </p>
         ) : null}

@@ -55,7 +55,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap-min);
   padding: 6px 10px;
   border-radius: var(--radius-md);
   text-align: left;
@@ -349,7 +349,8 @@
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--space-10) var(--page-pad) 96px;
+  /* Bottom room has no single step on the 4px scale: 96 = 2 x --space-12. */
+  padding: var(--space-10) var(--page-pad) calc(2 * var(--space-12));
   outline: none;
 }
 
@@ -484,7 +485,8 @@
 
 @media (max-width: 720px) {
   .page {
-    padding: var(--space-6) var(--page-pad-phone) 72px;
+    /* 72 = --space-12 + --space-6, clear of the mobile bar (Task 3 revisits this). */
+    padding: var(--space-6) var(--page-pad-phone) calc(var(--space-12) + var(--space-6));
   }
   .page-title {
     font-size: 26px;

@@ -109,8 +109,7 @@
   border-bottom: var(--hairline);
 }
 .draft-card[data-on] {
-  background: var(--sheet);
-  box-shadow: inset 3px 0 0 var(--pencil);
+  background: var(--selected);
 }
 .draft-card[data-state='rejected'] .draft-card-title {
   color: var(--ink-3);
@@ -122,7 +121,7 @@
   align-items: baseline;
   gap: 4px 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap-min);
   padding: 10px 12px;
   background: none;
   border: 0;
@@ -150,10 +149,15 @@
   margin: 0;
 }
 .draft-flag {
-  padding-left: 10px;
-  border-left: 2px solid var(--hold);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--text-body-2);
+}
+.draft-flag svg {
+  flex: none;
+  align-self: center;
 }
 .draft-actions {
   display: flex;

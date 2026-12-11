@@ -296,17 +296,23 @@
   gap: 10px;
 }
 .sign-actions .btn-go {
-  height: 44px;
+  height: var(--tap-min);
   padding: 0 20px;
 }
 .sign-reason {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 2px solid var(--status-hold);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: var(--bg);
-  font-size: 14px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--status-hold-line);
+  border-radius: var(--radius-xl);
+  background: var(--status-hold-bg);
+  font-size: var(--text-body-2);
+}
+/* The hold Mark beside the label carries what the old amber side bar did. */
+.sign-reason .overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 @media (max-width: 900px) {

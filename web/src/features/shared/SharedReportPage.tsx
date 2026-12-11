@@ -133,7 +133,10 @@ export function SharedReportPage() {
           </div>
           {r.sign_off.reason ? (
             <p className="sign-reason">
-              <span className="overline">Reason for signing off while not ready</span>
+              <span className="overline">
+                <Mark kind="hold" size={14} />
+                Reason for signing off while not ready
+              </span>
               {r.sign_off.reason}
             </p>
           ) : null}

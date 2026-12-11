@@ -126,6 +126,7 @@ export function DefectDetailPage() {
               <h2 className="overline dash-h">Decision</h2>
               <p className="sign-reason">
                 <span className="overline">
+                  <Mark kind="hold" size={14} />
                   {d.decision.decision === 'wont_fix' ? "Won't fix" : 'Deferred'}
                   {d.decision.by ? `, approved by ${d.decision.by}` : ''}
                 </span>

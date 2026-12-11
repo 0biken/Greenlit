@@ -80,7 +80,7 @@
   background: var(--selected);
 }
 .inbox-row:focus-visible {
-  box-shadow: inset 3px 0 0 var(--primary);
+  box-shadow: inset 0 0 0 2px var(--ring);
   background: var(--selected);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -166,9 +166,8 @@
 .critical-band .ledger-group .overline {
   color: var(--status-fail-text);
 }
-.critical-band .ledger-margin {
-  border-right: 2px solid var(--status-fail);
-}
+/* No red stripe on the margin rule: the band's line, its "Critical" label and each row's
+   Mark and chip already say what is wrong. */
 .small {
   font-size: 13px;
 }
@@ -252,8 +251,8 @@
   .filter,
   .inbox-actions .btn,
   .row-menu {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
   }
   .inbox-keys {
     display: none;

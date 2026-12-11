@@ -24,18 +24,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.earlier-text {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.earlier-text summary {
-  cursor: pointer;
-  min-height: 28px;
-}
-.earlier-text .pre {
-  margin: 8px 0 4px;
-  color: var(--ink-2);
-}
+/* .earlier-text lives in design/patterns.css. */
 
 /* ---------- a case as it reads ---------- */
 .case-list {
@@ -161,8 +150,7 @@
   border-bottom: var(--hairline);
 }
 .editor-case[data-on] {
-  background: var(--sheet);
-  box-shadow: inset 3px 0 0 var(--ink);
+  background: var(--selected);
 }
 .editor-case-main {
   flex: 1;
@@ -170,7 +158,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  min-height: 44px;
+  min-height: var(--tap-min);
   padding: 10px 12px;
   background: none;
   border: 0;
@@ -190,7 +178,7 @@
 }
 .icon-button {
   min-width: 36px;
-  min-height: 44px;
+  min-height: var(--tap-min);
   background: none;
   border: 0;
   font: inherit;
@@ -255,7 +243,7 @@
   align-items: baseline;
   gap: 4px 10px;
   padding: 6px 10px;
-  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
 }
 .diff-word {
   flex: none;
@@ -268,11 +256,9 @@
 }
 .diff-added {
   background: var(--pass-bg);
-  border-left-color: var(--tick-deep);
 }
 .diff-removed {
   background: var(--fail-bg);
-  border-left-color: var(--stop);
 }
 .diff-removed > span:last-child {
   text-decoration: line-through;
@@ -283,7 +269,6 @@
 }
 .diff-moved {
   background: var(--hold-bg);
-  border-left-color: var(--hold-deep);
 }
 .diff-case {
   padding: 12px 0 20px;
@@ -322,7 +307,6 @@
 }
 
 @media (pointer: coarse) {
-  .earlier-text summary,
   .check-row {
     min-height: var(--tap-min);
   }

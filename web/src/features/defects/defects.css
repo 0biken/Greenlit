@@ -1,26 +1,4 @@
-/* ---------- list tools shared by lists inside a project ---------- */
-.list-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 16px;
-}
-.chip-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip-filters .filter {
-  min-height: 32px;
-  border: var(--hairline);
-}
-.search-input {
-  width: 240px;
-  min-height: 34px;
-  padding: 5px 10px;
-}
+/* .list-tools, .chip-filters and .search-input live in design/patterns.css. */
 
 /* ---------- defect list ---------- */
 .defect-list {
@@ -261,11 +239,4 @@ select.input {
 .triage-form {
   display: grid;
   gap: 12px;
-}
-
-@media (pointer: coarse) {
-  .chip-filters .filter,
-  .search-input {
-    min-height: var(--tap-min);
-  }
 }

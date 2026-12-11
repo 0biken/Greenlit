@@ -21,10 +21,16 @@
   margin-bottom: 16px;
 }
 .run-missing {
-  padding: 12px 14px;
-  border-left: 2px solid var(--stop);
-  background: var(--sheet);
-  font-size: 14px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--status-fail-line);
+  border-radius: var(--radius-xl);
+  background: var(--status-fail-bg);
+  font-size: var(--text-body-2);
+}
+.run-missing-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .run-missing ul {
   margin-top: 6px;
@@ -124,9 +130,10 @@
 }
 .run-expected {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border-left: 2px solid var(--border-strong);
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--sheet);
 }
 .run-outcomes {

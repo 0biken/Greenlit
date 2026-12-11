@@ -56,7 +56,10 @@ function groupOf(name) {
     ['ease-', 'motion.easing'], ['dur-', 'motion.duration'],
   ]
   for (const [prefix, group] of groups) if (name.startsWith(prefix)) return [group, name.slice(prefix.length)]
-  if (['sidebar-w', 'topbar-h', 'page-max', 'gutter', 'margin-col', 'control-h', 'control-h-sm'].includes(name))
+  if ([
+      'sidebar-w', 'topbar-h', 'page-max', 'gutter', 'margin-col', 'control-h', 'control-h-sm',
+      'tap-min', 'page-pad', 'page-pad-phone', 'dialog-sm', 'dialog-md', 'dialog-lg',
+    ].includes(name))
     return ['layout', name]
   if (name === 'focus-ring') return ['focus', 'ring']
   return ['color', name]

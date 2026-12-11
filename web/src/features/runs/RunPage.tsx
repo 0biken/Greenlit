@@ -239,7 +239,8 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
       ) : null}
       {missing.length ? (
         <div className="run-missing" role="alert">
-          <p>
+          <p className="run-missing-head">
+            <Mark kind="fail" size={14} />
             <strong>{serverMessage(complete.error)}</strong>
           </p>
           <ul>
