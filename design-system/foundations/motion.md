@@ -42,7 +42,8 @@ registered, that a release just turned ready.
 
 ## Lists
 - The main lists (Inbox, Projects, Requirements, Plans, Runs, Defects, Releases) arrive with a
-  short stagger the first time their rows load: each row fades in and rises 4 px over
+  short stagger each time the list page opens by pointer, by tap or on a fresh load (Back
+  included), once its rows are in: each row fades in and rises 4 px over
   `--dur-enter` with `--ease-out`, 30 ms (`--dur-stagger`) after the one above it, for the first
   8 rows; later rows share the 8th row's delay, so the cascade stays in order and is over in about
   410 ms. In the Inbox the urgency cards arrive this way, not the rows inside them.
@@ -50,6 +51,11 @@ registered, that a release just turned ready.
   in the render where its rows first appear and removes it 600 ms later. A refetch, re-sort,
   filter or search never replays it; rows the keyboard moves through (j/k) never move; skeleton
   rows never animate.
+- A list page reached by keyboard (`g i`, `g p`, the palette's Enter, Enter on a focused link)
+  opens with no stagger. The hook watches the last input (capture-phase `keydown` and
+  `pointerdown`): the last one before the page opened decides.
+- Switching project while the same list stays mounted (Back or Forward between two projects'
+  Defects, say) does not replay the entrance; the page component is not remounted.
 
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.

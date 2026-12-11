@@ -455,10 +455,6 @@ fieldset.acct-section .acct-label {
   flex: none;
   color: var(--fg-3);
 }
-button.acct-row:active,
-a.acct-row:active {
-  background: var(--selected);
-}
 .acct-row-text {
   display: grid;
   flex: 1;
@@ -488,6 +484,11 @@ a.acct-row:active {
   a.acct-row:hover {
     background: var(--hover);
   }
+}
+/* After the hover rule, so the pressed fill also shows under a mouse. */
+button.acct-row:active,
+a.acct-row:active {
+  background: var(--selected);
 }
 
 /* Appearance: a segmented control, the same track-and-thumb as the project tabs. */
