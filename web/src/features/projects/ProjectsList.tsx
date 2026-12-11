@@ -21,7 +21,8 @@ export function ProjectsList() {
         <ErrorState message="Couldn't load your projects." onRetry={() => projects.refetch()} />
       ) : !projects.data.length ? (
         <EmptyState title="No projects yet.">
-          An owner or admin can create one in Settings. You will see the projects you are a member of here.
+          A project holds the requirements, plans, runs and defects for one product. You see the projects you are a
+          member of; an owner or admin creates them in Settings.
         </EmptyState>
       ) : (
         <ul className={`ledger project-list ${enter}`.trim()}>

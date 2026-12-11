@@ -577,6 +577,13 @@ a.acct-row:active {
   gap: 16px 24px;
   padding-bottom: 24px;
 }
+.page-head > div,
+.page-title,
+.page-sub {
+  /* Long names, versions and URLs wrap rather than push the page sideways. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .page-title {
   font-size: var(--text-h2);
   font-weight: var(--weight-light);

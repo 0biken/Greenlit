@@ -37,8 +37,27 @@ A list is **one card**; its rows are separated by `--border-soft` hairlines.
 it is green by rule). Grows over 600 ms.
 
 ## Empty state
-Centred in a card at 40% surface (`.state`): a 48 px icon circle, a 20 px / 600 title, a 14 px
-`--fg-2` body of one or two sentences, then at most two buttons.
+`EmptyState` in `web/src/design/states.tsx` (`.state`), left-aligned in the page column: a small
+piece of art, a 20 px / 600 title, a `--fg-2` body of one or two sentences, then at most two
+buttons. No icon circle or tinted badge.
+
+The art is a 72 x 64 px ledger page (60 x 54 px on phones) drawn with the Mark stroke, in
+`--border-strong` and `--fg-3`. It is decorative (`aria-hidden`) and static. Pick the variant
+with the `art` prop:
+
+| `art` | Drawing | Use |
+| --- | --- | --- |
+| `waiting` (default) | An open box in the first margin | First use of a list: nothing recorded yet |
+| `draft` | A blurple draft stroke in the first margin | Greenlit drafts from what you add next (project first visit, sources, screens, changes) |
+| `clear` | A clean page, empty margins | Nothing needs you (Inbox, Snoozed) |
+| `search` | Dashed boxes and dashed lines | Filters or a search matched nothing; offer "Clear the filters" |
+| `missing` | A dashed, empty page | Not found |
+
+The art is never green: an empty screen has nothing verified on it.
+
+Copy says what the thing is, why it is empty and what to do next. A button appears only where
+the action exists and the person's role allows it. `ErrorState` names what failed; its button
+reads "Try again" (or names the recovery, such as "Reload the page").
 
 ## Skeleton
 `--surface-2` bars with a shimmer sweep, 6 px corners, the same row layout as the content it stands for.

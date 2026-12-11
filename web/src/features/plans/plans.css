@@ -262,8 +262,10 @@
 .diff-word:empty {
   visibility: hidden;
 }
+/* Added is a change, not a pass: blurple, never green (green means verified, pass, ready or
+   sign-off). The word label carries the meaning; the tint only groups the line. */
 .diff-added {
-  background: var(--pass-bg);
+  background: var(--draft-bg);
 }
 .diff-removed {
   background: var(--fail-bg);

@@ -18,8 +18,7 @@ const THEMES = ['light', 'dark'] as const
 type Screen = { name: string; url: string; signedOut?: boolean }
 
 const SCREENS: Screen[] = [
-  // LANDING: a later task adds the landing page here, e.g.
-  // { name: 'landing', url: '/', signedOut: true },
+  { name: 'landing', url: '/', signedOut: true },
   { name: 'sign-in', url: '/sign-in', signedOut: true },
   { name: 'inbox', url: '/inbox' },
   { name: 'projects', url: '/projects' },

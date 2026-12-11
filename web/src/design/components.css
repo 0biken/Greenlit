@@ -331,7 +331,8 @@
 }
 .ledger-row {
   display: grid;
-  grid-template-columns: var(--margin-col) 1fr;
+  /* minmax(0, ...): a long unbroken title or email wraps inside the row instead of widening it. */
+  grid-template-columns: var(--margin-col) minmax(0, 1fr);
   align-items: center;
   min-height: 52px;
   border-bottom: 1px solid var(--border-soft);
@@ -358,6 +359,7 @@
   gap: 12px;
   min-width: 0;
   padding: 10px 20px 10px 16px;
+  overflow-wrap: anywhere;
 }
 @media (hover: hover) and (pointer: fine) {
   .ledger-row:has(> a.ledger-body):hover,
@@ -400,6 +402,47 @@ a.ledger-body {
   max-width: 520px;
   padding: 48px 0;
 }
+/* Empty-state art (states.tsx): a small ledger page drawn with the Mark stroke. Greys only;
+   blurple for the draft variant. Static: no entrance, nothing to switch off for reduced motion. */
+.state-art {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin-bottom: 20px;
+  color: var(--fg-3);
+}
+.state-art .art-frame {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.state-art .art-rule {
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+.state-art .art-line {
+  stroke: var(--border-strong);
+  stroke-width: 2.4;
+}
+.state-art .art-mark {
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.state-art-draft {
+  color: var(--status-draft);
+}
+.state-art .art-line-draft {
+  stroke: var(--status-draft-line);
+}
+@media (max-width: 640px) {
+  .state {
+    padding: 32px 0;
+  }
+  .state-art {
+    width: 60px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
+}
 .state-title {
   font-family: var(--font-sans);
   font-size: var(--text-h4);
@@ -407,9 +450,14 @@ a.ledger-body {
   line-height: 1.25;
   letter-spacing: var(--tracking-snug);
 }
+.state-title,
+.state-body {
+  overflow-wrap: anywhere;
+}
 .state-body {
   margin-top: 8px;
   color: var(--fg-2);
+  max-width: 60ch;
 }
 .state-actions {
   display: flex;

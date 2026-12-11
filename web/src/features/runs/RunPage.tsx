@@ -262,7 +262,8 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
 
       {!cases.length ? (
         <p className="faint">
-          No cases in this plan version yet. <Link to={`${base}/runs`}>Back to runs</Link>
+          No cases in this plan version yet. Add cases to the plan and approve a new version to run them.{' '}
+          <Link to={`${base}/plans`}>Open the test plans</Link>
         </p>
       ) : (
         <div className="run-layout">

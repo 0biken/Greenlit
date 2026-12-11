@@ -99,7 +99,17 @@ export function SourcesList() {
       ) : !sources.data.length ? (
         <EmptyState
           title="No source documents yet."
-          actions={canWrite ? <Button onClick={() => setPasting(true)}>Paste a PRD</Button> : undefined}
+          art="draft"
+          actions={
+            canWrite ? (
+              <>
+                <Button onClick={() => picker.current?.click()}>Upload a PRD</Button>
+                <Button variant="quiet" onClick={() => setPasting(true)}>
+                  Paste text
+                </Button>
+              </>
+            ) : undefined
+          }
         >
           Add a PRD and Greenlit drafts requirements from it. You review every draft before it counts.
         </EmptyState>

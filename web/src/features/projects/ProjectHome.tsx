@@ -219,6 +219,7 @@ function FirstVisit({ projectKey }: { projectKey: string }) {
   return (
     <EmptyState
       title="Start with a PRD, screenshots, or a test plan."
+      art="draft"
       actions={
         <>
           <Link className="btn btn-primary" to={`${base}/sources`}>
@@ -233,7 +234,8 @@ function FirstVisit({ projectKey }: { projectKey: string }) {
         </>
       }
     >
-      Greenlit drafts requirements and test cases from them. You review every draft before it counts.
+      This project has no records yet. Greenlit drafts requirements and test cases from what you add, and you
+      review every draft before it counts.
     </EmptyState>
   )
 }

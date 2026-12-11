@@ -95,6 +95,7 @@ export function ScreensList() {
       ) : !sets.data.length ? (
         <EmptyState
           title="No screenshots yet."
+          art="draft"
           actions={canWrite ? <Button onClick={() => picker.current?.click()}>Upload screenshots</Button> : undefined}
         >
           Upload screenshots of the app and Greenlit suggests test ideas for each screen and the user flows across

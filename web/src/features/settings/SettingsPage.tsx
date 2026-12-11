@@ -125,7 +125,7 @@ export function SettingsPage() {
             {invites.isPending ? (
               <SkeletonRows rows={2} />
             ) : invites.isError ? (
-              <ErrorState message="Couldn't load invitations." onRetry={() => invites.refetch()} />
+              <ErrorState message="Couldn't load the invitations." onRetry={() => invites.refetch()} />
             ) : !invites.data?.length ? (
               <p className="faint">No pending invitations.</p>
             ) : (

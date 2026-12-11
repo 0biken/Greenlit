@@ -53,7 +53,7 @@ export function RunsList() {
           title="No runs yet."
           actions={canTest ? <Button onClick={() => setStarting(true)}>Start a run</Button> : undefined}
         >
-          A run records the result of every case in one version of a plan, for one release.
+          A run records the result of every case in one approved version of a plan, for one release.
         </EmptyState>
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>

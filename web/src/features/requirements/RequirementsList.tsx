@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { useRequirements } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
+import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -110,7 +111,22 @@ export function RequirementsList() {
         <ErrorState message="Couldn't load the requirements." onRetry={() => requirements.refetch()} />
       ) : !requirements.data.length ? (
         coverage || q || drafts ? (
-          <EmptyState title="No requirements match these filters." />
+          <EmptyState
+            title="No requirements match these filters."
+            art="search"
+            actions={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear the filters
+              </Button>
+            }
+          >
+            Try another filter or search, or clear the filters to see every requirement on this project.
+          </EmptyState>
         ) : (
           <EmptyState
             title="No requirements on this project yet."

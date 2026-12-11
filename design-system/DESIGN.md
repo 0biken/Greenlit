@@ -114,7 +114,7 @@ Detail and do/don't for each in `components/`.
 - **Icons beside text** are plain 16 px Lucide icons. No tinted icon badges in the app.
 
 ## 7. Iconography
-- **UI icons:** Lucide, 16 px default (14 px in dense rows, 20 px in empty states), stroke 2,
+- **UI icons:** Lucide, 16 px default (14 px in dense rows; empty states use Mark-drawn art instead, see components/cards-and-lists.md), stroke 2,
   `currentColor`. Never coloured green.
 - **Status Marks:** Greenlit's own 7 marks (`assets/marks/`): 16 px grid, 1.7 px round stroke:
   pass ✓, fail ✕, hold –, open □, stale dashed □, draft /, verified ◯✓.

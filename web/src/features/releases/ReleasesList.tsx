@@ -47,8 +47,11 @@ export function ReleasesList() {
       ) : releases.isError ? (
         <ErrorState message="Couldn't load the releases." onRetry={() => releases.refetch()} />
       ) : !releases.data.length ? (
-        <EmptyState title="No releases yet.">
-          A release groups the runs, defects and report for one version you plan to ship.
+        <EmptyState
+          title="No releases yet."
+          actions={canCreate ? <Button onClick={() => setCreating(true)}>Create a release</Button> : undefined}
+        >
+          A release groups the runs, defects and report for one version you plan to ship. It is signed off here.
         </EmptyState>
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>

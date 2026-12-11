@@ -18,6 +18,7 @@
   flex-wrap: wrap;
 }
 .settings-member-info {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

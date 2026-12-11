@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useDefects } from '../../api/queries'
+import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -106,7 +107,22 @@ export function DefectsList() {
         <ErrorState message="Couldn't load the defects." onRetry={() => defects.refetch()} />
       ) : !defects.data.length ? (
         state || q ? (
-          <EmptyState title="No defects match these filters." />
+          <EmptyState
+            title="No defects match these filters."
+            art="search"
+            actions={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear the filters
+              </Button>
+            }
+          >
+            Try another state or search, or clear the filters to see every defect on this project.
+          </EmptyState>
         ) : (
           <EmptyState
             title="No defects on this project."
@@ -115,7 +131,9 @@ export function DefectsList() {
                 File a defect
               </Link>
             }
-          />
+          >
+            Defects filed here, or from a failed case in a run, are listed with their state and age.
+          </EmptyState>
         )
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>

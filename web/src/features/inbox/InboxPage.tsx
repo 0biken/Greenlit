@@ -171,21 +171,30 @@ export function InboxPage() {
           ) : inbox.isError && !inbox.data ? (
             <ErrorState message="Couldn't load your Inbox." onRetry={() => inbox.refetch()} />
           ) : !ordered.length ? (
-            <EmptyState title={showSnoozed ? 'Nothing is snoozed.' : 'Nothing needs you right now.'}>
-              {!showSnoozed && inbox.data?.next_release ? (
-                <>
-                  Next release: {inbox.data.next_release.project_key} {inbox.data.next_release.version}, due{' '}
-                  {new Date(inbox.data.next_release.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.
-                </>
-              ) : null}
-            </EmptyState>
+            showSnoozed ? (
+              <EmptyState title="Nothing is snoozed." art="clear">
+                Snooze an item to set it aside until a date you choose. It still counts towards readiness while it
+                waits.
+              </EmptyState>
+            ) : (
+              <EmptyState title="Nothing needs you right now." art="clear">
+                Retests, triage, failures without a defect and other gaps appear here when they need you.
+                {inbox.data?.next_release ? (
+                  <>
+                    {' '}
+                    Next release: {inbox.data.next_release.project_key} {inbox.data.next_release.version}, due{' '}
+                    {new Date(inbox.data.next_release.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.
+                  </>
+                ) : null}
+              </EmptyState>
+            )
           ) : (
             <>
               {inbox.isError ? (
                 <p className="stale-copy" role="status">
                   Couldn't refresh. Showing the last loaded copy.{' '}
                   <button type="button" className="link-button" onClick={() => inbox.refetch()}>
-                    Retry
+                    Try again
                   </button>
                 </p>
               ) : null}

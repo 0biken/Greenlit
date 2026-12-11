@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useProjects } from '../api/queries'
 import { Dialog } from '../design/overlays'
@@ -40,17 +40,22 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
 
+  // Every way of closing goes through here, so the next open starts with an empty box. An item
+  // that runs (a "Go to" link, an action) closes the palette itself and must reset it too.
+  const close = useCallback(() => {
+    setQuery('')
+    setCursor(0)
+    onOpenChange(false)
+  }, [onOpenChange])
+
   function handleOpenChange(next: boolean) {
-    if (!next) {
-      setQuery('')
-      setCursor(0)
-    }
-    onOpenChange(next)
+    if (next) onOpenChange(true)
+    else close()
   }
 
   const items = useMemo<PaletteItem[]>(() => {
     const go = (to: string) => () => {
-      onOpenChange(false)
+      close()
       navigate(to)
     }
     const base: PaletteItem[] = [
@@ -78,7 +83,7 @@ export function CommandPalette({
         label: 'Switch light / dark theme',
         keywords: 'dark light theme appearance mode',
         run: () => {
-          onOpenChange(false)
+          close()
           onToggleTheme()
         },
       },
@@ -89,13 +94,13 @@ export function CommandPalette({
         hint: '?',
         keywords: 'help hotkeys keys',
         run: () => {
-          onOpenChange(false)
+          close()
           onOpenShortcuts()
         },
       },
     )
     return base
-  }, [navigate, onOpenChange, onOpenShortcuts, onToggleTheme, projects.data])
+  }, [close, navigate, onOpenShortcuts, onToggleTheme, projects.data])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

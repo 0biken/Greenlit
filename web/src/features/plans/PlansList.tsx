@@ -53,7 +53,7 @@ export function PlansList() {
           title="No test plans on this project yet."
           actions={canWrite ? <Button onClick={() => setAdding(true)}>New plan</Button> : undefined}
         >
-          A plan is a set of test cases for one area. Runs are started from its approved version.
+          A plan is a set of test cases for one area. Approve a version of it, then start runs from that version.
         </EmptyState>
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>
