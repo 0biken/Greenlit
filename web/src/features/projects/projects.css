@@ -100,7 +100,7 @@
   gap: 6px;
 }
 @starting-style {
-  .prog > i {
+  .prog-fill {
     transform: scaleX(0);
   }
 }
@@ -240,5 +240,11 @@
 @media (hover: hover) and (pointer: fine) {
   .project-nav a:not(.active):hover {
     color: var(--fg);
+  }
+}
+
+@media (pointer: coarse) {
+  .project-nav a {
+    height: var(--tap-min);
   }
 }

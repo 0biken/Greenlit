@@ -71,16 +71,6 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
 }
-.icon-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--primary-tint);
-  color: var(--primary-text);
-}
 
 /* ---------- chips: pills with a mark and a word ---------- */
 .chip {
@@ -249,7 +239,7 @@
 @media (pointer: coarse) {
   .btn,
   .btn-sm {
-    min-height: 44px;
+    min-height: var(--tap-min);
   }
 }
 
@@ -387,13 +377,22 @@ a.ledger-body {
   border-radius: var(--radius-full);
   overflow: hidden;
 }
-.prog > i {
+/* The fill is an SVG rect sized by its width attribute (0 to 100), so no inline style is needed. */
+.prog > svg {
   display: block;
+  width: 100%;
   height: 100%;
-  background: var(--status-pass);
-  border-radius: inherit;
+}
+.prog-fill {
+  fill: var(--status-pass);
+  transform-box: fill-box;
   transform-origin: left;
   transition: transform 600ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prog-fill {
+    transition: none;
+  }
 }
 
 /* ---------- states ---------- */
@@ -434,6 +433,19 @@ a.ledger-body {
 .skel-id {
   width: 72px;
   flex: none;
+}
+/* Uneven line lengths, so the rows read as text rather than a grid of bars. */
+.skeleton-row:nth-child(4n + 1) .skel-text {
+  width: 46%;
+}
+.skeleton-row:nth-child(4n + 2) .skel-text {
+  width: 63%;
+}
+.skeleton-row:nth-child(4n + 3) .skel-text {
+  width: 54%;
+}
+.skeleton-row:nth-child(4n) .skel-text {
+  width: 71%;
 }
 @keyframes shimmer {
   from {
@@ -487,6 +499,13 @@ a.ledger-body {
 }
 .menu-item[data-highlighted] {
   background: var(--hover);
+}
+.menu-item-text {
+  flex: 1;
+}
+.menu-item-meta {
+  font-size: var(--text-label);
+  color: var(--fg-3);
 }
 .menu-label {
   padding: 8px 10px 4px;
@@ -549,6 +568,7 @@ a.ledger-body {
   top: 50%;
   left: 50%;
   width: calc(100vw - 32px);
+  max-width: var(--dialog-sm);
   max-height: calc(100dvh - 48px);
   overflow: auto;
   translate: -50% -50%;
@@ -558,6 +578,12 @@ a.ledger-body {
   border-radius: var(--radius-3xl);
   box-shadow: var(--shadow-dialog);
   z-index: 71;
+}
+.dialog-md {
+  max-width: var(--dialog-md);
+}
+.dialog-lg {
+  max-width: var(--dialog-lg);
 }
 .dialog[data-state='open'] {
   animation: dialog-in var(--dur-dialog) var(--ease-out);
@@ -607,6 +633,31 @@ a.ledger-body {
   }
 }
 
+/* ---------- status mark colours (Mark.tsx adds these unless the parent sets the colour) ---------- */
+.mark.mark-pass {
+  color: var(--tick-deep);
+}
+.mark.mark-fail {
+  color: var(--stop);
+}
+.mark.mark-hold {
+  color: var(--hold-deep);
+}
+.mark.mark-open,
+.mark.mark-stale {
+  color: var(--graphite-deep);
+}
+.mark.mark-draft {
+  color: var(--pencil);
+}
+.mark.mark-verified {
+  color: var(--ink);
+}
+/* The verified tick: green on paper, a lighter green on an ink chip (--tick-mark). */
+.mark-tick {
+  stroke: var(--tick-mark, var(--tick));
+}
+
 /* ---------- the tick draws itself in, once, when a release turns Ready ---------- */
 .mark-draw path {
   stroke-dasharray: 1;
@@ -642,4 +693,11 @@ kbd,
   font-size: 12px;
   line-height: 1;
   color: var(--fg-2);
+}
+
+/* ---------- touch: every row and control is at least 44 px tall under a coarse pointer ---------- */
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: var(--tap-min);
+  }
 }

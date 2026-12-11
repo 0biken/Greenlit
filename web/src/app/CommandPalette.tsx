@@ -117,7 +117,6 @@ export function CommandPalette({
       onOpenChange={handleOpenChange}
       title="Jump to…"
       description="Search projects, sections, or actions."
-      width={540}
       className="instant palette-dialog"
     >
       <div className="palette">

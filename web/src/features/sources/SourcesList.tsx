@@ -204,7 +204,7 @@ function ScreenshotSetDialog({
       onOpenChange={close}
       title="Upload screenshots"
       description="Choose up to 30 screens in the order you want them reviewed. Give each screen a useful name."
-      width={680}
+      size="lg"
     >
       <form onSubmit={submit} className="dialog-form">
         <div className="field">
@@ -295,7 +295,7 @@ function PasteDialog({
       onOpenChange={onOpenChange}
       title="Paste a PRD"
       description="Greenlit reads the text and drafts requirements from it. Nothing counts until you accept it."
-      width={640}
+      size="md"
     >
       <form onSubmit={submit} className="dialog-form">
         <div className="field">

@@ -183,7 +183,9 @@ export function CoverageBlock({ coverage }: { coverage: Coverage }) {
         aria-valuemax={100}
         aria-valuenow={coverage.verified_pct}
       >
-        <i style={{ transform: `scaleX(${coverage.verified_pct / 100})` }} />
+        <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect className="prog-fill" width={coverage.verified_pct} height={1} />
+        </svg>
       </div>
       <p className="coverage-breakdown">
         <span>

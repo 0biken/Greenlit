@@ -47,7 +47,7 @@ export function ShortcutOverlay({ open, onOpenChange }: { open: boolean; onOpenC
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="dialog-overlay instant" />
-        <RDialog.Content className="dialog shortcuts instant" style={{ maxWidth: 720 }}>
+        <RDialog.Content className="dialog dialog-lg shortcuts instant">
           <RDialog.Title className="dialog-title">Keyboard shortcuts</RDialog.Title>
           <RDialog.Description className="dialog-desc">Shortcuts work when you are not typing in a field.</RDialog.Description>
           <div className="shortcut-grid">

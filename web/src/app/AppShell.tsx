@@ -228,8 +228,8 @@ function OrgSwitcher() {
           <span className="menu-check" aria-hidden="true">
             {m.organisation.slug === membership.organisation.slug ? <Check size={14} /> : null}
           </span>
-          <span style={{ flex: 1 }}>{m.organisation.name}</span>
-          <span className="faint" style={{ fontSize: 12.5 }}>
+          <span className="menu-item-text">{m.organisation.name}</span>
+          <span className="menu-item-meta">
             {ROLE_WORD[m.role] ?? m.role}
           </span>
         </MenuItem>
@@ -290,7 +290,7 @@ function UserMenu({
         return (
           <MenuItem key={mode} onSelect={() => onThemeChange(mode)}>
             <Icon size={15} aria-hidden="true" />
-            <span style={{ flex: 1 }}>{mode[0]!.toUpperCase() + mode.slice(1)}</span>
+            <span className="menu-item-text">{mode[0]!.toUpperCase() + mode.slice(1)}</span>
             <span className="menu-check" aria-hidden="true">
               {themePref === mode ? <Check size={14} /> : null}
             </span>

@@ -38,7 +38,7 @@ export function SkeletonRows({ rows = 5 }: { rows?: number }) {
           </span>
           <span className="ledger-body">
             <span className="skel skel-id" />
-            <span className="skel" style={{ width: `${40 + ((i * 17) % 35)}%` }} />
+            <span className="skel skel-text" />
           </span>
         </div>
       ))}
