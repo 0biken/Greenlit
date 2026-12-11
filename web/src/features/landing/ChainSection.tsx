@@ -1,5 +1,6 @@
 import { Mark } from '../../design/Mark'
-import { useReveal } from './useReveal'
+import { useMediaQuery } from '../../design/useMediaQuery'
+import { REDUCED_MOTION, useReveal } from './useReveal'
 
 // A release's chain as a ledger page: the Marks down the margin tick in, one after another,
 // when the page reaches them. The IDs are an example release, not anyone's data.
@@ -14,7 +15,10 @@ const CHAIN = [
 ]
 
 export function ChainSection() {
-  const [ref, shown] = useReveal<HTMLOListElement>()
+  const [ref, revealed] = useReveal<HTMLOListElement>()
+  // With reduced motion nothing waits for the scroll: the Marks are simply there.
+  const reduced = useMediaQuery(REDUCED_MOTION)
+  const shown = revealed || reduced
   return (
     <section className="landing-section" id="chain" aria-labelledby="chain-title">
       <div className="landing-wrap landing-split">
@@ -34,7 +38,7 @@ export function ChainSection() {
             return (
               <li key={step.id}>
                 <span className="landing-ledger-mark">
-                  {shown ? <Mark kind={last ? 'verified' : 'pass'} size={18} draw /> : null}
+                  {shown ? <Mark kind={last ? 'verified' : 'pass'} size={18} draw={!reduced} /> : null}
                 </span>
                 <span className="landing-ledger-body">
                   <span className="landing-ledger-head">

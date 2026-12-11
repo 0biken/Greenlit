@@ -98,6 +98,22 @@ for (const overlay of OVERLAYS) {
   }
 }
 
+// Under reduced motion the landing page shows the still poster: no canvas, the three.js chunk is
+// never fetched, and the readiness states sit side by side instead of pinning.
+test('landing rests under reduced motion', async ({ page }) => {
+  const sceneRequests: string[] = []
+  page.on('request', (r) => {
+    if (/heroScene|three/.test(r.url())) sceneRequests.push(r.url())
+  })
+  await prepare(page, 'light', true, 'landing')
+  await page.goto('/')
+  await settle(page)
+  await expect(page.locator('.landing-poster')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('.landing-ready-flat')).toBeVisible()
+  expect(sceneRequests).toEqual([])
+})
+
 for (const screen of SCREENS) {
   for (const width of WIDTHS) {
     for (const theme of THEMES) {
