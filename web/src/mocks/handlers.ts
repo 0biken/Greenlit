@@ -17,6 +17,9 @@ let items: InboxItem[] = structuredClone(INBOX_ITEMS)
 let blockers = structuredClone(HUBE_BLOCKERS)
 let signOff: ReleaseDetail['sign_off'] = null
 
+const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
+const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
+
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
 
 /** Sample versions of the Inbox, dashboard, release, retest and sign-off endpoints. */
@@ -146,15 +149,21 @@ export const backendHandlers = [
   }),
   http.post('/api/files/:id/complete/', () => HttpResponse.json({ state: 'scanning' }, { status: 202 })),
   http.get('/_allauth/browser/v1/config', () => HttpResponse.json({ status: 200, data: {} })),
+  // Mock sign-in state lives in localStorage so it survives reloads: signed in unless the flag is set.
+  // Sign-out (DELETE) sets it, sign-in (POST login) clears it. The screenshot harness sets it directly.
   http.get('/_allauth/browser/v1/auth/session', () =>
-    HttpResponse.json({ status: 200, data: { user: { email: ME.email } }, meta: { is_authenticated: true } }),
+    mockSignedOut()
+      ? HttpResponse.json({ status: 401, data: { flows: [{ id: 'login' }] }, meta: { is_authenticated: false } }, { status: 401 })
+      : HttpResponse.json({ status: 200, data: { user: { email: ME.email } }, meta: { is_authenticated: true } }),
   ),
-  http.post('/_allauth/browser/v1/auth/login', () =>
-    HttpResponse.json({ status: 200, data: {}, meta: { is_authenticated: true } }),
-  ),
-  http.delete('/_allauth/browser/v1/auth/session', () =>
-    HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 }),
-  ),
+  http.post('/_allauth/browser/v1/auth/login', () => {
+    localStorage.removeItem(SIGNED_OUT_KEY)
+    return HttpResponse.json({ status: 200, data: {}, meta: { is_authenticated: true } })
+  }),
+  http.delete('/_allauth/browser/v1/auth/session', () => {
+    localStorage.setItem(SIGNED_OUT_KEY, '1')
+    return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
+  }),
   http.get('/api/me/', () => HttpResponse.json(ME)),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
