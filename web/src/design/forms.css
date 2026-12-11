@@ -154,3 +154,9 @@ fieldset {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (pointer: coarse) {
+  .segment span {
+    height: var(--tap-min);
+  }
+}

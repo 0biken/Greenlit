@@ -197,7 +197,7 @@
 .screenshot-upload-list img {
   aspect-ratio: 4 / 3;
   border: 1px solid var(--rule);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   object-fit: cover;
   width: 4rem;
 }
@@ -218,7 +218,7 @@
 
 .screenshot-gallery li {
   border: 1px solid var(--rule);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-lg);
   display: grid;
   gap: 0.45rem;
   padding: 0.75rem;
@@ -228,7 +228,7 @@
   aspect-ratio: 16 / 10;
   background: var(--paper-2);
   border: 1px solid var(--rule);
-  border-radius: 0.2rem;
+  border-radius: var(--radius-xs);
   object-fit: contain;
   width: 100%;
 }

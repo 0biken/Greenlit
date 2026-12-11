@@ -315,3 +315,12 @@
     gap: 32px;
   }
 }
+
+/* ---------- touch targets ---------- */
+@media (pointer: coarse) {
+  .chip-filters .filter,
+  .search-input,
+  .earlier-text summary {
+    min-height: var(--tap-min);
+  }
+}

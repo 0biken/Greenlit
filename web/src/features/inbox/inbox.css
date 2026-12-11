@@ -259,3 +259,13 @@
     display: none;
   }
 }
+
+@media (pointer: coarse) {
+  .filter {
+    min-height: var(--tap-min);
+  }
+  .row-menu {
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+}

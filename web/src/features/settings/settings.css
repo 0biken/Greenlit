@@ -85,3 +85,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (pointer: coarse) {
+  .settings-role-select {
+    min-height: var(--tap-min);
+  }
+}

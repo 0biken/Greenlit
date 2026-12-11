@@ -71,13 +71,13 @@
     padding: 0;
   }
   .shared-sheet {
-    padding: 24px 16px;
+    padding: var(--space-6) var(--page-pad-phone);
     border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
-}
+    box-shadow: var(--shadow-xs);
+  }
   .shared-title {
     font-size: 30px;
-}
+  }
   .shared-kind {
     margin-left: 0;
     width: 100%;

@@ -349,7 +349,7 @@
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 40px 32px 96px;
+  padding: var(--space-10) var(--page-pad) 96px;
   outline: none;
 }
 
@@ -484,12 +484,27 @@
 
 @media (max-width: 720px) {
   .page {
-    padding: 24px 16px 72px;
+    padding: var(--space-6) var(--page-pad-phone) 72px;
   }
   .page-title {
     font-size: 26px;
   }
   .shortcut-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- touch targets ---------- */
+@media (pointer: coarse) {
+  .jump,
+  .side-link {
+    height: var(--tap-min);
+  }
+  .icon-btn {
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+  .palette-item {
+    min-height: var(--tap-min);
   }
 }

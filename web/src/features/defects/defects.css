@@ -262,3 +262,10 @@ select.input {
   display: grid;
   gap: 12px;
 }
+
+@media (pointer: coarse) {
+  .chip-filters .filter,
+  .search-input {
+    min-height: var(--tap-min);
+  }
+}

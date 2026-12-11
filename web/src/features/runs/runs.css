@@ -197,3 +197,9 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+@media (pointer: coarse) {
+  .run-case {
+    min-height: var(--tap-min);
+  }
+}

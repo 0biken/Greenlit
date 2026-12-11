@@ -320,3 +320,13 @@
     align-items: flex-start;
   }
 }
+
+@media (pointer: coarse) {
+  .earlier-text summary,
+  .check-row {
+    min-height: var(--tap-min);
+  }
+  .icon-button {
+    min-width: var(--tap-min);
+  }
+}
