@@ -1,4 +1,3 @@
-import { stress } from '../mocks/stress' // TEMP-STRESS
 // One fetch wrapper for the app API and allauth's headless API.
 // - Sends the CSRF token on every request (the cookie is set by GET /_allauth/browser/v1/config).
 // - Names the organisation with the X-Org header (its slug).
@@ -106,7 +105,7 @@ export async function api<T>(path: string, options?: Options): Promise<T> {
       body && typeof body === 'object' && 'code' in body ? String((body as { code: unknown }).code) : undefined
     throw new ApiError(response.status, body, code)
   }
-  return stress(path, body) as T // TEMP-STRESS
+  return body as T
 }
 
 /** Fetch a file (a PDF) and hand it to the browser as a download. */
