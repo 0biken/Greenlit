@@ -457,7 +457,6 @@ a.ledger-body {
 .state-body {
   margin-top: 8px;
   color: var(--fg-2);
-  max-width: 60ch;
 }
 .state-actions {
   display: flex;
