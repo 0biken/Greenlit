@@ -57,7 +57,7 @@ function groupOf(name) {
   ]
   for (const [prefix, group] of groups) if (name.startsWith(prefix)) return [group, name.slice(prefix.length)]
   if ([
-      'sidebar-w', 'topbar-h', 'page-max', 'gutter', 'margin-col', 'control-h', 'control-h-sm',
+      'sidebar-w', 'topbar-h', 'tabbar-h', 'strip-h', 'page-max', 'gutter', 'margin-col', 'control-h', 'control-h-sm',
       'tap-min', 'page-pad', 'page-pad-phone', 'dialog-sm', 'dialog-md', 'dialog-lg',
     ].includes(name))
     return ['layout', name]

@@ -117,6 +117,8 @@ export const tokens = {
     "space-12": "48px",
     "sidebar-w": "248px",
     "topbar-h": "56px",
+    "tabbar-h": "56px",
+    "strip-h": "52px",
     "page-max": "1200px",
     "gutter": "24px",
     "margin-col": "88px",
@@ -138,9 +140,12 @@ export const tokens = {
     "dur-pop": "160ms",
     "dur-pop-exit": "120ms",
     "dur-dialog": "220ms",
+    "dur-dialog-exit": "150ms",
     "dur-collapse": "200ms",
     "dur-sheet": "400ms",
     "dur-sheet-exit": "200ms",
+    "dur-enter": "200ms",
+    "dur-stagger": "30ms",
     "focus-ring": "2px solid #6256f9"
   },
   "dark": {
@@ -257,6 +262,8 @@ export const tokens = {
     "space-12": "48px",
     "sidebar-w": "248px",
     "topbar-h": "56px",
+    "tabbar-h": "56px",
+    "strip-h": "52px",
     "page-max": "1200px",
     "gutter": "24px",
     "margin-col": "88px",
@@ -278,9 +285,12 @@ export const tokens = {
     "dur-pop": "160ms",
     "dur-pop-exit": "120ms",
     "dur-dialog": "220ms",
+    "dur-dialog-exit": "150ms",
     "dur-collapse": "200ms",
     "dur-sheet": "400ms",
     "dur-sheet-exit": "200ms",
+    "dur-enter": "200ms",
+    "dur-stagger": "30ms",
     "focus-ring": "2px solid #6256f9"
   }
 } as const

@@ -173,9 +173,12 @@
   --dur-pop: 160ms;
   --dur-pop-exit: 120ms;
   --dur-dialog: 220ms;
+  --dur-dialog-exit: 150ms; /* dialog and backdrop leaving: faster than they arrive */
   --dur-collapse: 200ms;
   --dur-sheet: 400ms;
   --dur-sheet-exit: 200ms;
+  --dur-enter: 200ms; /* a list's rows arriving on first load */
+  --dur-stagger: 30ms; /* delay between those rows, first 8 rows only */
 
   --focus-ring: 2px solid var(--primary);
 
