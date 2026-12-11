@@ -44,7 +44,7 @@ Neutral, untinted greys carry the interface. Two families add meaning: the **blu
 | `--primary` | 500 | 500 | Primary buttons, active indicators, focus border |
 | `--primary-hover` | 600 | 600 | Primary button hover |
 | `--primary-text` | 600 | 300 | Links, accent text, "draft" text |
-| `--primary-tint` | 500 at 10% | 500 at 20% | Icon badges, selected rows |
+| `--primary-tint` | 500 at 10% | 500 at 20% | Avatars, drop targets, selected rows |
 | `--ring` | 500 at 45% | 300 at 50% | 3 px focus halo on inputs |
 
 The accent took over the v2 "pencil" blue's jobs: links, focus, the active page and drafts.
@@ -73,7 +73,7 @@ Mark colours are for strokes and fills only. Any status *text* uses the `-text` 
 | `--gradient-cool-3` | `#FE76BE → #A638FF → #3B5EFF → #0EDAF7` |
 | `--gradient-warm-1` | `#FF3F4F → #FFA052 → #F0E756` |
 
-Brand moments only: the sign-in panel, empty-state art, the overview page. Never on data.
+The landing page only (and this system's own overview page). Never inside the app, never on data.
 
 ## Rules
 - **Do** use green only for pass, ready, verified and the sign-off button.

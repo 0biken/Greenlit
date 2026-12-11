@@ -37,7 +37,7 @@
   --blurple-900: #352986;
   --blurple-950: #20184e;
 
-  /* ---------- palette: brand gradients (for brand moments only, never for status) ---------- */
+  /* ---------- palette: brand gradients (landing page only; never inside the app, never for status) ---------- */
   --gradient-cool-1: linear-gradient(270deg, #f2b9ff 0%, #fe76be 13.08%, #3b5eff 64.52%, #0edaf7 100%);
   --gradient-cool-2: linear-gradient(270deg, #f2b9ff 0%, #fe76be 25%, #3b5eff 100%);
   --gradient-cool-3: linear-gradient(270deg, #fe76be 0%, #a638ff 2%, #3b5eff 21%, #3b5eff 70%, #0edaf7 100%);
@@ -67,7 +67,7 @@
   --primary: var(--blurple-500);
   --primary-hover: var(--blurple-600);
   --primary-text: var(--blurple-600); /* links and accent text: 6.4:1 on white */
-  --primary-tint: rgb(98 86 249 / 0.1); /* icon badges, selected rows */
+  --primary-tint: rgb(98 86 249 / 0.1); /* avatars, drop targets, selected rows */
   --hover: rgb(0 0 0 / 0.04); /* hover fill on quiet controls */
   --pressed: rgb(0 0 0 / 0.07);
   --selected: rgb(0 0 0 / 0.06); /* active nav item */
@@ -153,6 +153,12 @@
   --margin-col: 88px; /* ledger margin that holds marks and numbers */
   --control-h: 40px;
   --control-h-sm: 32px;
+  --tap-min: 44px; /* smallest touch target under (pointer: coarse) */
+  --page-pad: 32px; /* page side padding; 20 px on phones */
+  --page-pad-phone: 20px;
+  --dialog-sm: 520px;
+  --dialog-md: 600px;
+  --dialog-lg: 720px;
 
   /* ---------- motion ---------- */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* default 150 ms */

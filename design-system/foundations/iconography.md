@@ -9,11 +9,10 @@ Stitch uses [Lucide](https://lucide.dev) (ISC licence); so does Greenlit (`lucid
 | --- | --- | --- |
 | Buttons, nav, menus | 16 px | 2 |
 | Dense rows, chips, metadata | 14 px | 2 |
-| Icon badge (32 px circle) | 16 px | 2 |
 | Empty states (48 px circle) | 20–24 px | 1.75 |
 
-- Colour is `currentColor`: `--fg-2` at rest, `--fg` on hover or active, `--primary-text` in
-  icon badges. **Never green.**
+- Colour is `currentColor`: `--fg-2` at rest, `--fg` on hover or active, `--primary-text` inside
+  links. **Never green.**
 - An icon-only button needs an `aria-label`; decorative icons get `aria-hidden`.
 - Common set: `Inbox`, `FolderKanban` (Projects), `Settings`, `Search`, `Command`, `Plus`,
   `ChevronDown`, `ChevronRight`, `PanelLeft` (mobile menu), `Sun`/`Moon`/`Monitor` (theme),

@@ -57,8 +57,8 @@ Full tables in `foundations/colour.md`. Values below are light / dark.
 **Status.** Each has a mark colour, a text colour, a tint and a line:
 pass (green), fail (red), hold (amber), open and stale (grey), draft (blurple), verified (ink chip with a green tick).
 
-**Gradients** (`--gradient-cool-1/2/3`, `--gradient-warm-1`) are for brand moments only: the
-sign-in page, empty-state art, marketing. Never on status, progress or data.
+**Gradients** (`--gradient-cool-1/2/3`, `--gradient-warm-1`) are for the landing page only.
+Never inside the app, and never on status, progress or data.
 
 All text pairs meet WCAG AA in both themes. `scripts/check-contrast.mjs` proves it.
 
@@ -85,13 +85,14 @@ Tabular figures are on everywhere (`font-feature-settings: 'tnum'`).
 - Elevation is **opaque surfaces stepping up** (`--bg` → `--surface` → `--popover`), each with a 1 px
   border. Shadows are faint: `--shadow-xs` on cards and buttons, `--shadow-pop` on menus,
   `--shadow-dialog` on dialogs.
-- 4 px spacing grid. Cards pad 20–28 px. Rows are at least 52 px (44 px touch minimum).
+- 4 px spacing grid. Cards pad 20–28 px. Rows are at least 52 px; under a coarse pointer every row
+  and control is at least 44 px (`--tap-min`).
 
 ## 5. Layout
 - **Left sidebar** 248 px on desktop (≥ 900 px): logo, organisation switcher, a "Jump to… ⌘K"
   search pill, primary nav (Inbox, Projects, Settings), and the account menu at the foot.
 - Under 900 px the sidebar becomes a 56 px top bar with a menu button that opens it as a drawer.
-- Content column max 1200 px, 32 px side padding (16 px on phones).
+- Content column max 1200 px, 32 px side padding (20 px on phones): `--page-pad`, `--page-pad-phone`.
 - Page header: optional crumbs and eyebrow, a light 32 px title, a 15 px sub-line, actions on the right.
 
 ## 6. Components
@@ -107,7 +108,7 @@ Detail and do/don't for each in `components/`.
   plus a 3 px soft ring; segmented controls are pill groups, the chosen one filled with ink.
 - **Overlays.** Menus and popovers use `--popover`, 14 px corners and `--shadow-pop`; dialogs use 22 px
   corners and a dim backdrop; tooltips are inverted (ink) pills.
-- **Icon badge.** A 32 px circle tinted with `--primary-tint` holding a 16 px Lucide icon.
+- **Icons beside text** are plain 16 px Lucide icons. No tinted icon badges in the app.
 
 ## 7. Iconography
 - **UI icons:** Lucide, 16 px default (14 px in dense rows, 20 px in empty states), stroke 2,

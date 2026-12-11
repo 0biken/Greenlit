@@ -16,9 +16,9 @@ summary card, 16 px on phones). A card title is 20 px / 600 or an eyebrow plus a
 Inside a card: `--surface-2` at 50% (`color-mix`), 1 px `--border-soft`, `--radius-xl`, padding 12–14 px.
 For grouped facts, a checklist or an AI summary block.
 
-### Icon badge
-32 px circle, `--primary-tint` fill, 16 px Lucide icon in `--primary-text`. Leads a card title or
-an empty state (48 px circle on `--surface-2` with a 20 px `--fg-3` icon).
+### Icons beside titles
+A plain 16 px Lucide icon in `currentColor`. The app has no tinted icon badges: a circle behind an
+icon adds weight without meaning. Empty-state art is specified separately.
 
 ## The ledger (Greenlit's list)
 A list is **one card**; its rows are separated by `--border-soft` hairlines.
