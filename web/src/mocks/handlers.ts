@@ -11,6 +11,7 @@ import {
   inboxFrom,
   newProjectSummary,
 } from './fixtures'
+import { DEFECT_ROWS, RUN_DETAILS, RUN_ROWS, defectDetail, sharedReport } from './work-fixtures'
 
 // In-memory state so actions (snooze, retest, sign-off) change what later requests return.
 let items: InboxItem[] = structuredClone(INBOX_ITEMS)
@@ -245,4 +246,60 @@ export const backendHandlers = [
       }),
     ]
   })(),
+]
+
+const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+
+/** Runs, defects, releases, plans, people and a share link: what the HUBE work screens read. */
+export const workHandlers = [
+  http.get('/api/projects/:key/runs/', async () => {
+    await wait()
+    return HttpResponse.json(RUN_ROWS)
+  }),
+  http.get('/api/projects/:key/runs/:no/', async ({ params }) => {
+    await wait()
+    const run = RUN_DETAILS[String(params.no)]
+    return run ? HttpResponse.json(run) : notFound()
+  }),
+  http.get('/api/projects/:key/defects/', async () => {
+    await wait()
+    return HttpResponse.json(DEFECT_ROWS)
+  }),
+  http.get('/api/projects/:key/defects/:no/', async ({ params }) => {
+    await wait()
+    const d = defectDetail(String(params.no))
+    return d ? HttpResponse.json(d) : notFound()
+  }),
+  http.get('/api/projects/:key/releases/', () =>
+    HttpResponse.json([
+      { version: '2.4.1', due: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), state: 'open', runs: 2 },
+      { version: '2.4.0', due: new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10), state: 'signed_off', runs: 1 },
+    ]),
+  ),
+  http.get('/api/projects/:key/plans/', () =>
+    HttpResponse.json([
+      { display_id: 'TP-3', number: 3, title: 'Checkout regression', version: '1.4', cases: 46, has_draft: false, draft_submitted: false, case_drafts: 0 },
+      { display_id: 'TP-2', number: 2, title: 'Account and sign-in', version: '2.0', cases: 12, has_draft: false, draft_submitted: false, case_drafts: 0 },
+    ]),
+  ),
+  http.get('/api/projects/:key/members/', () =>
+    HttpResponse.json([
+      { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner' },
+      { user_id: '00000000-0000-4000-8000-0000000000b3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer' },
+      { user_id: '00000000-0000-4000-8000-0000000000b4', email: 'tunde@karmagroups.example', name: 'Tunde Bello', role: 'developer' },
+    ]),
+  ),
+  http.get('/api/files/:id/download/', () =>
+    HttpResponse.json({
+      url:
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#e5e7eb"/><text x="320" y="180" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#374151">Sample evidence</text></svg>',
+        ),
+    }),
+  ),
+  http.get('/api/shared/:token/', async () => {
+    await wait()
+    return HttpResponse.json(sharedReport())
+  }),
 ]

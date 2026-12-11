@@ -25,7 +25,7 @@ const SCREENS: Screen[] = [
   { name: 'projects', url: '/projects' },
   { name: 'project-home', url: '/HUBE' },
   { name: 'release', url: '/HUBE/releases/2.4.1' },
-  { name: 'run', url: '/HUBE/runs/1' },
+  { name: 'run', url: '/HUBE/runs/19' },
   { name: 'bug', url: '/HUBE/bugs/1042' },
   { name: 'settings', url: '/settings' },
   { name: 'shared-report', url: '/shared/sample-token', signedOut: true },
@@ -54,6 +54,11 @@ for (const screen of SCREENS) {
           },
           [theme, !!screen.signedOut] as const,
         )
+        // A failing sample-data request means a mock handler is missing: say so.
+        page.on('response', (r) => {
+          if (/\/(api|_allauth|files)\//.test(r.url()) && r.status() >= 400 && !(screen.signedOut && r.url().includes('/auth/session')))
+            console.warn(`[${screen.name}] ${r.status()} ${r.url()}`)
+        })
         await page.goto(screen.url)
         await settle(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
