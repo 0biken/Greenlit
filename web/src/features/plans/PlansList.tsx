@@ -7,6 +7,7 @@ import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
@@ -19,6 +20,7 @@ export function PlansList() {
   const key = projectKey.toUpperCase()
   const { membership } = useOrg()
   const plans = usePlans(key)
+  const enter = useListEnter(!!plans.data)
   const [adding, setAdding] = useState(false)
   const base = `/${projectKey.toLowerCase()}/plans`
   const canWrite = can(membership.role, 'write_testing')
@@ -54,7 +56,7 @@ export function PlansList() {
           A plan is a set of test cases for one area. Runs are started from its approved version.
         </EmptyState>
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {plans.data.map((p) => (
             <li key={p.number} className="ledger-row">
               <span className="ledger-margin">

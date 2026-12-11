@@ -4,6 +4,7 @@ import { useDefects } from '../../api/queries'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import './defects.css'
@@ -31,6 +32,7 @@ export function DefectsList() {
   const [search, setSearch] = useState(params.get('q') ?? '')
   const q = params.get('q') ?? ''
   const defects = useDefects(key, { state, q })
+  const enter = useListEnter(!!defects.data)
   const base = `/${projectKey.toLowerCase()}/bugs`
 
   function setFilter(next: Record<string, string>) {
@@ -116,7 +118,7 @@ export function DefectsList() {
           />
         )
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {defects.data.map((d) => (
             <li key={d.id} className="ledger-row">
               <span className="ledger-margin">

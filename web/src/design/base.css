@@ -56,8 +56,10 @@ a {
   text-underline-offset: 3px;
   transition: text-decoration-color var(--dur-fast) var(--ease-standard);
 }
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 p,

@@ -63,6 +63,9 @@ const OVERLAYS: Overlay[] = [
 ]
 
 async function prepare(page: Page, theme: (typeof THEMES)[number], signedOut: boolean, label: string) {
+  // Shots are taken with reduced motion on, on purpose: the list entrance (patterns.css,
+  // .list-enter), menu pops, dialog scale and press scale are all off under it, so no row is
+  // caught half-faded. The motion itself is checked in a browser, not by these shots.
   await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
   await page.addInitScript(
     ([t, out]) => {

@@ -6,6 +6,7 @@ import { can } from '../../app/roles'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { ProjectNav } from '../projects/ProjectNav'
@@ -29,6 +30,7 @@ export function RequirementsList() {
   const [search, setSearch] = useState(q)
   const drafts = params.get('state') === 'draft'
   const requirements = useRequirements(key, drafts ? { state: 'draft', q } : { coverage, q })
+  const enter = useListEnter(!!requirements.data)
   const base = `/${projectKey.toLowerCase()}/requirements`
   const canWrite = can(membership.role, 'write_testing')
 
@@ -124,7 +126,7 @@ export function RequirementsList() {
           </EmptyState>
         )
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {requirements.data.map((r) => (
             <li key={r.id} className="ledger-row">
               <span className="ledger-margin">

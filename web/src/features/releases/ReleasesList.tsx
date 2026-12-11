@@ -6,6 +6,7 @@ import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { ProjectNav } from '../projects/ProjectNav'
 
 // Releases (UX screen 11): each opens its readiness, report and sign-off.
@@ -17,6 +18,7 @@ export function ReleasesList() {
   const key = projectKey.toUpperCase()
   const { membership } = useOrg()
   const releases = useReleases(key)
+  const enter = useListEnter(!!releases.data)
   const [creating, setCreating] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
   const canCreate = can(membership.role, 'manage_release')
@@ -49,7 +51,7 @@ export function ReleasesList() {
           A release groups the runs, defects and report for one version you plan to ship.
         </EmptyState>
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {releases.data.map((r) => (
             <li key={r.version} className="ledger-row">
               <span className="ledger-margin">

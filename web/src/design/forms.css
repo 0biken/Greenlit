@@ -44,9 +44,13 @@ fieldset {
   font-size: var(--text-body-2);
   cursor: pointer;
   transition:
+    transform var(--dur-press) var(--ease-out),
     background-color var(--dur-fast) var(--ease-standard),
     border-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
+}
+.segment input:not(:disabled) + span:active {
+  transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .segment input:not(:checked) + span:hover {
@@ -90,6 +94,10 @@ fieldset {
     border-color: var(--border-strong);
   }
 }
+/* A full-width choice: no scale on press, the fill deepens instead. */
+.outcome:not(:has(input:disabled)):active {
+  background: var(--selected);
+}
 .outcome > span {
   display: grid;
   gap: 2px;
@@ -117,11 +125,16 @@ fieldset {
     border-color var(--dur-fast) var(--ease-standard),
     background-color var(--dur-fast) var(--ease-standard);
 }
-.dropzone:hover,
 .dropzone:has(input:focus-visible),
 .dropzone[data-dragging] {
   border-color: var(--primary);
   background: var(--primary-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover {
+    border-color: var(--primary);
+    background: var(--primary-tint);
+  }
 }
 .dropzone input {
   position: absolute;
@@ -168,5 +181,12 @@ fieldset {
   textarea,
   select {
     font-size: 16px;
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .segment input:not(:disabled) + span:active {
+    transform: none;
   }
 }

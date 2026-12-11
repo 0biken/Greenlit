@@ -8,6 +8,7 @@ import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { ProjectNav } from '../projects/ProjectNav'
 import './runs.css'
 
@@ -19,6 +20,7 @@ export function RunsList() {
   const key = projectKey.toUpperCase()
   const { membership } = useOrg()
   const runs = useRuns(key)
+  const enter = useListEnter(!!runs.data)
   const [starting, setStarting] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
   const canTest = can(membership.role, 'write_testing')
@@ -54,7 +56,7 @@ export function RunsList() {
           A run records the result of every case in one version of a plan, for one release.
         </EmptyState>
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {runs.data.map((r) => (
             <li key={r.display_id} className="ledger-row">
               <span className="ledger-margin">

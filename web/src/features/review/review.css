@@ -170,6 +170,10 @@
     background: var(--paper-2);
   }
 }
+/* Full width: pressed, the head fills rather than scales. */
+.draft-card:not([data-on]) .draft-card-head:active {
+  background: var(--selected);
+}
 
 @media (max-width: 860px) {
   .review-layout {

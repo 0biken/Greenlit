@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import { useProjects } from '../../api/queries'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import './projects.css'
 
 export function ProjectsList() {
   const projects = useProjects()
+  const enter = useListEnter(!!projects.data)
   return (
     <div>
       <header className="page-head">
@@ -22,7 +24,7 @@ export function ProjectsList() {
           An owner or admin can create one in Settings. You will see the projects you are a member of here.
         </EmptyState>
       ) : (
-        <ul className="ledger project-list">
+        <ul className={`ledger project-list ${enter}`.trim()}>
           {projects.data.map((p) => (
             <li key={p.id} className="ledger-row">
               <span className="ledger-margin">

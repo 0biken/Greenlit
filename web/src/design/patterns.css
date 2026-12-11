@@ -89,6 +89,43 @@
   border-radius: var(--radius-full);
 }
 
+/* ---------- list entrance: first load only ----------
+   useListEnter() puts .list-enter on a list's container for the moment its rows first arrive,
+   then takes it off, so a refetch, a re-sort, a filter or a search never replays it, and rows
+   the keyboard walks through never move. Each direct child rises 4 px and fades in; the delay
+   grows 30 ms a row for the first 8, and later rows share the 8th row's delay so the cascade
+   stays in order and ends within about 410 ms. Skeleton rows never carry the class. */
+.list-enter > * {
+  animation: list-enter var(--dur-enter) var(--ease-out) backwards;
+}
+.list-enter > :nth-child(2) {
+  animation-delay: var(--dur-stagger);
+}
+.list-enter > :nth-child(3) {
+  animation-delay: calc(2 * var(--dur-stagger));
+}
+.list-enter > :nth-child(4) {
+  animation-delay: calc(3 * var(--dur-stagger));
+}
+.list-enter > :nth-child(5) {
+  animation-delay: calc(4 * var(--dur-stagger));
+}
+.list-enter > :nth-child(6) {
+  animation-delay: calc(5 * var(--dur-stagger));
+}
+.list-enter > :nth-child(7) {
+  animation-delay: calc(6 * var(--dur-stagger));
+}
+.list-enter > :nth-child(n + 8) {
+  animation-delay: calc(7 * var(--dur-stagger));
+}
+@keyframes list-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 /* ---------- standard ledger record list & two-column record detail ---------- */
 .defect-list {
   list-style: none;
@@ -328,5 +365,12 @@
   .search-input,
   .earlier-text summary {
     min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .list-enter > * {
+    animation: none;
   }
 }

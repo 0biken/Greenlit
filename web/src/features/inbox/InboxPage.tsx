@@ -10,6 +10,7 @@ import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { Menu, MenuItem } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { RetestDialog } from '../defects/RetestDialog'
 import { SnoozeDialog } from './SnoozeDialog'
@@ -56,6 +57,7 @@ export function InboxPage() {
   const filter = (params.get('group') as InboxGroup | 'snoozed' | null) ?? null
   const showSnoozed = filter === 'snoozed'
   const inbox = useInbox(showSnoozed)
+  const enter = useListEnter(!!inbox.data)
   const counts = useInbox(false).data
   const navigate = useNavigate()
 
@@ -163,7 +165,7 @@ export function InboxPage() {
           />
         </nav>
 
-        <section className="inbox-main" aria-live="polite">
+        <section className={`inbox-main ${enter}`.trim()} aria-live="polite">
           {inbox.isPending ? (
             <SkeletonRows rows={7} />
           ) : inbox.isError && !inbox.data ? (

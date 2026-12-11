@@ -100,6 +100,9 @@
     background: var(--sheet);
   }
 }
+.run-case:not([aria-current='true']):active {
+  background: var(--selected);
+}
 
 /* ---------- the current case ---------- */
 .run-current {
@@ -152,6 +155,11 @@
   background: color-mix(in oklab, var(--surface-2) 50%, transparent);
   font-size: 14px;
   font-weight: 500;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+/* Pointer presses scale; the p/f/b/s keys set the outcome with no motion at all. */
+.outcome-key:not(:disabled):active {
+  transform: scale(0.97);
 }
 .outcome-key kbd {
   margin-left: 2px;
@@ -208,5 +216,12 @@
 @media (pointer: coarse) {
   .run-case {
     min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .outcome-key:not(:disabled):active {
+    transform: none;
   }
 }

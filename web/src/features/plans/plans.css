@@ -184,6 +184,10 @@
   font: inherit;
   color: var(--ink-2);
   cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.icon-button:not(:disabled):active {
+  transform: scale(0.97);
 }
 .icon-button:disabled {
   color: var(--rule);
@@ -199,6 +203,10 @@
   .icon-button:not(:disabled):hover {
     background: var(--paper-2);
   }
+}
+/* The case row is full width: pressed, it fills rather than scales. */
+.editor-case-main:active {
+  background: var(--selected);
 }
 .case-form {
   display: grid;
@@ -312,5 +320,12 @@
   }
   .icon-button {
     min-width: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .icon-button:not(:disabled):active {
+    transform: none;
   }
 }

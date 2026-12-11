@@ -25,8 +25,13 @@
   color: var(--fg-2);
   text-align: left;
   transition:
+    transform var(--dur-press) var(--ease-out),
     background-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
+}
+/* Filters press like chips: a small scale, here and as chips on the list screens. */
+.filter:active {
+  transform: scale(0.97);
 }
 .filter-count {
   font-family: var(--font-mono);
@@ -143,6 +148,10 @@
   height: 32px;
   border-radius: var(--radius-full);
   color: var(--fg-3);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.row-menu:active {
+  transform: scale(0.97);
 }
 .row-menu[data-state='open'] {
   background: var(--selected);
@@ -266,5 +275,13 @@
   .row-menu {
     width: var(--tap-min);
     height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .filter:active,
+  .row-menu:active {
+    transform: none;
   }
 }

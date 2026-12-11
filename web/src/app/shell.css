@@ -99,7 +99,12 @@
   box-shadow: var(--shadow-xs);
   font-size: 13px;
   color: var(--fg-3);
-  transition: border-color var(--dur-fast) var(--ease-standard);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+.jump:active {
+  transform: scale(0.97);
 }
 .jump span {
   flex: 1;
@@ -234,6 +239,13 @@
     border-color: var(--border-strong);
   }
 }
+/* Sidebar rows run the full width of the rail: pressed, they fill rather than scale. After the
+   hover rules, so the pressed fill wins while the pointer is over the row. */
+.org-trigger:active,
+.account:active,
+.side-link:active {
+  background: var(--selected);
+}
 
 .menu-check {
   display: inline-grid;
@@ -317,6 +329,10 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .tab:active {
+    transform: scale(0.97);
   }
   .tab-icon {
     display: grid;
@@ -507,6 +523,10 @@ a.acct-row:active {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.seg input:not(:disabled) + span:active {
+  transform: scale(0.97);
 }
 .seg input:checked + span {
   background: var(--surface);
@@ -628,6 +648,9 @@ a.acct-row:active {
   background: var(--selected);
   color: var(--fg);
 }
+.palette-item:active {
+  background: var(--pressed);
+}
 .palette-hint {
   font-size: 12px;
   color: var(--fg-3);
@@ -697,5 +720,14 @@ a.acct-row:active {
   }
   .palette-item {
     min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .jump:active,
+  .tab:active,
+  .seg input:not(:disabled) + span:active {
+    transform: none;
   }
 }
