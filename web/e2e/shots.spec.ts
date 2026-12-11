@@ -40,25 +40,68 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
 }
 
+// Overlays on a phone, 375 px only, viewport-sized (a sheet is pinned to the screen, not the page).
+type Overlay = { name: string; url: string; open: (page: Page) => Promise<void> }
+
+const OVERLAYS: Overlay[] = [
+  {
+    name: 'account-sheet',
+    url: '/inbox',
+    open: async (page) => {
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Account', exact: true }).click()
+    },
+  },
+  {
+    // A shared Dialog (SnoozeDialog) rendered as a bottom sheet.
+    name: 'dialog-sheet',
+    url: '/inbox',
+    open: async (page) => {
+      await page.getByRole('button', { name: /^More for / }).first().click()
+      await page.getByRole('menuitem', { name: 'Snooze…' }).click()
+    },
+  },
+]
+
+async function prepare(page: Page, theme: (typeof THEMES)[number], signedOut: boolean, label: string) {
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+  await page.addInitScript(
+    ([t, out]) => {
+      localStorage.setItem('greenlit.theme', t)
+      if (out) localStorage.setItem('greenlit.mock.signedOut', '1')
+      else localStorage.removeItem('greenlit.mock.signedOut')
+    },
+    [theme, signedOut] as const,
+  )
+  // A failing sample-data request means a mock handler is missing: say so.
+  page.on('response', (r) => {
+    if (/\/(api|_allauth|files)\//.test(r.url()) && r.status() >= 400 && !(signedOut && r.url().includes('/auth/session')))
+      console.warn(`[${label}] ${r.status()} ${r.url()}`)
+  })
+}
+
+for (const overlay of OVERLAYS) {
+  for (const theme of THEMES) {
+    test(`${overlay.name} 375 ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await prepare(page, theme, false, overlay.name)
+      await page.goto(overlay.url)
+      await settle(page)
+      await overlay.open(page)
+      const sheet = page.locator('[data-vaul-drawer]')
+      await expect(sheet).toBeVisible()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: path.join(OUT, `${overlay.name}-375-${theme}.png`), animations: 'disabled' })
+    })
+  }
+}
+
 for (const screen of SCREENS) {
   for (const width of WIDTHS) {
     for (const theme of THEMES) {
       test(`${screen.name} ${width} ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
-        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-        await page.addInitScript(
-          ([t, out]) => {
-            localStorage.setItem('greenlit.theme', t)
-            if (out) localStorage.setItem('greenlit.mock.signedOut', '1')
-            else localStorage.removeItem('greenlit.mock.signedOut')
-          },
-          [theme, !!screen.signedOut] as const,
-        )
-        // A failing sample-data request means a mock handler is missing: say so.
-        page.on('response', (r) => {
-          if (/\/(api|_allauth|files)\//.test(r.url()) && r.status() >= 400 && !(screen.signedOut && r.url().includes('/auth/session')))
-            console.warn(`[${screen.name}] ${r.status()} ${r.url()}`)
-        })
+        await prepare(page, theme, !!screen.signedOut, screen.name)
         await page.goto(screen.url)
         await settle(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

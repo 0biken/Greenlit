@@ -91,7 +91,10 @@ Tabular figures are on everywhere (`font-feature-settings: 'tnum'`).
 ## 5. Layout
 - **Left sidebar** 248 px on desktop (≥ 900 px): logo, organisation switcher, a "Jump to… ⌘K"
   search pill, primary nav (Inbox, Projects, Settings), and the account menu at the foot.
-- Under 900 px the sidebar becomes a 56 px top bar with a menu button that opens it as a drawer.
+- Under 900 px there is no sidebar: a slim 56 px top bar (logo; inside a project, the section
+  strip under it) and a bottom tab bar (Inbox, Projects, Jump, Account). Account opens a sheet
+  with the organisation, appearance, shortcuts and sign-out. Under 640 px dialogs are bottom
+  sheets (vaul): grab handle, drag down to dismiss.
 - Content column max 1200 px, 32 px side padding (20 px on phones): `--page-pad`, `--page-pad-phone`.
 - Page header: optional crumbs and eyebrow, a light 32 px title, a 15 px sub-line, actions on the right.
 
@@ -123,8 +126,8 @@ Detail and do/don't for each in `components/`.
 | `--dur-press` + `--ease-out` | 140 ms | Press scale 0.97 on buttons |
 | `--dur-pop` / `--dur-pop-exit` | 160 / 120 ms | Menus and tooltips grow from the trigger |
 | `--dur-dialog` | 220 ms | Dialog fade and scale from 0.97 |
-| `--dur-sheet` + `--ease-emphasized` | 400 ms | Mobile drawer entering |
-| `--dur-sheet-exit` + `--ease-exit` | 200 ms | Mobile drawer leaving |
+| `--dur-sheet` + `--ease-emphasized` | 400 ms | Reserved for sheets; vaul currently drives sheet motion |
+| `--dur-sheet-exit` + `--ease-exit` | 200 ms | Reserved for sheets leaving |
 
 Rules: nothing animates in response to a keyboard shortcut; under `prefers-reduced-motion`
 movement becomes a plain fade and loops (shimmer, skeleton) stop.

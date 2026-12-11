@@ -15,7 +15,7 @@ registered, that a release just turned ready.
 | `--dur-pop` / `--dur-pop-exit` | 160 / 120 ms: menus and tooltips |
 | `--dur-dialog` | 220 ms: dialog in (fade + scale from 0.97) |
 | `--dur-collapse` | 200 ms: disclosure height |
-| `--dur-sheet` / `--dur-sheet-exit` | 400 / 200 ms: mobile drawer |
+| `--dur-sheet` / `--dur-sheet-exit` | 400 / 200 ms: reserved for sheets (vaul drives sheet motion today) |
 
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.

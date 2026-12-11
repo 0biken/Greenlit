@@ -15,7 +15,7 @@ Stitch uses [Lucide](https://lucide.dev) (ISC licence); so does Greenlit (`lucid
   links. **Never green.**
 - An icon-only button needs an `aria-label`; decorative icons get `aria-hidden`.
 - Common set: `Inbox`, `FolderKanban` (Projects), `Settings`, `Search`, `Command`, `Plus`,
-  `ChevronDown`, `ChevronRight`, `PanelLeft` (mobile menu), `Sun`/`Moon`/`Monitor` (theme),
+  `ChevronDown`, `ChevronRight`, `Search` (Jump), `UserRound` (Account tab), `Sun`/`Moon`/`Monitor` (theme),
   `LogOut`, `Keyboard`, `Bug`, `FileText`, `ListChecks`, `PlayCircle`, `Rocket`, `Upload`, `X`.
 
 ## Status Marks: Greenlit's own

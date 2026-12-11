@@ -25,7 +25,7 @@ the structure.
 | 0 Sidebar | `--sidebar` | `--border` on the inner edge | none | App navigation |
 | 1 Raised | `--surface` | `--border` | `--shadow-xs` | Cards, list cards, inputs, secondary buttons |
 | 2 Floating | `--popover` | `--border` | `--shadow-pop` | Menus, popovers, the command palette |
-| 3 Modal | `--popover` | `--border` | `--shadow-dialog` | Dialogs, the mobile drawer |
+| 3 Modal | `--popover` | `--border` | `--shadow-dialog` | Dialogs, bottom sheets |
 
 | Token | Light | Dark |
 | --- | --- | --- |

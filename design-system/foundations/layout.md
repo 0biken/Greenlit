@@ -38,7 +38,7 @@
 | Width | Behaviour |
 | --- | --- |
 | ≥ 900 px | Sticky sidebar; content beside it |
-| < 900 px | 56 px top bar (menu button, logo, avatar); sidebar opens as a drawer from the left |
+| < 900 px | 56 px top bar (logo; the project section strip under it) and a bottom tab bar (Inbox, Projects, Jump, Account); no sidebar |
 | < 720 px | Page padding 16 px; page title 26 px; two-column record layouts stack |
 | < 480 px | Ledger margin narrows to 56 px |
 | `pointer: coarse` | Every control at least 44 px tall |
