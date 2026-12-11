@@ -1,6 +1,7 @@
-import * as RDialog from '@radix-ui/react-dialog'
+import { Dialog } from '../design/overlays'
 
-// The `?` overlay. It opens and closes instantly: it is summoned from the keyboard.
+// The `?` overlay. It opens and closes instantly: it is summoned from the keyboard. On phones it
+// is a bottom sheet like every other dialog (it is reached from the account sheet there).
 const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Anywhere',
@@ -44,40 +45,40 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
 
 export function ShortcutOverlay({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <RDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RDialog.Portal>
-        <RDialog.Overlay className="dialog-overlay instant" />
-        <RDialog.Content className="dialog dialog-lg shortcuts instant">
-          <RDialog.Title className="dialog-title">Keyboard shortcuts</RDialog.Title>
-          <RDialog.Description className="dialog-desc">Shortcuts work when you are not typing in a field.</RDialog.Description>
-          <div className="shortcut-grid">
-            {GROUPS.map((g) => (
-              <section key={g.title}>
-                <h2 className="overline">{g.title}</h2>
-                <dl>
-                  {g.keys.map(([k, label]) => (
-                    <div key={k + label} className="shortcut-row">
-                      <dt>
-                        {k.split(' ').map((part, i) =>
-                          part === '/' ? (
-                            <span key={i} className="faint">
-                              {' '}
-                              /{' '}
-                            </span>
-                          ) : (
-                            <kbd key={i}>{part}</kbd>
-                          ),
-                        )}
-                      </dt>
-                      <dd>{label}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ))}
-          </div>
-        </RDialog.Content>
-      </RDialog.Portal>
-    </RDialog.Root>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Keyboard shortcuts"
+      description="Shortcuts work when you are not typing in a field."
+      size="lg"
+      className="shortcuts instant"
+    >
+      <div className="shortcut-grid">
+        {GROUPS.map((g) => (
+          <section key={g.title}>
+            <h2 className="overline">{g.title}</h2>
+            <dl>
+              {g.keys.map(([k, label]) => (
+                <div key={k + label} className="shortcut-row">
+                  <dt>
+                    {k.split(' ').map((part, i) =>
+                      part === '/' ? (
+                        <span key={i} className="faint">
+                          {' '}
+                          /{' '}
+                        </span>
+                      ) : (
+                        <kbd key={i}>{part}</kbd>
+                      ),
+                    )}
+                  </dt>
+                  <dd>{label}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </Dialog>
   )
 }

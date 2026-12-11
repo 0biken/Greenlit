@@ -633,6 +633,54 @@ a.ledger-body {
   }
 }
 
+/* ---------- sheet: a dialog on phones (overlays.tsx, under 640 px) ----------
+   vaul owns the motion (slide up, drag down to dismiss). The sheet is the dialog's surface
+   pinned to the bottom edge: same fill, top corners rounded, clear of the home indicator. */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--overlay);
+}
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  background: var(--popover);
+  border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+  box-shadow: var(--shadow-dialog);
+  outline: none;
+}
+.sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 0;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px max(var(--page-pad-phone), env(safe-area-inset-right, 0px))
+    calc(var(--space-6) + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-phone), env(safe-area-inset-left, 0px));
+}
+/* Reduced motion: no slide, no fade, no spring back after a drag. vaul sets its transitions
+   inline while dragging, so these need !important to win. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet[data-vaul-drawer],
+  .sheet-overlay[data-vaul-overlay] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---------- status mark colours (Mark.tsx adds these unless the parent sets the colour) ---------- */
 .mark.mark-pass {
   color: var(--tick-deep);
