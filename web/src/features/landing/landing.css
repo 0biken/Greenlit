@@ -551,9 +551,12 @@
     width: 100%;
     justify-self: center;
   }
+  /* The pinned card sits under the header; a solid backing hides the steps scrolling beneath. */
   .landing-ready-pin {
-    top: 76px;
+    top: 56px;
     z-index: 2;
+    padding-top: var(--space-5);
+    background: var(--landing-band);
   }
   .landing-ready-step {
     min-height: 55svh;
