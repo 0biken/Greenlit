@@ -346,7 +346,7 @@
     outline: var(--focus-ring);
     outline-offset: 2px;
   }
-  .tab[aria-expanded='true'] {
+  .tab[aria-expanded='true']:not(.active) {
     color: var(--fg);
   }
 }

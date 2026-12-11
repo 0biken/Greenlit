@@ -671,6 +671,13 @@ a.ledger-body {
   padding: 16px max(var(--page-pad-phone), env(safe-area-inset-right, 0px))
     calc(var(--space-6) + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-phone), env(safe-area-inset-left, 0px));
 }
+/* A sheet that stays a sheet above 640 px (the account sheet, 640-899 px) keeps a dialog's width. */
+@media (min-width: 640px) {
+  .sheet {
+    max-width: var(--dialog-sm);
+    margin-inline: auto;
+  }
+}
 /* Reduced motion: no slide, no fade, no spring back after a drag. vaul sets its transitions
    inline while dragging, so these need !important to win. */
 @media (prefers-reduced-motion: reduce) {

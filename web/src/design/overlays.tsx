@@ -1,7 +1,7 @@
 import * as RDialog from '@radix-ui/react-dialog'
 import * as RMenu from '@radix-ui/react-dropdown-menu'
 import * as RTooltip from '@radix-ui/react-tooltip'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { SHEET_QUERY, useMediaQuery } from './useMediaQuery'
 
@@ -23,7 +23,20 @@ type DialogProps = {
 
 export function Dialog(props: DialogProps) {
   const phone = useMediaQuery(SHEET_QUERY)
-  return phone ? <Sheet {...props} /> : <CentredDialog {...props} />
+  // Sheet or centred dialog is decided while closed and held while open: rotating a phone
+  // across 640 px must not remount the dialog and lose what was typed in it.
+  const [asSheet, setAsSheet] = useState(phone)
+  if (!props.open && asSheet !== phone) setAsSheet(phone)
+  return asSheet ? <Sheet {...props} /> : <CentredDialog {...props} />
+}
+
+// What each open sheet returns focus to, so a sheet opened from inside another sheet can fall
+// back to the outer sheet's opener when the control that opened it has gone (account sheet ->
+// Shortcuts: the row unmounts with the account sheet, focus goes back to the Account tab).
+const openers = new WeakMap<Element, HTMLElement>()
+
+function focusable(el: HTMLElement | null | undefined): el is HTMLElement {
+  return !!el && el.isConnected
 }
 
 function CentredDialog({ open, onOpenChange, title, description, children, size = 'sm', className = '' }: DialogProps) {
@@ -62,12 +75,15 @@ export function Sheet({
   const extra = className ? ` ${className}` : ''
   const content = useRef<HTMLDivElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
+  const fallback = useRef<HTMLElement | null>(null)
   // Remember what had focus as the sheet opens. This runs before the portal mounts its content,
   // so it sees the opener even when a field inside takes focus with autoFocus.
   useLayoutEffect(() => {
     if (!open) return
     const before = document.activeElement
     returnTo.current = before instanceof HTMLElement && before !== document.body ? before : null
+    const host = before?.closest('[data-vaul-drawer]')
+    fallback.current = host ? (openers.get(host) ?? null) : null
   }, [open])
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
@@ -82,12 +98,22 @@ export function Sheet({
           // goes back to what opened the sheet (these sheets have no Radix Trigger to return to).
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            if (!content.current?.contains(document.activeElement)) content.current?.focus()
+            const el = content.current
+            if (!el) return
+            const target = focusable(returnTo.current) ? returnTo.current : fallback.current
+            if (target) openers.set(el, target)
+            if (!el.contains(document.activeElement)) el.focus()
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault()
-            if (returnTo.current?.isConnected) returnTo.current.focus()
+            const target = focusable(returnTo.current) ? returnTo.current : fallback.current
             returnTo.current = null
+            fallback.current = null
+            // If another dialog has opened meanwhile (Shortcuts from the account sheet), it owns
+            // focus now; pulling focus out would fight its focus trap.
+            const other = document.querySelector('[role="dialog"][data-state="open"]')
+            if (other && other !== content.current) return
+            if (focusable(target)) target.focus()
           }}
         >
           <div className="sheet-handle" aria-hidden="true" />

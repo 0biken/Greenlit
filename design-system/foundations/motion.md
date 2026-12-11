@@ -23,8 +23,11 @@ registered, that a release just turned ready.
 - **Coverage bar** grows to its value over 600 ms with `--ease-out`.
 
 ## Rules
-- **Nothing animates in response to a keyboard shortcut.** The shortcut overlay and command
-  palette appear instantly (`.instant`).
+- **Nothing animates in response to a keyboard shortcut.** At 640 px and wider the shortcut
+  overlay and command palette appear instantly (`.instant`). Below 640 px every dialog, these two
+  included, is a bottom sheet and slides up with vaul's own motion (they are reached by tapping
+  Jump or Account there, not by a shortcut); under `prefers-reduced-motion` sheets appear and
+  leave without sliding or fading.
 - Menus and popovers grow from their trigger (`transform-origin` from Radix); dialogs are centred
   and don't track origin.
 - Under `prefers-reduced-motion: reduce`, movement becomes a 120 ms fade, press scaling is off,

@@ -251,7 +251,7 @@
 
 /* Under 900 px the shell shows this nav as the section strip under the top bar (AppShell), so
    the copy inside the page is hidden. The strip is one row of tabs that scrolls sideways: no
-   scrollbar, gentle snapping, and a fade only on an edge that hides more tabs (ProjectNav sets
+   scrollbar, gentle centre snapping, and a fade only on an edge that hides more tabs (ProjectNav sets
    data-more-before / data-more-after and keeps the current tab in view). */
 @media (max-width: 899px) {
   .page .project-nav {
@@ -275,7 +275,8 @@
   }
   .topbar .project-nav a {
     height: var(--tap-min);
-    scroll-snap-align: start;
+    /* Centre snapping keeps a settled tab clear of the 32 px edge fades. */
+    scroll-snap-align: center;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
