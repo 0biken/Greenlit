@@ -11,6 +11,9 @@
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  /* No grey flash on tap (inherited by every link, button and field); controls draw their own
+     pressed and focus states. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {

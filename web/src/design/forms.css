@@ -160,3 +160,13 @@ fieldset {
     height: var(--tap-min);
   }
 }
+
+/* iOS zooms the page into a field whose text is under 16 px, and stays zoomed. On phones every
+   text field is 16 px; never fix this by disabling zoom. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

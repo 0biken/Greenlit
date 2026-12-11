@@ -43,7 +43,7 @@
 .review-source {
   position: sticky;
   top: calc(var(--shell-top) + 16px);
-  max-height: calc(100vh - var(--shell-top) - 32px);
+  max-height: calc(100dvh - var(--shell-top) - 32px);
   overflow: auto;
   padding: 16px 20px;
   background: var(--surface);
