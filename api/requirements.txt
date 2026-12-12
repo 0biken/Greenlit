@@ -27,7 +27,7 @@ django-anymail==15.3
 django-environ==0.14.0
 django-stubs-ext==6.1.1
 django-stubs==6.1.2
-Django==6.1.1
+Django==6.1.4
 djangorestframework-stubs==3.18.2
 djangorestframework==3.18.2
 drf-spectacular==0.30.0
