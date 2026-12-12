@@ -86,6 +86,7 @@ export function defectDetail(no: string): DefectDetail | null {
     ],
     actions: { triage: false, edit: true, assign: true, set_status: ['open', 'in_progress', 'fixed', 'closed'], retest: row.qa_status === 'not_retested', decide: true },
     triage: null,
+    merged_into: null,
   }
 }
 
