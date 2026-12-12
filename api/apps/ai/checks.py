@@ -401,6 +401,53 @@ def check_defect(reply: dict, *, labels: dict[str, bool], open_ids: set[str]) ->
     return out, dropped
 
 
+def check_imported_defects(
+    reply: dict, document: Document, *, open_ids: set[str], section: tuple[int, int]
+) -> tuple[list, list]:
+    """F4: retain only defect drafts anchored to exact report text; severity needs its own quote."""
+    kept, dropped = [], []
+    for item in reply.get("defects", []):
+        title = item.get("title", "").strip()
+        quote = item.get("reported_text_quote", "").strip()
+        if not title or len(title) > TITLE_MAX:
+            dropped.append((TOO_LONG, {"field": "title"}))
+            continue
+        where = document.find(quote, *section)
+        if where is None or not (section[0] <= where[0] and where[1] <= section[1]):
+            dropped.append((QUOTE_NOT_FOUND, {"field": "reported_text_quote"}))
+            continue
+        severity = item.get("severity", "")
+        severity_quote = item.get("severity_text", "").strip()
+        if severity and (
+            severity not in ("critical", "high", "medium", "low")
+            or (severity_where := document.find(severity_quote, *section)) is None
+            or not (section[0] <= severity_where[0] and severity_where[1] <= section[1])
+            or re.search(rf"\b{re.escape(severity)}\b", severity_quote, flags=re.IGNORECASE) is None
+        ):
+            dropped.append((NO_SEVERITY_REASON, {"severity": severity}))
+            severity = ""
+        steps = [step.strip() for step in item.get("steps", []) if step.strip()][:STEPS_MAX]
+        duplicates = []
+        for ident in item.get("duplicates", []):
+            if ident in open_ids and ident not in duplicates:
+                duplicates.append(ident)
+            elif ident not in open_ids:
+                dropped.append((UNKNOWN_ID, {"id": str(ident)[:20]}))
+        kept.append(
+            {
+                **item,
+                "title": title,
+                "reported_text": document.text[where[0] : where[1]],
+                "reported_text_start": where[0],
+                "steps": steps,
+                "severity": severity,
+                "severity_text": severity_quote if severity else "",
+                "duplicates": duplicates,
+            }
+        )
+    return kept, dropped
+
+
 # --- F7: change request plan ---------------------------------------------------------------------
 
 NEEDS_REFS = ("change_requirement", "update_case", "rerun_case")

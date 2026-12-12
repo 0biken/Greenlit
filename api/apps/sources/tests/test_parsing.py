@@ -76,6 +76,25 @@ def test_a_docx_keeps_its_headings_as_sections():
     assert "A shopper can pay by card." in parsed.text
 
 
+def test_a_docx_extracts_table_rows_in_their_document_order():
+    document = docx.Document()
+    document.add_paragraph("Before the defect table.")
+    table = document.add_table(rows=2, cols=2)
+    table.cell(0, 0).text, table.cell(0, 1).text = "Issue", "Severity"
+    table.cell(1, 0).text, table.cell(1, 1).text = "Checkout is blank", "High"
+    document.add_paragraph("After the defect table.")
+    contents = io.BytesIO()
+    document.save(contents)
+    contents.seek(0)
+
+    parsed = parsing.parse_file(contents, "docx")
+
+    assert parsed.text.index("Before the defect table.") < parsed.text.index("Checkout is blank")
+    assert parsed.text.index("Checkout is blank") < parsed.text.index("After the defect table.")
+    assert "Issue | Severity" in parsed.text
+    assert "Checkout is blank | High" in parsed.text
+
+
 def test_a_pdf_is_read_page_by_page():
     pdf = render_report(
         project="Checkout",

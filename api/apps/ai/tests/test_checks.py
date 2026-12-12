@@ -110,3 +110,95 @@ def test_the_schema_allows_nothing_but_the_features_shape():
     extra = {"requirements": [item(mark_all_tests="passed")], "gaps": []}
     assert not checks.matches_schema(extra, schema)
     assert not checks.matches_schema({"requirements": [], "gaps": [], "note": "hello"}, schema)
+
+
+def test_imported_defect_requires_source_quote_and_does_not_guess_severity():
+    report = "Checkout failed after payment. The report labels the failure High severity."
+    reply = {
+        "defects": [
+            {
+                "title": "Checkout failed after payment",
+                "reported_text_quote": "Checkout failed after payment.",
+                "steps": [],
+                "expected": "",
+                "actual": "",
+                "severity": "high",
+                "severity_text": "High severity",
+                "duplicates": ["BUG-12", "BUG-999"],
+            },
+            {
+                "title": "Invented issue",
+                "reported_text_quote": "The shopper cannot log out.",
+                "steps": [],
+                "expected": "",
+                "actual": "",
+                "severity": "critical",
+                "severity_text": "",
+                "duplicates": [],
+            },
+        ]
+    }
+
+    kept, dropped = checks.check_imported_defects(
+        reply,
+        checks.Document(report),
+        open_ids={"BUG-12"},
+        section=(0, len(report)),
+    )
+
+    assert len(kept) == 1
+    assert kept[0]["reported_text"] == "Checkout failed after payment."
+    assert kept[0]["severity"] == "high"
+    assert kept[0]["duplicates"] == ["BUG-12"]
+    assert [reason for reason, _ in dropped] == [checks.UNKNOWN_ID, checks.QUOTE_NOT_FOUND]
+
+
+def test_imported_defect_severity_is_empty_without_a_verifiable_source_quote():
+    report = "The checkout displayed an error after payment."
+    reply = {
+        "defects": [
+            {
+                "title": "Checkout error",
+                "reported_text_quote": "The checkout displayed an error after payment.",
+                "steps": [],
+                "expected": "",
+                "actual": "",
+                "severity": "critical",
+                "severity_text": "",
+                "duplicates": [],
+            }
+        ]
+    }
+
+    kept, dropped = checks.check_imported_defects(
+        reply, checks.Document(report), open_ids=set(), section=(0, len(report))
+    )
+
+    assert kept[0]["severity"] == ""
+    assert kept[0]["severity_text"] == ""
+    assert dropped == [(checks.NO_SEVERITY_REASON, {"severity": "critical"})]
+
+
+def test_imported_defect_does_not_accept_an_unrelated_severity_quote():
+    report = "The checkout displayed an error. The report labels it Low severity."
+    reply = {
+        "defects": [
+            {
+                "title": "Checkout error",
+                "reported_text_quote": "The checkout displayed an error.",
+                "steps": [],
+                "expected": "",
+                "actual": "",
+                "severity": "critical",
+                "severity_text": "Low severity",
+                "duplicates": [],
+            }
+        ]
+    }
+
+    kept, dropped = checks.check_imported_defects(
+        reply, checks.Document(report), open_ids=set(), section=(0, len(report))
+    )
+
+    assert kept[0]["severity"] == ""
+    assert dropped == [(checks.NO_SEVERITY_REASON, {"severity": "critical"})]

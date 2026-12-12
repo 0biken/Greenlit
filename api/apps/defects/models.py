@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
-from apps.core.choices import Origin, Priority, ReviewState
+from apps.core.choices import Origin, Priority
 from apps.core.models import Project, TenantModel
 from apps.runs.models import CaseResult, Release
 
@@ -24,6 +24,13 @@ class QaStatus(models.TextChoices):
     DEFERRED = "deferred"
 
 
+class DefectReviewState(models.TextChoices):
+    DRAFT = "draft"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    MERGED = "merged"
+
+
 class Defect(TenantModel):
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="+")
     release = models.ForeignKey(
@@ -34,7 +41,9 @@ class Defect(TenantModel):
     steps = models.TextField(blank=True)
     expected = models.TextField(blank=True)
     actual = models.TextField(blank=True)
-    severity = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    severity = models.CharField(
+        max_length=10, choices=Priority.choices, default=Priority.MEDIUM, blank=True
+    )
     tracker_status = models.CharField(
         max_length=12, choices=TrackerStatus.choices, default=TrackerStatus.OPEN
     )
@@ -66,7 +75,10 @@ class Defect(TenantModel):
         CaseResult, null=True, blank=True, on_delete=models.PROTECT, related_name="defects"
     )
     review_state = models.CharField(
-        max_length=10, choices=ReviewState.choices, default=ReviewState.ACCEPTED
+        max_length=10, choices=DefectReviewState.choices, default=DefectReviewState.ACCEPTED
+    )
+    merged_into = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="merged_drafts"
     )
     origin = models.CharField(max_length=10, choices=Origin.choices, default=Origin.HUMAN)
     # A bug reported from evidence (F6, FR-DEF-07): the reporter's own words, the job drafting

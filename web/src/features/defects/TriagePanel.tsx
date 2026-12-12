@@ -36,6 +36,7 @@ export function TriagePanel({ projectKey, defect }: { projectKey: string; defect
   const [area, setArea] = useState(defect.area)
   const [dismissing, setDismissing] = useState(false)
   const [reason, setReason] = useState('')
+  const [mergeTarget, setMergeTarget] = useState('')
   if (!t) return null
   const base = `/${projectKey.toLowerCase()}`
   const busy = t.state === 'waiting' || t.state === 'drafting'
@@ -213,6 +214,37 @@ export function TriagePanel({ projectKey, defect }: { projectKey: string; defect
           </div>
           <Button type="submit" size="sm" disabled={!reason.trim() || act.isPending}>
             Dismiss report
+          </Button>
+        </form>
+      ) : null}
+
+      {defect.actions.triage && t.source_document_id ? (
+        <form
+          className="triage-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (mergeTarget.trim()) act.mutate({ do: 'merge', target: mergeTarget.trim() })
+          }}
+        >
+          <div className="field">
+            <label className="field-label" htmlFor="merge-target">
+              Merge into an existing open defect
+            </label>
+            <input
+              id="merge-target"
+              className="input mono"
+              maxLength={30}
+              value={mergeTarget}
+              onChange={(e) => setMergeTarget(e.target.value)}
+              placeholder="BUG-12"
+              required
+            />
+            <span className="field-hint">
+              Existing details stay. This report only fills empty steps, expected or actual fields.
+            </span>
+          </div>
+          <Button type="submit" size="sm" disabled={!mergeTarget.trim() || act.isPending}>
+            Merge report draft
           </Button>
         </form>
       ) : null}

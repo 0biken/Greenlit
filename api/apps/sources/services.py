@@ -114,6 +114,28 @@ def create_from_file(project: Project, actor, *, file_id, title: str = "") -> So
     return document
 
 
+def create_qa_report(project: Project, actor, *, file_id, title: str = "") -> SourceDocument:
+    """Store and extract a legacy QA report for review/import (M7-04)."""
+    stored = StoredFile.objects.filter(pk=file_id, project=project, kind="qa_report").first()
+    if stored is None or stored.state not in USABLE_FILE_STATES:
+        raise ServiceError("Upload the report again: that file cannot be used.")
+    if SourceDocument.objects.filter(file=stored).exists():
+        raise ServiceError("That file is already one of this project's sources.", code="conflict")
+    with transaction.atomic():
+        document = SourceDocument.objects.create(
+            org_id=project.org_id,
+            project=project,
+            kind=SourceKind.QA_REPORT,
+            title=(title.strip() or stored.original_name)[:200],
+            file=stored,
+            created_by=actor,
+        )
+        audit.record("source.qa_report_added", "source_document", document.pk, actor=actor)
+        if stored.state == FileState.AVAILABLE:
+            start_parsing(document, actor)
+    return document
+
+
 def create_screenshot_set(
     project: Project,
     actor,

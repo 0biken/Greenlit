@@ -30,7 +30,7 @@ from apps.core.models import Membership, MembershipStatus, Project
 from apps.core.policy import Action, can, visible_projects
 from apps.core.services import ServiceError
 from apps.defects import status
-from apps.defects.models import Defect
+from apps.defects.models import Defect, DefectReviewState, QaStatus, TrackerStatus
 from apps.files.models import FileState, StoredFile
 from apps.files.types import TYPES
 from apps.runs.models import CaseResult, Evidence, EvidenceLink, EvidenceTarget, Release
@@ -256,3 +256,63 @@ def dismiss(defect: Defect, actor, reason: str) -> Defect:
         after={"review_state": ReviewState.REJECTED},
     )
     return defect
+
+
+def merge_imported_defect(draft: Defect, target: Defect, actor) -> Defect:
+    """Merge a report draft into an open defect without overwriting its existing facts."""
+    if draft.review_state != DefectReviewState.DRAFT or not draft.triage.get("source_document_id"):
+        raise ServiceError("Only a draft imported from a QA report can be merged.")
+    if draft.project_id != target.project_id or draft.pk == target.pk:
+        raise ServiceError("Choose another defect in this project.")
+    with transaction.atomic():
+        draft = Defect.objects.select_for_update().get(pk=draft.pk)
+        target = Defect.objects.select_for_update().get(pk=target.pk)
+        if draft.review_state != DefectReviewState.DRAFT or not draft.triage.get(
+            "source_document_id"
+        ):
+            raise ServiceError("This draft has already been reviewed.", code="conflict")
+        if target.qa_status == QaStatus.VERIFIED or target.tracker_status == TrackerStatus.CLOSED:
+            raise ServiceError("A report cannot be merged into a closed or verified defect.")
+
+        before, after = {}, {}
+        for field in ("steps", "expected", "actual"):
+            value = getattr(draft, field)
+            if not getattr(target, field) and value:
+                before[field] = ""
+                after[field] = value
+                setattr(target, field, value)
+        if after:
+            target.save(update_fields=[*after, "updated_at"])
+
+        evidence_ids = list(
+            EvidenceLink.objects.filter(
+                target_type=EvidenceTarget.DEFECT, target_id=draft.pk
+            ).values_list("evidence_id", flat=True)
+        )
+        for evidence_id in evidence_ids:
+            EvidenceLink.objects.get_or_create(
+                evidence_id=evidence_id,
+                target_type=EvidenceTarget.DEFECT,
+                target_id=target.pk,
+                defaults={"org_id": target.org_id},
+            )
+        source_document_id = draft.triage["source_document_id"]
+        draft.review_state = DefectReviewState.MERGED
+        draft.merged_into = target
+        draft.save(update_fields=["review_state", "merged_into", "updated_at"])
+        audit.record(
+            "defect.merged",
+            "defect",
+            target.pk,
+            actor=actor,
+            before=before,
+            after={
+                **after,
+                "merged_from_id": str(draft.pk),
+                "source_document_id": source_document_id,
+                "source_title": draft.triage.get("source_title", "QA report"),
+                "source_page": draft.triage.get("source_page"),
+                "evidence_ids": [str(ident) for ident in evidence_ids],
+            },
+        )
+        return target

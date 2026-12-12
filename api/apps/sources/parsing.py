@@ -108,14 +108,26 @@ def parse_docx(handle: IO[bytes]) -> Parsed:
             "This DOCX could not be read. Save it again, or paste the text."
         ) from error
     text, marks = "", []
-    for paragraph in document.paragraphs:
-        line = paragraph.text.strip()
-        if not line:
-            continue
-        style = paragraph.style.name if paragraph.style else ""
-        if (style or "").lower().startswith(("heading", "title")):
-            marks.append((len(text), line))
-        text += line + "\n\n"
+    for block in document.element.body.iterchildren():
+        if block.tag.endswith("}p"):
+            from docx.text.paragraph import Paragraph
+
+            paragraph = Paragraph(block, document)
+            line = paragraph.text.strip()
+            if line:
+                style = paragraph.style.name if paragraph.style else ""
+                if (style or "").lower().startswith(("heading", "title")):
+                    marks.append((len(text), line))
+                text += line + "\n\n"
+        elif block.tag.endswith("}tbl"):
+            from docx.table import Table
+
+            table = Table(block, document)
+            for row in table.rows:
+                cells = [" / ".join(cell.text.splitlines()).strip() for cell in row.cells]
+                line = " | ".join(cell for cell in cells if cell)
+                if line:
+                    text += line + "\n\n"
     if not text.strip():
         raise Unreadable("There is no text in this document.")
     # Word does not store page breaks in a way that survives reading; pages are by length.
