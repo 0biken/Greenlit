@@ -35,7 +35,13 @@ import { ScreensList } from '../features/screens/ScreensList'
 function RouteError() {
   const error = useRouteError()
   console.error(error)
-  return <ErrorState message="Something went wrong on this screen. Reload to try again." onRetry={() => window.location.reload()} />
+  return (
+    <ErrorState
+      message="Something went wrong on this screen. Reload the page to try again."
+      retryLabel="Reload the page"
+      onRetry={() => window.location.reload()}
+    />
+  )
 }
 
 // URLs use display IDs and project keys: /hube, /hube/releases/2.4.1 (DATA §4).

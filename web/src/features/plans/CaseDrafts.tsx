@@ -19,7 +19,6 @@ import {
   useReviewCursor,
 } from '../review/review'
 import { CaseForm } from './PlanEditor'
-import '../defects/defects.css'
 import './plans.css'
 
 // Case drafts for one plan (M3-08, UX §7): the requirement a drafted case covers on the left,

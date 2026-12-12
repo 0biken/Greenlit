@@ -8,11 +8,9 @@
 /* ---------- group filters (sidebar on desktop, chips on a phone) ---------- */
 .inbox-filters {
   position: sticky;
-  top: calc(var(--topbar-h) + 24px);
+  top: calc(var(--shell-top) + 24px);
   display: grid;
-  gap: 1px;
-  border-top: 1px solid var(--ink);
-  padding-top: 8px;
+  gap: 2px;
 }
 .filter {
   display: flex;
@@ -20,43 +18,57 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 36px;
-  padding: 0 10px;
-  border-radius: var(--radius);
-  font-size: 14px;
-  color: var(--ink-2);
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: var(--weight-medium);
+  color: var(--fg-2);
   text-align: left;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+/* Filters press like chips: a small scale, here and as chips on the list screens. */
+.filter:active {
+  transform: scale(0.97);
 }
 .filter-count {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-3);
 }
 .filter[aria-current='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--fg);
 }
 .filter[aria-current='true'] .filter-count {
-  color: var(--rule);
+  color: var(--fg);
 }
 @media (hover: hover) and (pointer: fine) {
   .filter:not([aria-current='true']):hover {
-    background: var(--paper-2);
-    color: var(--ink);
+    background: var(--hover);
+    color: var(--fg);
   }
 }
 .inbox-filters-sep {
   height: 1px;
-  margin: 8px 0;
-  background: var(--rule);
+  margin: 8px 12px;
+  background: var(--border-soft);
 }
 
 /* ---------- rows ---------- */
 .inbox-main {
   min-width: 0;
 }
-.inbox-main > div:first-child .ledger-group,
-.inbox-main > .stale-copy + div .ledger-group {
-  padding-top: 0;
+/* Each group is one card: a header band, then its rows. */
+.inbox-main > [role='group'] {
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
 }
 .inbox-list {
   list-style: none;
@@ -66,16 +78,19 @@
   outline: none;
   /* Hover and keyboard focus change instantly: these rows are walked through all day. */
 }
+.inbox-row {
+  transition: none;
+}
 .inbox-row[data-current] {
-  background: var(--sheet);
+  background: var(--selected);
 }
 .inbox-row:focus-visible {
-  box-shadow: inset 2px 0 0 var(--pencil);
-  background: var(--sheet);
+  box-shadow: inset 0 0 0 2px var(--ring);
+  background: var(--selected);
 }
 @media (hover: hover) and (pointer: fine) {
   .inbox-row:hover {
-    background: var(--sheet);
+    background: var(--hover);
   }
 }
 .inbox-age {
@@ -109,10 +124,10 @@
   flex-wrap: wrap;
   gap: 0 14px;
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
 .inbox-escalated {
-  color: var(--hold-deep);
+  color: var(--status-hold-text);
   font-weight: 500;
 }
 .inbox-status {
@@ -129,44 +144,49 @@
 .row-menu {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius);
-  color: var(--ink-3);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  color: var(--fg-3);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.row-menu:active {
+  transform: scale(0.97);
 }
 .row-menu[data-state='open'] {
-  background: var(--paper-2);
-  color: var(--ink);
+  background: var(--selected);
+  color: var(--fg);
 }
 @media (hover: hover) and (pointer: fine) {
   .row-menu:hover {
-    background: var(--paper-2);
-    color: var(--ink);
+    background: var(--hover);
+    color: var(--fg);
   }
 }
 
 /* The critical band: closed in the tracker with a failed retest. Red marks, not red fills. */
-.critical-band {
-  margin-bottom: 8px;
+.inbox-main > .critical-band {
+  border-color: var(--status-fail-line);
 }
 .critical-band .ledger-group {
-  border-bottom-color: var(--stop);
+  background: var(--status-fail-bg);
+  border-bottom-color: var(--status-fail-line);
 }
 .critical-band .ledger-group .overline {
-  color: var(--stop-deep);
+  color: var(--status-fail-text);
 }
-.critical-band .ledger-margin {
-  border-right: 2px solid var(--stop);
-}
+/* No red stripe on the margin rule: the band's line, its "Critical" label and each row's
+   Mark and chip already say what is wrong. */
 .small {
   font-size: 13px;
 }
 
 .stale-copy {
   margin-bottom: 12px;
-  padding: 8px 12px;
-  border-left: 2px solid var(--hold);
-  background: var(--sheet);
+  padding: 10px 14px;
+  background: var(--status-hold-bg);
+  border: 1px solid var(--status-hold-line);
+  border-radius: var(--radius-lg);
   font-size: 14px;
 }
 .inbox-keys {
@@ -192,7 +212,17 @@
   .filter {
     flex: none;
     min-height: 36px;
-    border: var(--hairline);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+  }
+  .filter[aria-current='true'] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+  .filter[aria-current='true'] .filter-count {
+    color: var(--bg);
   }
   .inbox-filters-sep {
     display: none;
@@ -230,10 +260,28 @@
   .filter,
   .inbox-actions .btn,
   .row-menu {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
   }
   .inbox-keys {
     display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .filter {
+    min-height: var(--tap-min);
+  }
+  .row-menu {
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .filter:active,
+  .row-menu:active {
+    transform: none;
   }
 }

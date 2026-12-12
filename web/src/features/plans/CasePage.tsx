@@ -9,7 +9,6 @@ import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
 import { CaseView } from './CaseView'
-import '../defects/defects.css'
 import './plans.css'
 
 // One test case: what it says now, the plans it is in, how it last went, and its revisions.
@@ -26,7 +25,7 @@ export function CasePage() {
 
   if (item.error instanceof ApiError && item.error.isNotFound) return <NotFound />
   if (item.isPending) return <SkeletonRows rows={6} />
-  if (item.isError) return <ErrorState message="Couldn't load this test case." onRetry={() => item.refetch()} />
+  if (item.isError) return <ErrorState message="Couldn't load the test case." onRetry={() => item.refetch()} />
   const c = item.data
 
   return (

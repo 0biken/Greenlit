@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useDefects } from '../../api/queries'
+import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import './defects.css'
@@ -32,6 +34,7 @@ export function DefectsList() {
   const [search, setSearch] = useState(params.get('q') ?? '')
   const q = params.get('q') ?? ''
   const defects = useDefects(key, { state, q })
+  const enter = useListEnter(!!defects.data)
   const base = `/${projectKey.toLowerCase()}/bugs`
 
   function setFilter(next: Record<string, string>) {
@@ -105,7 +108,22 @@ export function DefectsList() {
         <ErrorState message="Couldn't load the defects." onRetry={() => defects.refetch()} />
       ) : !defects.data.length ? (
         state || q ? (
-          <EmptyState title="No defects match these filters." />
+          <EmptyState
+            title="No defects match these filters."
+            art="search"
+            actions={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear the filters
+              </Button>
+            }
+          >
+            Try another state or search, or clear the filters to see every defect on this project.
+          </EmptyState>
         ) : (
           <EmptyState
             title="No defects on this project."
@@ -114,10 +132,12 @@ export function DefectsList() {
                 File a defect
               </Link>
             }
-          />
+          >
+            Defects filed here, or from a failed case in a run, are listed with their state and age.
+          </EmptyState>
         )
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {defects.data.map((d) => (
             <li key={d.id} className="ledger-row">
               <span className="ledger-margin">

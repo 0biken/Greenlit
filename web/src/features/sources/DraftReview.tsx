@@ -21,8 +21,6 @@ import {
   useReviewCursor,
 } from '../review/review'
 import { sourceStatus } from './SourcesList'
-import '../defects/defects.css'
-import '../plans/plans.css'
 
 // Requirement drafts from one source (UX §7, M2-07): the source on the left with the passage
 // a draft came from highlighted, the drafts on the right. The keys and the rest of the review
@@ -35,7 +33,7 @@ export function DraftReview() {
   if (source.error instanceof ApiError && source.error.isNotFound) return <NotFound />
   if (source.isPending) return <SkeletonRows rows={6} />
   if (source.isError && !source.data) {
-    return <ErrorState message="Couldn't load this document." onRetry={() => source.refetch()} />
+    return <ErrorState message="Couldn't load the document." onRetry={() => source.refetch()} />
   }
   return <Review projectKey={projectKey} source={source.data} />
 }

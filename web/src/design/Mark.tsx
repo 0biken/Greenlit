@@ -11,15 +11,7 @@ const STROKE = {
   strokeLinejoin: 'round',
 } as const
 
-export const MARK_COLOUR: Record<MarkKind, string> = {
-  pass: 'var(--tick-deep)',
-  fail: 'var(--stop)',
-  hold: 'var(--hold-deep)',
-  open: 'var(--graphite-deep)',
-  stale: 'var(--graphite-deep)',
-  draft: 'var(--pencil)',
-  verified: 'var(--ink)',
-}
+// Status colours live in components.css (.mark-pass, .mark-fail, ...).
 
 type Props = {
   kind: MarkKind
@@ -39,8 +31,7 @@ export function Mark({ kind, size = 16, className, coloured = true, draw = false
       height={Math.max(size, 12)}
       aria-hidden="true"
       focusable="false"
-      className={[draw ? 'mark-draw' : '', className ?? ''].join(' ').trim() || undefined}
-      style={coloured ? { color: MARK_COLOUR[kind] } : undefined}
+      className={[coloured ? `mark mark-${kind}` : '', draw ? 'mark-draw' : '', className ?? ''].filter(Boolean).join(' ') || undefined}
     >
       <g {...STROKE}>{paths(kind)}</g>
     </svg>
@@ -65,7 +56,7 @@ function paths(kind: MarkKind) {
       return (
         <>
           <circle cx="8" cy="8" r="6.4" />
-          <path pathLength={1} d="M5.2 8.4l2 2 3.7-4.3" style={{ stroke: 'var(--tick-mark, var(--tick))' }} />
+          <path pathLength={1} d="M5.2 8.4l2 2 3.7-4.3" className="mark-tick" />
         </>
       )
   }

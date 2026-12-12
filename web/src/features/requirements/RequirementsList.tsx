@@ -3,14 +3,14 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { useRequirements } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
+import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 
 // Requirements (M2-08): what must be true, and whether a test case covers each one.
 
@@ -31,6 +31,7 @@ export function RequirementsList() {
   const [search, setSearch] = useState(q)
   const drafts = params.get('state') === 'draft'
   const requirements = useRequirements(key, drafts ? { state: 'draft', q } : { coverage, q })
+  const enter = useListEnter(!!requirements.data)
   const base = `/${projectKey.toLowerCase()}/requirements`
   const canWrite = can(membership.role, 'write_testing')
 
@@ -110,7 +111,22 @@ export function RequirementsList() {
         <ErrorState message="Couldn't load the requirements." onRetry={() => requirements.refetch()} />
       ) : !requirements.data.length ? (
         coverage || q || drafts ? (
-          <EmptyState title="No requirements match these filters." />
+          <EmptyState
+            title="No requirements match these filters."
+            art="search"
+            actions={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear the filters
+              </Button>
+            }
+          >
+            Try another filter or search, or clear the filters to see every requirement on this project.
+          </EmptyState>
         ) : (
           <EmptyState
             title="No requirements on this project yet."
@@ -126,7 +142,7 @@ export function RequirementsList() {
           </EmptyState>
         )
       ) : (
-        <ul className="ledger defect-list">
+        <ul className={`ledger defect-list ${enter}`.trim()}>
           {requirements.data.map((r) => (
             <li key={r.id} className="ledger-row">
               <span className="ledger-margin">

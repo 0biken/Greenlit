@@ -24,9 +24,9 @@
 .review-note {
   margin: 0;
   padding: 10px 12px;
-  background: var(--sheet);
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
 }
 .review-warn {
   background: var(--hold-bg);
@@ -42,13 +42,14 @@
 }
 .review-source {
   position: sticky;
-  top: calc(var(--topbar-h) + 16px);
-  max-height: calc(100vh - var(--topbar-h) - 32px);
+  top: calc(var(--shell-top) + 16px);
+  max-height: calc(100dvh - var(--shell-top) - 32px);
   overflow: auto;
   padding: 16px 20px;
-  background: var(--sheet);
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
 }
 .review-page + .review-page {
   margin-top: 20px;
@@ -57,7 +58,7 @@
 }
 .review-text {
   margin: 6px 0 0;
-  font-family: var(--serif);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
 }
@@ -78,7 +79,7 @@
   padding: 12px 14px;
   background: var(--open-bg);
   border: 1px solid var(--open-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
 }
 .gaps-head {
   display: flex;
@@ -108,8 +109,7 @@
   border-bottom: var(--hairline);
 }
 .draft-card[data-on] {
-  background: var(--sheet);
-  box-shadow: inset 3px 0 0 var(--pencil);
+  background: var(--selected);
 }
 .draft-card[data-state='rejected'] .draft-card-title {
   color: var(--ink-3);
@@ -121,7 +121,7 @@
   align-items: baseline;
   gap: 4px 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap-min);
   padding: 10px 12px;
   background: none;
   border: 0;
@@ -149,10 +149,15 @@
   margin: 0;
 }
 .draft-flag {
-  padding-left: 10px;
-  border-left: 2px solid var(--hold);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--text-body-2);
+}
+.draft-flag svg {
+  flex: none;
+  align-self: center;
 }
 .draft-actions {
   display: flex;
@@ -165,6 +170,10 @@
     background: var(--paper-2);
   }
 }
+/* Full width: pressed, the head fills rather than scales. */
+.draft-card:not([data-on]) .draft-card-head:active {
+  background: var(--selected);
+}
 
 @media (max-width: 860px) {
   .review-layout {
@@ -174,7 +183,8 @@
   .review-source {
     position: static;
     max-height: 40vh;
-  }
+  box-shadow: var(--shadow-xs);
+}
 }
 .screenshot-upload-list,
 .screenshot-gallery ol {
@@ -195,7 +205,7 @@
 .screenshot-upload-list img {
   aspect-ratio: 4 / 3;
   border: 1px solid var(--rule);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   object-fit: cover;
   width: 4rem;
 }
@@ -216,7 +226,7 @@
 
 .screenshot-gallery li {
   border: 1px solid var(--rule);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-lg);
   display: grid;
   gap: 0.45rem;
   padding: 0.75rem;
@@ -226,7 +236,7 @@
   aspect-ratio: 16 / 10;
   background: var(--paper-2);
   border: 1px solid var(--rule);
-  border-radius: 0.2rem;
+  border-radius: var(--radius-xs);
   object-fit: contain;
   width: 100%;
 }

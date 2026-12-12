@@ -10,8 +10,6 @@ import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 
 // One requirement (M2-08): its text, the cases that cover it, and its earlier texts. Changing
 // the text raises the revision, which marks those cases Stale until someone reviews them.
@@ -157,7 +155,7 @@ export function RequirementPage() {
   if (requirement.error instanceof ApiError && requirement.error.isNotFound) return <NotFound />
   if (requirement.isPending) return <SkeletonRows rows={6} />
   if (requirement.isError) {
-    return <ErrorState message="Couldn't load this requirement." onRetry={() => requirement.refetch()} />
+    return <ErrorState message="Couldn't load the requirement." onRetry={() => requirement.refetch()} />
   }
   return <RequirementRecord key={requirement.data.id} projectKey={projectKey} requirement={requirement.data} />
 }

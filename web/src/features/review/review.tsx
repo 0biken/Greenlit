@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useHotkeys } from '../../app/hotkeys'
 import { Button } from '../../design/Button'
+import { Mark } from '../../design/Mark'
 import { StatusChip } from '../../design/StatusChip'
 import './review.css'
 
@@ -249,5 +250,10 @@ export function DraftActions({
 
 /** A note on a draft the reviewer should weigh: vague, a possible duplicate, an assumption. */
 export function DraftFlag({ children }: { children: ReactNode }) {
-  return <p className="draft-flag">{children}</p>
+  return (
+    <p className="draft-flag">
+      <Mark kind="hold" size={14} />
+      <span>{children}</span>
+    </p>
+  )
 }

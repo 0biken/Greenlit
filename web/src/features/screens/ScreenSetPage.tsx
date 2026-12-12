@@ -17,7 +17,6 @@ import { ErrorState, SkeletonRows } from '../../design/states'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
 import { setStatus } from './ScreensList'
-import '../releases/release.css'
 import './screens.css'
 
 // One screenshot set (FR-SHOT-02 to 04): each screen with the AI's test ideas beside it, the

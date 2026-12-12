@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { getCurrentOrg, setCurrentOrg } from '../api/client'
 import { useMe, type Me } from '../api/queries'
 import { ErrorState } from '../design/states'
 import { useSession } from '../features/auth/session'
+
+const Landing = lazy(() => import('../features/landing/Landing'))
 
 type Membership = Me['memberships'][number]
 
@@ -58,6 +60,14 @@ export function Gate({ children }: { children: ReactNode }) {
   if (session.isPending) return <Splash />
   if (!signedIn) {
     if (session.data?.pending === 'mfa_authenticate') return <Navigate to={`/two-step?next=${encodeURIComponent(here)}`} replace />
+    // Signed out at the root: the public landing page, loaded on its own so the app never carries it.
+    if (location.pathname === '/') {
+      return (
+        <Suspense fallback={<Splash />}>
+          <Landing />
+        </Suspense>
+      )
+    }
     return <Navigate to={`/sign-in${here === '/' ? '' : `?next=${encodeURIComponent(here)}`}`} replace />
   }
   if (me.isPending) return <Splash />

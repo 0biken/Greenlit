@@ -1,155 +1,570 @@
+/* App frame: design-system/components/sidebar-shell.md */
+
+:root {
+  --shell-top: 0px; /* height of anything sticky above the content; sticky panels offset by it */
+}
+
 .shell {
   min-height: 100dvh;
+}
+@media (min-width: 900px) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
 }
 
 .skip-link {
   position: absolute;
   left: 16px;
   top: -48px;
-  padding: 8px 12px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--radius);
+  padding: 8px 14px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: var(--radius-full);
   z-index: 100;
 }
 .skip-link:focus-visible {
   top: 10px;
 }
 
-.topbar {
+/* ---------- sidebar ---------- */
+.sidebar {
   position: sticky;
   top: 0;
-  z-index: 40;
-  background: var(--paper);
-  border-bottom: 1px solid var(--ink);
+  height: 100dvh;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
 }
-.topbar-inner {
+.sidebar-inner {
   display: flex;
-  align-items: center;
-  gap: 32px;
-  max-width: var(--page-max);
-  height: var(--topbar-h);
-  margin: 0 auto;
-  padding: 0 24px;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 12px 12px;
+  overflow-y: auto;
 }
-.topbar-logo {
-  flex: none;
-  padding: 4px 0;
+.sidebar-logo {
+  align-self: flex-start;
+  padding: 6px 10px 12px;
+  border-radius: var(--radius-md);
 }
-.topnav {
-  display: flex;
-  align-self: stretch;
-  gap: 4px;
-}
-.topnav a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.topnav a.active {
-  color: var(--ink);
-}
-/* The active page is underlined in ink, like a ruled line. No green: green means verified. */
-.topnav a.active::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  .topnav a:hover {
-    color: var(--ink);
-  }
-}
-.topbar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-.kbd-hint {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: var(--radius);
-}
+
 .org-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 10px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  font-size: 13.5px;
-  transition: transform var(--dur-press) var(--ease-out), background-color 120ms ease;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  color: var(--fg-3);
+  transition: background-color var(--dur-fast) var(--ease-standard);
 }
-.org-trigger:active {
-  transform: scale(0.97);
-}
-.org-trigger[data-state='open'] {
-  background: var(--paper-2);
+.org-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
 }
 .org-name {
-  font-weight: 500;
-  max-width: 180px;
   overflow: hidden;
+  font-size: 13.5px;
+  font-weight: var(--weight-semibold);
+  color: var(--fg);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .org-role {
-  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--fg-3);
+}
+.org-trigger[data-state='open'] {
+  background: var(--selected);
+}
+
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  margin: 4px 0 10px;
+  padding: 0 6px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-xs);
+  font-size: 13px;
+  color: var(--fg-3);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+.jump:active {
+  transform: scale(0.97);
+}
+.jump span {
+  flex: 1;
+  text-align: left;
+}
+.jump kbd {
+  height: 22px;
+  border-radius: var(--radius-full);
+  border-bottom-width: 1px;
+  background: var(--surface-2);
+  border-color: transparent;
+  font-size: 11px;
+}
+
+.side-nav {
+  display: grid;
+  gap: 2px;
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: var(--weight-medium);
+  color: var(--fg-2);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.side-link svg {
+  flex: none;
+  color: var(--fg-3);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+.side-link span {
+  flex: 1;
+  text-align: left;
+}
+/* Active page: a neutral fill and an accent icon. Never green: green means verified. */
+.side-link.active {
+  background: var(--selected);
+  color: var(--fg);
+}
+.side-link.active svg {
+  color: var(--primary-text);
+}
+.side-kbd {
+  height: 20px;
+  min-width: 20px;
+  font-size: 11px;
+}
+
+.sidebar-foot {
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  color: var(--fg-3);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.account[data-state='open'] {
+  background: var(--selected);
+}
+.account-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.account-name,
+.account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-name {
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  color: var(--fg);
+}
+.account-email {
+  font-size: 12px;
+  color: var(--fg-3);
 }
 .avatar {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 12.5px;
-  font-weight: 600;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--primary-tint);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.avatar:active {
-  transform: scale(0.95);
-}
-@media (hover: hover) and (pointer: fine) {
-  .org-trigger:hover {
-    background: var(--paper-2);
-  }
-}
-.menu-check {
-  width: 14px;
-  color: var(--ink);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .org-trigger:hover,
+  .account:hover,
+  .side-link:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .side-link:hover svg {
+    color: var(--fg-2);
+  }
+  .side-link.active:hover {
+    background: var(--selected);
+  }
+  .side-link.active:hover svg {
+    color: var(--primary-text);
+  }
+  .jump:hover {
+    border-color: var(--border-strong);
+  }
+}
+/* Sidebar rows run the full width of the rail: pressed, they fill rather than scale. After the
+   hover rules, so the pressed fill wins while the pointer is over the row. */
+.org-trigger:active,
+.account:active,
+.side-link:active {
+  background: var(--selected);
+}
+
+.menu-check {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  color: var(--fg);
+}
+
+/* ---------- phones and tablets (< 900 px): top bar, section strip, tab bar ---------- */
+/* design-system/components/sidebar-shell.md, "Mobile". Opaque surfaces, hairline edges, no blur. */
+.topbar,
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  :root {
+    /* Sticky chrome above the content: the top bar, plus the section strip inside a project. */
+    --shell-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+    --shell-edge: var(--page-pad);
+  }
+  .shell.has-strip {
+    --shell-top: calc(var(--topbar-h) + var(--strip-h) + env(safe-area-inset-top, 0px));
+  }
+  .sidebar {
+    display: none;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: block;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    height: var(--topbar-h);
+    padding-inline: max(var(--shell-edge), env(safe-area-inset-left, 0px)) max(var(--shell-edge), env(safe-area-inset-right, 0px));
+  }
+  .topbar-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    margin-left: -6px;
+    padding: 0 6px;
+    border-radius: var(--radius-md);
+  }
+
+  /* Bottom tab bar: four equal cells, each a full-height target, clear of the home indicator. */
+  .tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      max(var(--space-2), env(safe-area-inset-left, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: var(--tabbar-h);
+    color: var(--fg-3);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    text-decoration: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .tab:active {
+    transform: scale(0.97);
+  }
+  .tab-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 30px;
+    border-radius: var(--radius-full);
+  }
+  .tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Current place: accent colour, a tinted pill behind the icon, a heavier stroke and label. */
+  .tab.active {
+    color: var(--primary-text);
+    font-weight: var(--weight-semibold);
+  }
+  .tab.active .tab-icon {
+    background: var(--primary-tint);
+  }
+  .tab:focus-visible {
+    outline: none;
+  }
+  .tab:focus-visible .tab-icon {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .tab[aria-expanded='true']:not(.active) {
+    color: var(--fg);
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --shell-edge: var(--page-pad-phone);
+  }
+}
+@media (max-width: 899px) and (hover: hover) and (pointer: fine) {
+  .tab:not(.active):hover {
+    color: var(--fg);
+  }
+}
+
+/* ---------- account sheet (opened from the tab bar) ---------- */
+.acct-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.avatar.avatar-lg {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+.acct-who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.acct-name,
+.acct-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-name {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--fg);
+}
+.acct-email {
+  font-size: var(--text-body-2);
+  color: var(--fg-3);
+}
+.acct-section {
+  margin-top: 20px;
+}
+.acct-label {
+  margin-bottom: 6px;
+  padding: 0 12px;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+fieldset.acct-section .acct-label {
+  padding: 0;
+  margin-left: 12px;
+}
+.acct-list {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+.acct-list.acct-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+.acct-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-body);
+  text-align: left;
+  text-decoration: none;
+  color: var(--fg);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.acct-row > svg {
+  flex: none;
+  color: var(--fg-3);
+}
+.acct-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.acct-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-row-meta {
+  font-size: var(--text-body-2);
+  color: var(--fg-3);
+}
+.acct-row > .acct-check {
+  color: var(--primary-text);
+}
+.acct-row > .acct-chevron {
+  color: var(--fg-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.acct-row:hover,
+  a.acct-row:hover {
+    background: var(--hover);
+  }
+}
+/* After the hover rule, so the pressed fill also shows under a mouse. */
+button.acct-row:active,
+a.acct-row:active {
+  background: var(--selected);
+}
+
+/* Appearance: a segmented control, the same track-and-thumb as the project tabs. */
+.seg-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-full);
+}
+.seg {
+  position: relative;
+  min-width: 0;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body-2);
+  font-weight: var(--weight-medium);
+  color: var(--fg-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.seg input:not(:disabled) + span:active {
+  transform: scale(0.97);
+}
+.seg input:checked + span {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+  font-weight: var(--weight-semibold);
+}
+.seg input:focus-visible + span {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .seg input:not(:checked) + span:hover {
+    color: var(--fg);
+  }
+}
+
+/* ---------- page ---------- */
 .page {
+  width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 36px 24px 96px;
+  /* Bottom room has no single step on the 4px scale: 96 = 2 x --space-12. */
+  padding: var(--space-10) var(--page-pad) calc(2 * var(--space-12));
   outline: none;
 }
 
 .splash {
   min-height: 100dvh;
-  background: var(--paper);
+  background: var(--bg);
 }
 
 .link-button {
-  color: var(--ink);
-  font-weight: 500;
+  color: var(--primary-text);
+  font-weight: var(--weight-medium);
   text-decoration: underline;
-  text-decoration-color: var(--rule);
+  text-decoration-color: color-mix(in oklab, var(--primary-text) 35%, transparent);
   text-underline-offset: 3px;
 }
 
@@ -160,33 +575,101 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
-  padding-bottom: 20px;
+  padding-bottom: 24px;
+}
+.page-head > div,
+.page-title,
+.page-sub {
+  /* Long names, versions and URLs wrap rather than push the page sideways. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .page-title {
-  font-size: var(--text-heading);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-light);
   line-height: 1.12;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
 }
 .page-title em {
-  font-weight: 400;
+  font-style: normal;
+  color: var(--fg-3);
 }
 .page-sub {
   margin-top: 6px;
-  color: var(--ink-2);
+  color: var(--fg-2);
 }
 .crumbs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
-  font-size: 13.5px;
-  color: var(--ink-3);
+  font-size: 13px;
+  color: var(--fg-3);
 }
 .crumbs a {
-  color: var(--ink-2);
+  color: var(--fg-2);
   text-decoration: none;
 }
-.crumbs a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+  }
+}
+
+/* ---------- command palette: opens in the top third, instantly (keyboard-summoned) ---------- */
+.dialog.palette-dialog {
+  top: 14vh;
+  translate: -50% 0;
+  padding: 16px;
+}
+.palette {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.palette-input {
+  border-radius: var(--radius-full);
+  padding-inline: 16px;
+}
+.palette-list {
+  display: grid;
+  gap: 2px;
+  max-height: 340px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  font-size: var(--text-body-2);
+}
+.palette-item[data-active] {
+  background: var(--selected);
+  color: var(--fg);
+}
+.palette-item:active {
+  background: var(--pressed);
+}
+.palette-hint {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.palette-empty {
+  padding: 12px;
+}
+
+/* As a phone sheet the palette keeps one height, so it does not jump as results narrow. */
+.sheet.palette-dialog {
+  min-height: min(568px, 70dvh);
 }
 
 /* ---------- shortcuts overlay: no motion, it is keyboard-summoned ---------- */
@@ -201,9 +684,8 @@
   margin-top: 24px;
 }
 .shortcut-grid h2 {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--ink);
-  font-family: var(--sans);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
 }
 .shortcut-row {
   display: flex;
@@ -211,38 +693,24 @@
   justify-content: space-between;
   gap: 12px;
   padding: 7px 0;
-  border-bottom: var(--hairline);
-  font-size: 14px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--text-body-2);
 }
 .shortcut-row dt {
   display: flex;
   gap: 4px;
 }
 
-@media (max-width: 720px) {
-  .topbar-inner {
-    gap: 12px;
-    padding: 0 16px;
-  }
-  .topbar-logo svg {
-    width: 80px;
-  }
-  .topnav a {
-    padding: 0 8px;
-  }
-  .topnav a.active::after {
-    left: 8px;
-    right: 8px;
-  }
-  .org-role,
-  .kbd-hint {
-    display: none;
-  }
-  .org-name {
-    max-width: 96px;
-  }
+@media (max-width: 899px) {
   .page {
-    padding: 24px 16px 72px;
+    /* Clear of the tab bar and the home indicator, then the usual breathing room. */
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-10));
+  }
+}
+@media (max-width: 720px) {
+  .page {
+    padding-top: var(--space-6);
+    padding-inline: var(--page-pad-phone);
   }
   .page-title {
     font-size: 26px;
@@ -251,28 +719,23 @@
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 480px) {
-  .topbar-inner {
-    gap: 8px;
-    padding: 0 12px;
+
+/* ---------- touch targets ---------- */
+@media (pointer: coarse) {
+  .jump,
+  .side-link {
+    height: var(--tap-min);
   }
-  .topbar-logo svg {
-    width: 72px;
+  .palette-item {
+    min-height: var(--tap-min);
   }
-  .topnav {
-    gap: 0;
-  }
-  .topnav a {
-    padding: 0 7px;
-    font-size: 13.5px;
-  }
-  /* The switcher keeps its menu; the organisation's name moves into it. */
-  .org-name {
-    display: none;
-  }
-  .org-trigger {
-    width: 34px;
-    padding: 0;
-    justify-content: center;
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .jump:active,
+  .tab:active,
+  .seg input:not(:disabled) + span:active {
+    transform: none;
   }
 }

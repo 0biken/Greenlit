@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Screenshot harness output (pnpm shots)
+e2e-shots
+test-results
+playwright-report

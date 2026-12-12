@@ -9,7 +9,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding-top: 16px;
-  border-top: var(--hairline);
+  border-top: 1px solid var(--border-soft);
 }
 fieldset {
   border: 0;
@@ -38,16 +38,29 @@ fieldset {
   align-items: center;
   height: 34px;
   padding: 0 14px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: var(--text-body-2);
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.segment input:not(:disabled) + span:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .segment input:not(:checked) + span:hover {
+    background: var(--surface-2);
+  }
 }
 .segment input:checked + span {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 .segment input:focus-visible + span,
 .outcome:has(input:focus-visible) {
@@ -68,10 +81,22 @@ fieldset {
   gap: 12px;
   align-items: start;
   padding: 12px 14px;
-  border: var(--hairline);
-  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .outcome:hover {
+    border-color: var(--border-strong);
+  }
+}
+/* A full-width choice: no scale on press, the fill deepens instead. */
+.outcome:not(:has(input:disabled)):active {
+  background: var(--selected);
 }
 .outcome > span {
   display: grid;
@@ -82,19 +107,34 @@ fieldset {
   margin-top: 3px;
 }
 .outcome:has(input:checked) {
-  border-color: var(--ink);
-  background: var(--sheet);
+  border-color: var(--fg);
+  background: var(--surface-2);
 }
 .dropzone {
   position: relative;
   display: block;
-  padding: 18px;
-  border: 1px dashed var(--graphite);
-  border-radius: var(--radius);
-  background: var(--sheet);
-  font-size: 14px;
-  color: var(--ink-2);
+  padding: 20px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
+  font-size: var(--text-body-2);
+  color: var(--fg-2);
+  text-align: center;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+.dropzone:has(input:focus-visible),
+.dropzone[data-dragging] {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover {
+    border-color: var(--primary);
+    background: var(--primary-tint);
+  }
 }
 .dropzone input {
   position: absolute;
@@ -112,7 +152,7 @@ fieldset {
   display: grid;
   padding: 0;
   list-style: none;
-  border-top: var(--hairline);
+  border-top: 1px solid var(--border-soft);
   font-size: 13.5px;
 }
 .upload-list li {
@@ -120,10 +160,33 @@ fieldset {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  border-bottom: var(--hairline);
+  border-bottom: 1px solid var(--border-soft);
 }
 .upload-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .segment span {
+    height: var(--tap-min);
+  }
+}
+
+/* iOS zooms the page into a field whose text is under 16 px, and stays zoomed. On phones every
+   text field is 16 px; never fix this by disabling zoom. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .segment input:not(:disabled) + span:active {
+    transform: none;
+  }
 }

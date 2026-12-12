@@ -10,7 +10,6 @@ import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
 import './plans.css'
 
 // The draft editor (M3-02, M3-10). Cases on the left in run order; the case being written on
@@ -31,7 +30,7 @@ export function PlanEditor() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending || (hasDraft && draft.isPending)) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load this plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
 
   const cases = draft.data?.cases ?? []
   const current = selected === 'new' ? null : (cases.find((c) => c.number === selected) ?? null)
