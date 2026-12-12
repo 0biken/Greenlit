@@ -1,6 +1,6 @@
-/* Greenlit component styles v3. A copy of web/src/design/components.css + forms.css, so the design
-   system folder works on its own (overview.html uses it). Needs tokens/tokens.css first. */
-
+/* Greenlit component styles v3.1. A copy of web/src/design/components.css + forms.css, so the design
+   system folder works on its own (overview.html uses it). Needs tokens/tokens.css first.
+   Regenerate by concatenating those two files after this comment; do not edit it by hand. */
 
 .sr-only {
   position: absolute;
@@ -70,16 +70,6 @@
   background: color-mix(in oklab, var(--surface-2) 50%, transparent);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
-}
-.icon-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--primary-tint);
-  color: var(--primary-text);
 }
 
 /* ---------- chips: pills with a mark and a word ---------- */
@@ -249,7 +239,7 @@
 @media (pointer: coarse) {
   .btn,
   .btn-sm {
-    min-height: 44px;
+    min-height: var(--tap-min);
   }
 }
 
@@ -341,7 +331,8 @@
 }
 .ledger-row {
   display: grid;
-  grid-template-columns: var(--margin-col) 1fr;
+  /* minmax(0, ...): a long unbroken title or email wraps inside the row instead of widening it. */
+  grid-template-columns: var(--margin-col) minmax(0, 1fr);
   align-items: center;
   min-height: 52px;
   border-bottom: 1px solid var(--border-soft);
@@ -368,12 +359,18 @@
   gap: 12px;
   min-width: 0;
   padding: 10px 20px 10px 16px;
+  overflow-wrap: anywhere;
 }
 @media (hover: hover) and (pointer: fine) {
   .ledger-row:has(> a.ledger-body):hover,
   .ledger-row:is(a):hover {
     background: var(--hover);
   }
+}
+/* A linked row is full width: it does not scale on press, its fill deepens instead. */
+.ledger-row:has(> a.ledger-body:active),
+a.ledger-row:active {
+  background: var(--selected);
 }
 a.ledger-body {
   color: inherit;
@@ -387,11 +384,15 @@ a.ledger-body {
   border-radius: var(--radius-full);
   overflow: hidden;
 }
-.prog > i {
+/* The fill is an SVG rect sized by its width attribute (0 to 100), so no inline style is needed. */
+.prog > svg {
   display: block;
+  width: 100%;
   height: 100%;
-  background: var(--status-pass);
-  border-radius: inherit;
+}
+.prog-fill {
+  fill: var(--status-pass);
+  transform-box: fill-box;
   transform-origin: left;
   transition: transform 600ms var(--ease-out);
 }
@@ -401,12 +402,57 @@ a.ledger-body {
   max-width: 520px;
   padding: 48px 0;
 }
+/* Empty-state art (states.tsx): a small ledger page drawn with the Mark stroke. Greys only;
+   blurple for the draft variant. Static: no entrance, nothing to switch off for reduced motion. */
+.state-art {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin-bottom: 20px;
+  color: var(--fg-3);
+}
+.state-art .art-frame {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.state-art .art-rule {
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+.state-art .art-line {
+  stroke: var(--border-strong);
+  stroke-width: 2.4;
+}
+.state-art .art-mark {
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.state-art-draft {
+  color: var(--status-draft);
+}
+.state-art .art-line-draft {
+  stroke: var(--status-draft-line);
+}
+@media (max-width: 640px) {
+  .state {
+    padding: 32px 0;
+  }
+  .state-art {
+    width: 60px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
+}
 .state-title {
   font-family: var(--font-sans);
   font-size: var(--text-h4);
   font-weight: var(--weight-semibold);
   line-height: 1.25;
   letter-spacing: var(--tracking-snug);
+}
+.state-title,
+.state-body {
+  overflow-wrap: anywhere;
 }
 .state-body {
   margin-top: 8px;
@@ -435,6 +481,19 @@ a.ledger-body {
   width: 72px;
   flex: none;
 }
+/* Uneven line lengths, so the rows read as text rather than a grid of bars. */
+.skeleton-row:nth-child(4n + 1) .skel-text {
+  width: 46%;
+}
+.skeleton-row:nth-child(4n + 2) .skel-text {
+  width: 63%;
+}
+.skeleton-row:nth-child(4n + 3) .skel-text {
+  width: 54%;
+}
+.skeleton-row:nth-child(4n) .skel-text {
+  width: 71%;
+}
 @keyframes shimmer {
   from {
     background-position: 100% 0;
@@ -443,16 +502,16 @@ a.ledger-body {
     background-position: -100% 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .skel {
-    animation: none;
-  }
-}
 
-/* ---------- popovers and menus: grow from the trigger ---------- */
-.menu,
+/* ---------- popovers and menus: grow from the trigger ----------
+   Each Radix surface publishes its own origin variable (the side and point it opened from).
+   In 0.96 -> 1 over --dur-pop, out over --dur-pop-exit. A Radix Popover would use
+   --radix-popover-content-transform-origin the same way; the app has none today. */
+.menu {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
 .tooltip {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-tooltip-content-transform-origin));
+  transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 .menu {
   min-width: 220px;
@@ -488,6 +547,16 @@ a.ledger-body {
 .menu-item[data-highlighted] {
   background: var(--hover);
 }
+.menu-item:active {
+  background: var(--selected);
+}
+.menu-item-text {
+  flex: 1;
+}
+.menu-item-meta {
+  font-size: var(--text-label);
+  color: var(--fg-3);
+}
 .menu-label {
   padding: 8px 10px 4px;
   font-family: var(--font-mono);
@@ -511,11 +580,15 @@ a.ledger-body {
   z-index: 60;
 }
 .tooltip[data-state='delayed-open'] {
-  animation: pop-in 125ms var(--ease-out);
+  animation: pop-in var(--dur-pop) var(--ease-out);
 }
-/* Neighbouring tooltips open instantly: no animation once one is showing. */
+/* The first tooltip waits (TooltipProvider delayDuration); while one is showing, the next opens
+   at once (skipDelayDuration) and Radix marks it instant-open: no animation. */
 .tooltip[data-state='instant-open'] {
   animation: none;
+}
+.tooltip[data-state='closed'] {
+  animation: pop-out var(--dur-pop-exit) var(--ease-out);
 }
 
 @keyframes pop-in {
@@ -527,7 +600,7 @@ a.ledger-body {
 @keyframes pop-out {
   to {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 }
 
@@ -542,13 +615,14 @@ a.ledger-body {
   animation: fade-in var(--dur-dialog) var(--ease-out);
 }
 .dialog-overlay[data-state='closed'] {
-  animation: fade-out 150ms var(--ease-out);
+  animation: fade-out var(--dur-dialog-exit) var(--ease-out);
 }
 .dialog {
   position: fixed;
   top: 50%;
   left: 50%;
   width: calc(100vw - 32px);
+  max-width: var(--dialog-sm);
   max-height: calc(100dvh - 48px);
   overflow: auto;
   translate: -50% -50%;
@@ -559,11 +633,18 @@ a.ledger-body {
   box-shadow: var(--shadow-dialog);
   z-index: 71;
 }
+.dialog-md {
+  max-width: var(--dialog-md);
+}
+.dialog-lg {
+  max-width: var(--dialog-lg);
+}
 .dialog[data-state='open'] {
   animation: dialog-in var(--dur-dialog) var(--ease-out);
 }
+/* Out faster than in. Keyboard-summoned dialogs (.instant: palette, shortcuts) skip both (shell.css). */
 .dialog[data-state='closed'] {
-  animation: pop-out 150ms var(--ease-out);
+  animation: dialog-out var(--dur-dialog-exit) var(--ease-out);
 }
 .dialog-title {
   font-size: var(--text-h4);
@@ -582,6 +663,12 @@ a.ledger-body {
     transform: scale(0.97);
   }
 }
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -592,19 +679,76 @@ a.ledger-body {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .menu[data-state='open'],
-  .tooltip[data-state='delayed-open'],
-  .dialog[data-state='open'] {
-    animation: fade-in 120ms ease;
+
+/* ---------- sheet: a dialog on phones (overlays.tsx, under 640 px) ----------
+   vaul owns the motion (slide up, drag down to dismiss). The sheet is the dialog's surface
+   pinned to the bottom edge: same fill, top corners rounded, clear of the home indicator. */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--overlay);
+}
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  background: var(--popover);
+  border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+  box-shadow: var(--shadow-dialog);
+  outline: none;
+}
+.sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 0;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px max(var(--page-pad-phone), env(safe-area-inset-right, 0px))
+    calc(var(--space-6) + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-phone), env(safe-area-inset-left, 0px));
+}
+/* A sheet that stays a sheet above 640 px (the account sheet, 640-899 px) keeps a dialog's width. */
+@media (min-width: 640px) {
+  .sheet {
+    max-width: var(--dialog-sm);
+    margin-inline: auto;
   }
-  .menu[data-state='closed'],
-  .dialog[data-state='closed'] {
-    animation: fade-out 100ms ease;
-  }
-  .btn:active:not(:disabled) {
-    transform: none;
-  }
+}
+
+/* ---------- status mark colours (Mark.tsx adds these unless the parent sets the colour) ---------- */
+.mark.mark-pass {
+  color: var(--tick-deep);
+}
+.mark.mark-fail {
+  color: var(--stop);
+}
+.mark.mark-hold {
+  color: var(--hold-deep);
+}
+.mark.mark-open,
+.mark.mark-stale {
+  color: var(--graphite-deep);
+}
+.mark.mark-draft {
+  color: var(--pencil);
+}
+.mark.mark-verified {
+  color: var(--ink);
+}
+/* The verified tick: green on paper, a lighter green on an ink chip (--tick-mark). */
+.mark-tick {
+  stroke: var(--tick-mark, var(--tick));
 }
 
 /* ---------- the tick draws itself in, once, when a release turns Ready ---------- */
@@ -616,12 +760,6 @@ a.ledger-body {
 @keyframes draw-tick {
   to {
     stroke-dashoffset: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mark-draw path {
-    stroke-dashoffset: 0;
-    animation: none;
   }
 }
 
@@ -642,6 +780,44 @@ kbd,
   font-size: 12px;
   line-height: 1;
   color: var(--fg-2);
+}
+
+/* ---------- touch: every row and control is at least 44 px tall under a coarse pointer ---------- */
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ----------
+   Nothing scales, slides, grows or fades: presses, pops, dialogs, sheets, the coverage bar,
+   the shimmer and the drawn tick all land in their end state. Colour changes on hover stay. */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .prog-fill {
+    transition: none;
+  }
+  .skel {
+    animation: none;
+  }
+  .menu[data-state],
+  .tooltip[data-state],
+  .dialog[data-state],
+  .dialog-overlay[data-state] {
+    animation: none;
+  }
+  /* vaul sets its transitions inline while dragging, so these need !important to win. */
+  .sheet[data-vaul-drawer],
+  .sheet-overlay[data-vaul-overlay] {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mark-draw path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
 }
 
 /* ---------- dialog forms, choices and evidence drop zone ---------- */
@@ -690,9 +866,13 @@ fieldset {
   font-size: var(--text-body-2);
   cursor: pointer;
   transition:
+    transform var(--dur-press) var(--ease-out),
     background-color var(--dur-fast) var(--ease-standard),
     border-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
+}
+.segment input:not(:disabled) + span:active {
+  transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .segment input:not(:checked) + span:hover {
@@ -736,6 +916,10 @@ fieldset {
     border-color: var(--border-strong);
   }
 }
+/* A full-width choice: no scale on press, the fill deepens instead. */
+.outcome:not(:has(input:disabled)):active {
+  background: var(--selected);
+}
 .outcome > span {
   display: grid;
   gap: 2px;
@@ -763,11 +947,16 @@ fieldset {
     border-color var(--dur-fast) var(--ease-standard),
     background-color var(--dur-fast) var(--ease-standard);
 }
-.dropzone:hover,
 .dropzone:has(input:focus-visible),
 .dropzone[data-dragging] {
   border-color: var(--primary);
   background: var(--primary-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover {
+    border-color: var(--primary);
+    background: var(--primary-tint);
+  }
 }
 .dropzone input {
   position: absolute;
@@ -799,4 +988,27 @@ fieldset {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .segment span {
+    height: var(--tap-min);
+  }
+}
+
+/* iOS zooms the page into a field whose text is under 16 px, and stays zoomed. On phones every
+   text field is 16 px; never fix this by disabling zoom. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .segment input:not(:disabled) + span:active {
+    transform: none;
+  }
 }
