@@ -11,7 +11,7 @@ const NAV = [
 ]
 
 // The sticky pill header. A sentinel at the top of the page tells it when the page has moved;
-// then the pill tightens and takes a surface and a faint shadow.
+// then the pill tightens and takes a solid surface and a hairline border.
 export function LandingHeader() {
   const sentinel = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
@@ -44,7 +44,7 @@ export function LandingHeader() {
               Sign in
             </Link>
             <Link to="/sign-up" className="btn btn-primary btn-sm">
-              Start free
+              Get started
             </Link>
           </div>
         </div>
