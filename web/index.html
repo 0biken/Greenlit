@@ -3,9 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Greenlit</title>
-    <meta name="theme-color" content="#F2EFE4" />
+    <meta name="theme-color" content="#F9FAFB" />
+    <script>
+      ;(function () {
+        try {
+          var p = localStorage.getItem('greenlit.theme') || 'system'
+          var t = p === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p
+          document.documentElement.dataset.theme = t
+          if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0A0A0A')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

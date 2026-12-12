@@ -1,19 +1,38 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Logo } from '../../design/Logo'
+import { Mark } from '../../design/Mark'
+import { STATUS, type Status } from '../../design/StatusChip'
 import './auth.css'
 
-// Paper page, one narrow column, the margin rule from the ledger layout on wide screens.
+// A record's life, top to bottom, ending at the proof the motto promises.
+const LEDGER: Status[] = ['draft', 'open', 'stale', 'blocked', 'failed', 'passed', 'verified']
+
+// One narrow form column. Beside it, a quiet ledger page in solid ink: the Marks down the margin,
+// each with its word, and the motto beside them (stacked under them at mid widths).
+// On phones the panel folds to a slim strip: the Marks in a row and the motto.
 export function AuthLayout({ title, lead, children, footer }: { title: string; lead?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
     <div className="auth">
       <aside className="auth-side" aria-hidden="true">
-        <p className="auth-motto">
-          Ship with <em>proof.</em>
-        </p>
-        <p className="auth-promise">
-          If it was found, it is filed. If it was fixed, it was retested. If it shipped, there is proof.
-        </p>
+        <ol className="auth-ledger">
+          {LEDGER.map((s) => (
+            <li key={s}>
+              <span className="auth-ledger-mark">
+                <Mark kind={STATUS[s].mark} coloured={false} />
+              </span>
+              <span className="auth-ledger-word">{STATUS[s].word}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="auth-words">
+          <p className="auth-motto">
+            Ship with <em>proof.</em>
+          </p>
+          <p className="auth-promise">
+            If it was found, it is filed. If it was fixed, it was retested. If it shipped, there is proof.
+          </p>
+        </div>
       </aside>
       <main className="auth-main">
         <Link to="/sign-in" className="auth-logo" aria-label="Greenlit">

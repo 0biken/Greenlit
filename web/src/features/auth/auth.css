@@ -3,125 +3,224 @@
   grid-template-columns: minmax(280px, 5fr) 7fr;
   min-height: 100dvh;
 }
+
+/* ---------- the ledger panel: always solid ink, in both themes ---------- */
 .auth-side {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: end;
+  column-gap: var(--space-10);
+  padding: var(--space-12);
+  background: var(--neutral-950);
+  color: var(--neutral-50);
+  /* In the dark theme the page is ink too; a hairline keeps the panel's edge. */
+  border-right: 1px solid var(--border);
+}
+/* The margin column of a ledger page: the Marks, each with its word, a record's life top to bottom. */
+.auth-ledger {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 48px;
-  background: var(--ink);
-  color: var(--paper);
+  margin-block: calc(-1 * var(--space-12));
+  padding: var(--space-12) var(--space-6) var(--space-12) 0;
+  border-right: 1px solid var(--neutral-800);
+  list-style: none;
+}
+.auth-ledger li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-10);
+  color: var(--neutral-400);
+}
+.auth-ledger svg {
+  --tick-mark: currentColor;
+  flex: none;
+}
+.auth-ledger li:last-child {
+  color: var(--neutral-50);
+}
+.auth-ledger-word {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+.auth-words {
+  /* Sit the motto's last line level with the last ledger row. */
+  padding-bottom: var(--space-2);
 }
 .auth-motto {
-  font-family: var(--serif);
-  font-size: clamp(44px, 5.6vw, 72px);
-  font-weight: 500;
-  line-height: 0.98;
-  letter-spacing: -0.028em;
+  font-family: var(--font-sans);
+  font-size: var(--text-h1);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-light);
 }
 .auth-motto em {
-  font-weight: 400;
+  font-style: normal;
+  font-weight: var(--weight-regular);
 }
 .auth-promise {
-  max-width: 340px;
-  margin-top: 24px;
-  color: #c9c7ba;
-  font-size: 14px;
+  max-width: 34ch;
+  margin-top: var(--space-6);
+  color: var(--neutral-400);
+  font-size: var(--text-body-2);
 }
+
+/* ---------- the form column ---------- */
 .auth-main {
   width: 100%;
   max-width: 440px;
-  padding: 48px 32px;
+  padding: var(--space-12) var(--space-8);
   margin: 0 auto;
   align-self: center;
 }
 .auth-logo {
   display: inline-block;
-  margin-bottom: 48px;
+  margin-bottom: var(--space-12);
 }
 .auth-title {
   font-size: var(--text-heading);
   line-height: 1.12;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
 }
 .auth-lead {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   color: var(--ink-2);
 }
 .auth-form {
   display: grid;
-  gap: 18px;
-  margin-top: 28px;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
 }
 .auth-form .btn {
   width: 100%;
-  height: 44px;
-  margin-top: 4px;
+  height: var(--tap-min);
+  margin-top: var(--space-1);
 }
 .auth-footer {
-  margin-top: 28px;
-  padding-top: 18px;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
   border-top: var(--hairline);
-  font-size: 14px;
+  font-size: var(--text-body-2);
   color: var(--ink-2);
 }
 .auth-footer a {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .auth-row {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--text-body-2);
 }
 .form-error {
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fail-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
   background: var(--fail-bg);
   color: var(--stop-deep);
-  font-size: 14px;
+  font-size: var(--text-body-2);
 }
 .notice {
-  padding: 12px 14px;
-  border-left: 2px solid var(--ink);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--sheet);
-  font-size: 14px;
+  font-size: var(--text-body-2);
 }
 .qr {
   width: 184px;
-  padding: 10px;
-  background: #fff;
+  padding: var(--space-2);
+  background: var(--neutral-0); /* QR codes need a white quiet zone in both themes */
   border: var(--hairline);
+  border-radius: var(--radius-lg);
 }
 .secret {
-  font-family: var(--mono);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
   word-break: break-all;
   color: var(--ink-2);
 }
 .codes {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 6px 24px;
-  padding: 14px 16px;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border: var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--sheet);
-  font-family: var(--mono);
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: var(--text-body-2);
 }
 
+/* Mid widths: the panel is too narrow to sit the words beside the ledger, so stack them. */
+@media (max-width: 1099px) and (min-width: 841px) {
+  .auth-side {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    row-gap: var(--space-10);
+    padding: var(--space-10);
+  }
+  .auth-ledger {
+    align-self: start;
+    margin-block: 0;
+    padding: 0;
+    border-right: 0;
+  }
+}
+
+/* Phones: the panel folds to a slim ink strip, the Marks in a row and the motto beside them. */
 @media (max-width: 840px) {
   .auth {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
   .auth-side {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--topbar-h);
+    padding: var(--space-3) var(--page-pad-phone);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .auth-ledger {
+    flex-direction: row;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border-right: 0;
+  }
+  .auth-ledger li {
+    min-height: 0;
+  }
+  .auth-ledger svg {
+    width: 14px;
+    height: 14px;
+  }
+  .auth-ledger-word,
+  .auth-promise {
     display: none;
   }
+  .auth-words {
+    padding-bottom: 0;
+  }
+  .auth-motto {
+    font-size: var(--text-body);
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .auth-motto em {
+    font-weight: var(--weight-medium);
+  }
   .auth-main {
-    padding: 32px 16px;
+    padding: var(--space-8) var(--page-pad-phone);
     align-self: start;
   }
   .auth-logo {
-    margin-bottom: 32px;
+    margin-bottom: var(--space-8);
   }
 }

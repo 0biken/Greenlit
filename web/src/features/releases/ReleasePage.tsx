@@ -194,7 +194,7 @@ function ReadinessPanel({ release, onRetest }: { release: ReleaseDetail; onRetes
     <>
       <div className="readiness-head">
         <ReadinessChip readiness={release.readiness} draw={justTurnedReady} />
-        <p className="readiness-statement" key={n}>
+        <p className="readiness-statement">
           {ready ? (
             'Every blocker is resolved.'
           ) : (
@@ -456,7 +456,10 @@ function SignOffBox({ release, checking, failed }: { release?: ReleaseDetail; ch
         </p>
         {s.reason ? (
           <p className="sign-reason">
-            <span className="overline">Reason for signing off while not ready</span>
+            <span className="overline">
+              <Mark kind="hold" size={14} />
+              Reason for signing off while not ready
+            </span>
             {s.reason}
           </p>
         ) : null}
@@ -515,7 +518,7 @@ function SignOffDialog({ release, open, onOpenChange }: { release: ReleaseDetail
           ? 'This freezes the report and records your name, the date and the readiness now.'
           : `${release.blockers.length} ${release.blockers.length === 1 ? 'blocker is' : 'blockers are'} still open. You can sign off anyway, with a written reason that stays on the record.`
       }
-      width={560}
+      size="md"
     >
       <form onSubmit={submit} className="dialog-form">
         {!ready ? (

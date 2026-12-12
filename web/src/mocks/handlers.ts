@@ -11,11 +11,15 @@ import {
   inboxFrom,
   newProjectSummary,
 } from './fixtures'
+import { DEFECT_ROWS, RUN_DETAILS, RUN_ROWS, defectDetail, sharedReport } from './work-fixtures'
 
 // In-memory state so actions (snooze, retest, sign-off) change what later requests return.
 let items: InboxItem[] = structuredClone(INBOX_ITEMS)
 let blockers = structuredClone(HUBE_BLOCKERS)
 let signOff: ReleaseDetail['sign_off'] = null
+
+const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
+const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
 
@@ -146,31 +150,156 @@ export const backendHandlers = [
   }),
   http.post('/api/files/:id/complete/', () => HttpResponse.json({ state: 'scanning' }, { status: 202 })),
   http.get('/_allauth/browser/v1/config', () => HttpResponse.json({ status: 200, data: {} })),
+  // Mock sign-in state lives in localStorage so it survives reloads: signed in unless the flag is set.
+  // Sign-out (DELETE) sets it, sign-in (POST login) clears it. The screenshot harness sets it directly.
   http.get('/_allauth/browser/v1/auth/session', () =>
-    HttpResponse.json({ status: 200, data: { user: { email: ME.email } }, meta: { is_authenticated: true } }),
+    mockSignedOut()
+      ? HttpResponse.json({ status: 401, data: { flows: [{ id: 'login' }] }, meta: { is_authenticated: false } }, { status: 401 })
+      : HttpResponse.json({ status: 200, data: { user: { email: ME.email } }, meta: { is_authenticated: true } }),
   ),
-  http.post('/_allauth/browser/v1/auth/login', () =>
-    HttpResponse.json({ status: 200, data: {}, meta: { is_authenticated: true } }),
-  ),
-  http.delete('/_allauth/browser/v1/auth/session', () =>
-    HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 }),
-  ),
+  http.post('/_allauth/browser/v1/auth/login', () => {
+    localStorage.removeItem(SIGNED_OUT_KEY)
+    return HttpResponse.json({ status: 200, data: {}, meta: { is_authenticated: true } })
+  }),
+  http.delete('/_allauth/browser/v1/auth/session', () => {
+    localStorage.setItem(SIGNED_OUT_KEY, '1')
+    return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
+  }),
   http.get('/api/me/', () => HttpResponse.json(ME)),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
-  http.get('/api/projects/', async () => {
-    await wait()
-    return HttpResponse.json(PROJECTS)
-  }),
-  http.get('/api/projects/:key/', ({ params }) => {
-    const p = PROJECTS.find((x) => x.key === String(params.key).toUpperCase())
-    return p ? HttpResponse.json(p) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
-  }),
-  http.get('/api/members/', () =>
-    HttpResponse.json([
+  ...(() => {
+    const defaultSettings = {
+      stale_after_days: 30,
+      retest_escalation_hours: [48, 96] as [number, number],
+      aging_days: { critical: 2, high: 7, medium: 14, low: 30 },
+      fixer_cannot_verify: true,
+      stage: 'pre_launch' as 'pre_launch' | 'live',
+    }
+    const projectStore = PROJECTS.map((p) => ({ ...p, settings: structuredClone(defaultSettings) }))
+    const memberStore = [
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner', status: 'active' },
       { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active' },
       { user_id: 'u3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer', status: 'active' },
+    ]
+    const inviteStore = [
+      {
+        id: 'inv-1',
+        email: 'tunde@karmagroups.example',
+        role: 'qa_engineer',
+        expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        invited_by: ME.email,
+      },
+    ]
+    return [
+      http.get('/api/projects/', async () => {
+        await wait()
+        return HttpResponse.json(projectStore)
+      }),
+      http.get('/api/projects/:key/', ({ params }) => {
+        const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
+        return p ? HttpResponse.json(p) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+      }),
+      http.patch('/api/projects/:key/', async ({ params, request }) => {
+        const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
+        if (!p) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        const body = (await request.json()) as Record<string, any>
+        if (typeof body.name === 'string') p.name = body.name
+        if (typeof body.client_name === 'string') p.client_name = body.client_name
+        if (body.settings && typeof body.settings === 'object') {
+          p.settings = { ...p.settings, ...body.settings }
+        }
+        return HttpResponse.json(p)
+      }),
+      http.get('/api/members/', () => HttpResponse.json(memberStore)),
+      http.patch('/api/members/:userId/', async ({ params, request }) => {
+        const m = memberStore.find((x) => x.user_id === params.userId)
+        if (!m) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        const body = (await request.json()) as { role: string }
+        m.role = body.role
+        return HttpResponse.json(m)
+      }),
+      http.delete('/api/members/:userId/', ({ params }) => {
+        const idx = memberStore.findIndex((x) => x.user_id === params.userId)
+        if (idx < 0) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        memberStore.splice(idx, 1)
+        return new HttpResponse(null, { status: 204 })
+      }),
+      http.get('/api/invites/', () => HttpResponse.json(inviteStore)),
+      http.post('/api/invites/', async ({ request }) => {
+        const body = (await request.json()) as { email: string; role: string }
+        const created = {
+          id: crypto.randomUUID(),
+          email: body.email,
+          role: body.role,
+          expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+          invited_by: ME.email,
+        }
+        inviteStore.unshift(created)
+        return HttpResponse.json(created, { status: 201 })
+      }),
+      http.delete('/api/invites/:inviteId/', ({ params }) => {
+        const idx = inviteStore.findIndex((x) => x.id === params.inviteId)
+        if (idx < 0) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+        inviteStore.splice(idx, 1)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ]
+  })(),
+]
+
+const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+
+/** Runs, defects, releases, plans, people and a share link: what the HUBE work screens read. */
+export const workHandlers = [
+  http.get('/api/projects/:key/runs/', async () => {
+    await wait()
+    return HttpResponse.json(RUN_ROWS)
+  }),
+  http.get('/api/projects/:key/runs/:no/', async ({ params }) => {
+    await wait()
+    const run = RUN_DETAILS[String(params.no)]
+    return run ? HttpResponse.json(run) : notFound()
+  }),
+  http.get('/api/projects/:key/defects/', async () => {
+    await wait()
+    return HttpResponse.json(DEFECT_ROWS)
+  }),
+  http.get('/api/projects/:key/defects/:no/', async ({ params }) => {
+    await wait()
+    const d = defectDetail(String(params.no))
+    return d ? HttpResponse.json(d) : notFound()
+  }),
+  http.get('/api/projects/:key/releases/', () =>
+    HttpResponse.json([
+      { version: '2.4.1', due: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), state: 'open', runs: 2 },
+      { version: '2.4.0', due: new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10), state: 'signed_off', runs: 1 },
     ]),
   ),
+  http.get('/api/projects/:key/plans/', () =>
+    HttpResponse.json([
+      { display_id: 'TP-3', number: 3, title: 'Checkout regression', version: '1.4', cases: 46, has_draft: false, draft_submitted: false, case_drafts: 0 },
+      { display_id: 'TP-2', number: 2, title: 'Account and sign-in', version: '2.0', cases: 12, has_draft: false, draft_submitted: false, case_drafts: 0 },
+    ]),
+  ),
+  http.get('/api/projects/:key/members/', () =>
+    HttpResponse.json([
+      { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner' },
+      { user_id: '00000000-0000-4000-8000-0000000000b3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer' },
+      { user_id: '00000000-0000-4000-8000-0000000000b4', email: 'tunde@karmagroups.example', name: 'Tunde Bello', role: 'developer' },
+    ]),
+  ),
+  http.get('/api/files/:id/download/', () =>
+    HttpResponse.json({
+      url:
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#e5e7eb"/><text x="320" y="180" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#374151">Sample evidence</text></svg>',
+        ),
+    }),
+  ),
+  http.get('/api/shared/:token/', async () => {
+    await wait()
+    return HttpResponse.json(sharedReport())
+  }),
 ]

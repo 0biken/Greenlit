@@ -9,20 +9,24 @@
 }
 
 html {
-  background: var(--paper);
-  color-scheme: light;
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  /* No grey flash on tap (inherited by every link, button and field); controls draw their own
+     pressed and focus states. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   min-height: 100dvh;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: 1.6;
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 img,
@@ -48,8 +52,14 @@ button {
 
 a {
   color: inherit;
-  text-decoration-color: var(--rule);
+  text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 p,
@@ -61,21 +71,38 @@ h3 {
 
 h1,
 h2,
-h3 {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-optical-sizing: auto;
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-snug);
   text-wrap: balance;
+}
+/* Large headings are light and tight, as in Stitch Loop; size and weight carry the hierarchy. */
+h1 {
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-tight);
+}
+p {
+  text-wrap: pretty;
 }
 
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius);
 }
 
 ::selection {
-  background: var(--draft-bg);
+  background: var(--blurple-100);
+  color: var(--fg);
+}
+:root[data-theme='dark'] ::selection {
+  background: var(--blurple-900);
+}
+
+::placeholder {
+  color: var(--fg-3);
+  opacity: 1;
 }
 
 /* Reduced motion keeps fades and colour changes but drops movement; each component

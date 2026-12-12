@@ -1,0 +1,376 @@
+/* Shared layout, list, report and alert patterns used across multiple features.
+   Imported once in main.tsx so feature folders never import sibling feature stylesheets. */
+
+.small {
+  font-size: 13px;
+}
+.mono-title {
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- section headings and counts ---------- */
+.dash-section {
+  min-width: 0;
+}
+.dash-h {
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+}
+/* With .overline it is a mono eyebrow over the section, as in Stitch's section kickers. */
+.dash-h.overline {
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-eyebrow);
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.counts > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--text-body-2);
+}
+.counts > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.counts > div:nth-child(odd) {
+  border-right: 1px solid var(--border-soft);
+}
+.counts dt {
+  color: var(--fg-2);
+}
+.counts dd {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- filter & search bar for list screens ---------- */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.chip-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-filters .filter {
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
+.search-input {
+  width: 260px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+}
+
+/* ---------- list entrance: first load only ----------
+   useListEnter() puts .list-enter on a list's container for the moment its rows first arrive,
+   then takes it off, so a refetch, a re-sort, a filter or a search never replays it, and rows
+   the keyboard walks through never move. Each direct child rises 4 px and fades in; the delay
+   grows 30 ms a row for the first 8, and later rows share the 8th row's delay so the cascade
+   stays in order and ends within about 410 ms. Skeleton rows never carry the class. */
+.list-enter > * {
+  animation: list-enter var(--dur-enter) var(--ease-out) backwards;
+}
+.list-enter > :nth-child(2) {
+  animation-delay: var(--dur-stagger);
+}
+.list-enter > :nth-child(3) {
+  animation-delay: calc(2 * var(--dur-stagger));
+}
+.list-enter > :nth-child(4) {
+  animation-delay: calc(3 * var(--dur-stagger));
+}
+.list-enter > :nth-child(5) {
+  animation-delay: calc(4 * var(--dur-stagger));
+}
+.list-enter > :nth-child(6) {
+  animation-delay: calc(5 * var(--dur-stagger));
+}
+.list-enter > :nth-child(7) {
+  animation-delay: calc(6 * var(--dur-stagger));
+}
+.list-enter > :nth-child(n + 8) {
+  animation-delay: calc(7 * var(--dur-stagger));
+}
+@keyframes list-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- standard ledger record list & two-column record detail ---------- */
+.defect-list {
+  list-style: none;
+  padding: 0;
+}
+.defect-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'main status'
+    'meta status';
+  column-gap: 16px;
+  row-gap: 2px;
+  text-decoration: none;
+}
+.defect-main {
+  grid-area: main;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.defect-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.defect-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.defect-status {
+  grid-area: status;
+  align-self: center;
+  padding-right: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .defect-list .ledger-row:hover {
+    background: var(--hover);
+  }
+}
+
+.defect-heading {
+  font-size: 28px;
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-tight);
+}
+.defect-heading .id {
+  font-size: 15px;
+  vertical-align: middle;
+}
+.defect-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+.defect-layout {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 48px;
+  align-items: start;
+}
+.defect-record,
+.defect-side {
+  min-width: 0;
+}
+.defect-field {
+  padding-bottom: 20px;
+}
+.defect-field .overline {
+  margin-bottom: 6px;
+}
+.plain-list {
+  padding: 0;
+  list-style: none;
+}
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.link-row-title {
+  flex: 1 1 12ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.earlier-text {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.earlier-text summary {
+  cursor: pointer;
+  min-height: 28px;
+}
+.earlier-text .pre {
+  margin: 8px 0 4px;
+  color: var(--ink-2);
+}
+.draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--status-draft-bg);
+  border: 1px solid var(--status-draft-line);
+  border-radius: var(--radius-xl);
+}
+.draft-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- shared report / alert / sign-off primitives ---------- */
+.report-summary {
+  margin-top: 16px;
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  letter-spacing: var(--tracking-snug);
+}
+.report-section {
+  margin-top: 20px;
+}
+.report-section h3 {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+.report-section ul {
+  padding: 0;
+  list-style: none;
+}
+.report-section li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.report-refs {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+.report-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--status-hold-line);
+  border-radius: var(--radius-lg);
+  background: var(--status-hold-bg);
+  font-size: 13px;
+}
+.sign-box {
+  display: grid;
+  gap: 18px;
+  padding: 24px 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.sign-line {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 24px;
+}
+.sign-line > div {
+  display: grid;
+  gap: 4px;
+}
+.sign-name {
+  min-height: 26px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-strong);
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 1.2;
+}
+.sign-name.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+  display: flex;
+  align-items: flex-end;
+}
+.sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sign-actions .btn-go {
+  height: var(--tap-min);
+  padding: 0 20px;
+}
+.sign-reason {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--status-hold-line);
+  border-radius: var(--radius-xl);
+  background: var(--status-hold-bg);
+  font-size: var(--text-body-2);
+}
+/* The hold Mark beside the label carries what the old amber side bar did. */
+.sign-reason .overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .defect-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+/* ---------- touch targets ---------- */
+@media (pointer: coarse) {
+  .chip-filters .filter,
+  .search-input,
+  .earlier-text summary {
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .list-enter > * {
+    animation: none;
+  }
+}

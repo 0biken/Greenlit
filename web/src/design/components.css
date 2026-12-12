@@ -1,4 +1,6 @@
-/* Shared components. Structure from hairlines, not boxes or shadows; 3 px corners. */
+/* Shared components, design system v3 ("Loop"): see design-system/components/*.md.
+   Soft containers (18 px cards, pill controls), crisp content (mono IDs, hairline rows).
+   Green only for verified, pass, ready and sign-off. */
 
 .sr-only {
   position: absolute;
@@ -12,42 +14,75 @@
 }
 
 /* ---------- type helpers ---------- */
-.overline {
-  font-family: var(--sans);
-  font-size: var(--text-overline);
-  font-weight: 500;
-  letter-spacing: 0.1em;
+.overline,
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
 .mono {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 0.92em;
 }
+.caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--fg-3);
+}
 .muted {
-  color: var(--ink-2);
+  color: var(--fg-2);
 }
 .faint {
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
-.serif-lead {
-  font-family: var(--serif);
-  font-size: 19px;
-  line-height: 1.4;
-  letter-spacing: -0.003em;
+.serif-lead,
+.lead {
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  letter-spacing: var(--tracking-snug);
+  color: var(--fg-2);
 }
 
-/* ---------- chips ---------- */
+/* ---------- cards ---------- */
+.card {
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+}
+.card-lg {
+  padding: 28px;
+}
+.card-title {
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-snug);
+}
+.panel {
+  padding: 12px 14px;
+  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+}
+
+/* ---------- chips: pills with a mark and a word ---------- */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 9px 0 7px;
+  padding: 0 10px 0 8px;
   border: 1px solid;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1;
   white-space: nowrap;
 }
@@ -55,83 +90,87 @@
   flex: none;
 }
 .chip-pass {
-  color: var(--tick-deep);
-  background: var(--pass-bg);
-  border-color: var(--pass-line);
+  color: var(--status-pass-text);
+  background: var(--status-pass-bg);
+  border-color: var(--status-pass-line);
 }
 .chip-fail {
-  color: var(--stop-deep);
-  background: var(--fail-bg);
-  border-color: var(--fail-line);
+  color: var(--status-fail-text);
+  background: var(--status-fail-bg);
+  border-color: var(--status-fail-line);
 }
 .chip-hold {
-  color: var(--hold-deep);
-  background: var(--hold-bg);
-  border-color: var(--hold-line);
+  color: var(--status-hold-text);
+  background: var(--status-hold-bg);
+  border-color: var(--status-hold-line);
 }
 .chip-open {
-  color: var(--graphite-deep);
-  background: var(--open-bg);
-  border-color: var(--open-line);
+  color: var(--status-open-text);
+  background: var(--status-open-bg);
+  border-color: var(--status-open-line);
 }
 .chip-draft {
-  color: var(--pencil);
-  background: var(--draft-bg);
-  border-color: var(--draft-line);
+  color: var(--status-draft-text);
+  background: var(--status-draft-bg);
+  border-color: var(--status-draft-line);
 }
 .chip-ver {
-  --tick-mark: var(--tick-lift);
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
+  --tick-mark: var(--status-verified-on-ink);
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
 }
 
 /* ---------- IDs ---------- */
 .id {
   display: inline-block;
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.5;
   padding: 0 6px;
-  border-radius: 2px;
-  background: var(--paper-2);
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--fg);
   white-space: nowrap;
   text-decoration: none;
 }
 .id-link {
-  transition: background-color 120ms ease;
+  transition: background-color var(--dur-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .id-link:hover {
-    background: var(--rule-soft);
+    background: var(--border);
     text-decoration: underline;
-    text-decoration-color: var(--ink-3);
+    text-decoration-color: var(--fg-3);
   }
 }
 
-/* ---------- buttons ---------- */
+/* ---------- buttons: pills ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
+  height: var(--control-h);
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body-2);
+  font-weight: var(--weight-medium);
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   user-select: none;
   transition:
     transform var(--dur-press) var(--ease-out),
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.btn svg {
+  flex: none;
 }
 .btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -141,61 +180,66 @@
   opacity: 0.5;
 }
 .btn-sm {
-  height: 30px;
-  padding: 0 11px;
+  height: var(--control-h-sm);
+  padding: 0 14px;
   font-size: 13px;
 }
 .btn-primary {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--primary);
+  color: var(--fg-on-primary);
+  box-shadow: var(--shadow-xs);
 }
 .btn-secondary {
-  background: transparent;
-  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--fg);
+  box-shadow: var(--shadow-xs);
 }
+/* Sign-off is the only green control in the product. Ink label in both themes. */
 .btn-go {
-  background: var(--tick);
-  border-color: var(--tick);
-  color: var(--ink);
+  background: var(--status-pass);
+  color: var(--neutral-950);
+  box-shadow: var(--shadow-xs);
 }
 .btn-danger {
-  border-color: var(--stop);
-  color: var(--stop-deep);
+  background: var(--surface);
+  border-color: var(--status-fail-line);
+  color: var(--status-fail-text);
 }
 .btn-quiet {
-  border-color: transparent;
-  color: var(--ink-2);
+  color: var(--fg-2);
 }
 /* "Sign off anyway" waits, dashed, until a reason is written (UX §8). */
 .btn-go:disabled {
   opacity: 1;
   background: transparent;
   border-style: dashed;
-  border-color: var(--graphite);
-  color: var(--ink-3);
+  border-color: var(--border-strong);
+  color: var(--fg-3);
+  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) {
-    background: #2b2e24;
+    background: var(--primary-hover);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: var(--paper-2);
+    background: var(--surface-2);
   }
   .btn-go:hover:not(:disabled) {
-    background: #1e9142;
+    background: color-mix(in oklab, var(--status-pass) 88%, black);
   }
   .btn-danger:hover:not(:disabled) {
-    background: var(--fail-bg);
+    background: var(--status-fail-bg);
   }
   .btn-quiet:hover:not(:disabled) {
-    background: var(--paper-2);
-    color: var(--ink);
+    background: var(--hover);
+    color: var(--fg);
   }
 }
 @media (pointer: coarse) {
   .btn,
   .btn-sm {
-    min-height: 44px;
+    min-height: var(--tap-min);
   }
 }
 
@@ -206,65 +250,96 @@
 }
 .field-label {
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .field-hint {
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
 .field-error {
   font-size: 13px;
-  color: var(--stop-deep);
+  color: var(--status-fail-text);
 }
 .input,
 .textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 8px 11px;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  transition: border-color 120ms ease;
+  min-height: var(--control-h);
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 .textarea {
   min-height: 96px;
   resize: vertical;
   line-height: 1.5;
 }
+@media (hover: hover) and (pointer: fine) {
+  .input:hover:not(:focus-visible, :disabled),
+  .textarea:hover:not(:focus-visible, :disabled) {
+    border-color: var(--border-strong);
+  }
+}
 .input:focus-visible,
 .textarea:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 0;
-  border-color: var(--pencil);
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--ring);
 }
-.input[aria-invalid='true'] {
-  border-color: var(--stop);
+.input:disabled,
+.textarea:disabled {
+  background: var(--surface-2);
+  color: var(--fg-3);
+}
+.input[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--status-fail);
+}
+.input[aria-invalid='true']:focus-visible,
+.textarea[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-fail) 25%, transparent);
 }
 .input-code {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 20px;
   letter-spacing: 0.3em;
   text-align: center;
 }
 
-/* ---------- the ledger: marks in the margin, hairlines between rows ---------- */
+/* ---------- the ledger: one card, marks in the margin, hairlines between rows ---------- */
 .ledger {
-  border-top: 1px solid var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
 }
 .ledger-group {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 22px 0 8px;
-  border-bottom: 1px solid var(--ink);
+  padding: 10px 20px;
+  background: color-mix(in oklab, var(--surface-2) 60%, transparent);
+  border-bottom: 1px solid var(--border-soft);
+}
+.ledger-group:not(:first-child) {
+  border-top: 1px solid var(--border-soft);
 }
 .ledger-row {
   display: grid;
-  grid-template-columns: var(--margin-col) 1fr;
+  /* minmax(0, ...): a long unbroken title or email wraps inside the row instead of widening it. */
+  grid-template-columns: var(--margin-col) minmax(0, 1fr);
   align-items: center;
   min-height: 52px;
-  border-bottom: var(--hairline);
+  border-bottom: 1px solid var(--border-soft);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.ledger-row:last-child {
+  border-bottom: 0;
 }
 .ledger-margin {
   display: flex;
@@ -273,47 +348,116 @@
   gap: 8px;
   height: 100%;
   padding-right: 16px;
-  border-right: var(--hairline);
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-3);
+  border-right: 1px solid var(--border-soft);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--fg-3);
 }
 .ledger-body {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 10px 0 10px 16px;
+  padding: 10px 20px 10px 16px;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ledger-row:has(> a.ledger-body):hover,
+  .ledger-row:is(a):hover {
+    background: var(--hover);
+  }
+}
+/* A linked row is full width: it does not scale on press, its fill deepens instead. */
+.ledger-row:has(> a.ledger-body:active),
+a.ledger-row:active {
+  background: var(--selected);
+}
+a.ledger-body {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* ---------- progress (verified coverage) ---------- */
+/* ---------- progress (verified coverage: green by rule) ---------- */
 .prog {
   height: 6px;
-  background: var(--rule-soft);
+  background: var(--surface-2);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
-.prog > i {
+/* The fill is an SVG rect sized by its width attribute (0 to 100), so no inline style is needed. */
+.prog > svg {
   display: block;
+  width: 100%;
   height: 100%;
-  background: var(--tick);
+}
+.prog-fill {
+  fill: var(--status-pass);
+  transform-box: fill-box;
   transform-origin: left;
   transition: transform 600ms var(--ease-out);
 }
 
 /* ---------- states ---------- */
 .state {
-  padding: 48px 0;
   max-width: 520px;
+  padding: 48px 0;
+}
+/* Empty-state art (states.tsx): a small ledger page drawn with the Mark stroke. Greys only;
+   blurple for the draft variant. Static: no entrance, nothing to switch off for reduced motion. */
+.state-art {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin-bottom: 20px;
+  color: var(--fg-3);
+}
+.state-art .art-frame {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.state-art .art-rule {
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+.state-art .art-line {
+  stroke: var(--border-strong);
+  stroke-width: 2.4;
+}
+.state-art .art-mark {
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.state-art-draft {
+  color: var(--status-draft);
+}
+.state-art .art-line-draft {
+  stroke: var(--status-draft-line);
+}
+@media (max-width: 640px) {
+  .state {
+    padding: 32px 0;
+  }
+  .state-art {
+    width: 60px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
 }
 .state-title {
-  font-family: var(--serif);
-  font-size: 24px;
+  font-family: var(--font-sans);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-snug);
+}
+.state-title,
+.state-body {
+  overflow-wrap: anywhere;
 }
 .state-body {
   margin-top: 8px;
-  color: var(--ink-2);
+  color: var(--fg-2);
+  max-width: 60ch;
 }
 .state-actions {
   display: flex;
@@ -325,8 +469,8 @@
   display: inline-block;
   height: 12px;
   width: 50%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--paper-2) 0%, var(--rule-soft) 50%, var(--paper-2) 100%);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -338,6 +482,19 @@
   width: 72px;
   flex: none;
 }
+/* Uneven line lengths, so the rows read as text rather than a grid of bars. */
+.skeleton-row:nth-child(4n + 1) .skel-text {
+  width: 46%;
+}
+.skeleton-row:nth-child(4n + 2) .skel-text {
+  width: 63%;
+}
+.skeleton-row:nth-child(4n + 3) .skel-text {
+  width: 54%;
+}
+.skeleton-row:nth-child(4n) .skel-text {
+  width: 71%;
+}
 @keyframes shimmer {
   from {
     background-position: 100% 0;
@@ -346,24 +503,24 @@
     background-position: -100% 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .skel {
-    animation: none;
-  }
-}
 
-/* ---------- popovers and menus: grow from the trigger ---------- */
-.menu,
+/* ---------- popovers and menus: grow from the trigger ----------
+   Each Radix surface publishes its own origin variable (the side and point it opened from).
+   In 0.96 -> 1 over --dur-pop, out over --dur-pop-exit. A Radix Popover would use
+   --radix-popover-content-transform-origin the same way; the app has none today. */
+.menu {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
 .tooltip {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-tooltip-content-transform-origin));
+  transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 .menu {
   min-width: 220px;
-  padding: 4px;
-  background: var(--sheet);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 20px rgb(22 24 18 / 0.1);
+  padding: 6px;
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-pop);
   z-index: 50;
 }
 .menu[data-state='open'] {
@@ -378,42 +535,61 @@
   gap: 10px;
   min-height: 34px;
   padding: 0 10px;
-  border-radius: 2px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-2);
   cursor: default;
   outline: none;
   user-select: none;
 }
+.menu-item svg {
+  flex: none;
+  color: var(--fg-2);
+}
 .menu-item[data-highlighted] {
-  background: var(--paper-2);
+  background: var(--hover);
+}
+.menu-item:active {
+  background: var(--selected);
+}
+.menu-item-text {
+  flex: 1;
+}
+.menu-item-meta {
+  font-size: var(--text-label);
+  color: var(--fg-3);
 }
 .menu-label {
   padding: 8px 10px 4px;
-  font-size: var(--text-overline);
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
 .menu-sep {
   height: 1px;
-  margin: 4px 0;
-  background: var(--rule);
+  margin: 6px 0;
+  background: var(--border-soft);
 }
 .tooltip {
-  padding: 5px 9px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--radius);
+  padding: 5px 10px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: var(--radius-full);
   font-size: 12.5px;
   z-index: 60;
 }
 .tooltip[data-state='delayed-open'] {
-  animation: pop-in 125ms var(--ease-out);
+  animation: pop-in var(--dur-pop) var(--ease-out);
 }
-/* Neighbouring tooltips open instantly: no animation once one is showing. */
+/* The first tooltip waits (TooltipProvider delayDuration); while one is showing, the next opens
+   at once (skipDelayDuration) and Radix marks it instant-open: no animation. */
 .tooltip[data-state='instant-open'] {
   animation: none;
+}
+.tooltip[data-state='closed'] {
+  animation: pop-out var(--dur-pop-exit) var(--ease-out);
 }
 
 @keyframes pop-in {
@@ -425,7 +601,7 @@
 @keyframes pop-out {
   to {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 }
 
@@ -433,47 +609,63 @@
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(22 24 18 / 0.32);
+  background: var(--overlay);
   z-index: 70;
 }
 .dialog-overlay[data-state='open'] {
   animation: fade-in var(--dur-dialog) var(--ease-out);
 }
 .dialog-overlay[data-state='closed'] {
-  animation: fade-out 150ms var(--ease-out);
+  animation: fade-out var(--dur-dialog-exit) var(--ease-out);
 }
 .dialog {
   position: fixed;
   top: 50%;
   left: 50%;
   width: calc(100vw - 32px);
+  max-width: var(--dialog-sm);
   max-height: calc(100dvh - 48px);
   overflow: auto;
   translate: -50% -50%;
   padding: 28px;
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: 0 24px 60px rgb(22 24 18 / 0.18);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-dialog);
   z-index: 71;
+}
+.dialog-md {
+  max-width: var(--dialog-md);
+}
+.dialog-lg {
+  max-width: var(--dialog-lg);
 }
 .dialog[data-state='open'] {
   animation: dialog-in var(--dur-dialog) var(--ease-out);
 }
+/* Out faster than in. Keyboard-summoned dialogs (.instant: palette, shortcuts) skip both (shell.css). */
 .dialog[data-state='closed'] {
-  animation: pop-out 150ms var(--ease-out);
+  animation: dialog-out var(--dur-dialog-exit) var(--ease-out);
 }
 .dialog-title {
-  font-size: 26px;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-snug);
 }
 .dialog-desc {
-  margin-top: 8px;
-  color: var(--ink-2);
+  margin-top: 6px;
+  font-size: var(--text-body-2);
+  color: var(--fg-2);
 }
 @keyframes dialog-in {
   from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes dialog-out {
+  to {
     opacity: 0;
     transform: scale(0.97);
   }
@@ -488,19 +680,76 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .menu[data-state='open'],
-  .tooltip[data-state='delayed-open'],
-  .dialog[data-state='open'] {
-    animation: fade-in 120ms ease;
+
+/* ---------- sheet: a dialog on phones (overlays.tsx, under 640 px) ----------
+   vaul owns the motion (slide up, drag down to dismiss). The sheet is the dialog's surface
+   pinned to the bottom edge: same fill, top corners rounded, clear of the home indicator. */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--overlay);
+}
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  background: var(--popover);
+  border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+  box-shadow: var(--shadow-dialog);
+  outline: none;
+}
+.sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 0;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px max(var(--page-pad-phone), env(safe-area-inset-right, 0px))
+    calc(var(--space-6) + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-phone), env(safe-area-inset-left, 0px));
+}
+/* A sheet that stays a sheet above 640 px (the account sheet, 640-899 px) keeps a dialog's width. */
+@media (min-width: 640px) {
+  .sheet {
+    max-width: var(--dialog-sm);
+    margin-inline: auto;
   }
-  .menu[data-state='closed'],
-  .dialog[data-state='closed'] {
-    animation: fade-out 100ms ease;
-  }
-  .btn:active:not(:disabled) {
-    transform: none;
-  }
+}
+
+/* ---------- status mark colours (Mark.tsx adds these unless the parent sets the colour) ---------- */
+.mark.mark-pass {
+  color: var(--tick-deep);
+}
+.mark.mark-fail {
+  color: var(--stop);
+}
+.mark.mark-hold {
+  color: var(--hold-deep);
+}
+.mark.mark-open,
+.mark.mark-stale {
+  color: var(--graphite-deep);
+}
+.mark.mark-draft {
+  color: var(--pencil);
+}
+.mark.mark-verified {
+  color: var(--ink);
+}
+/* The verified tick: green on paper, a lighter green on an ink chip (--tick-mark). */
+.mark-tick {
+  stroke: var(--tick-mark, var(--tick));
 }
 
 /* ---------- the tick draws itself in, once, when a release turns Ready ---------- */
@@ -514,12 +763,6 @@
     stroke-dashoffset: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mark-draw path {
-    stroke-dashoffset: 0;
-    animation: none;
-  }
-}
 
 /* ---------- keyboard hint ---------- */
 kbd,
@@ -529,12 +772,51 @@ kbd,
   justify-content: center;
   min-width: 22px;
   height: 22px;
-  padding: 0 5px;
-  border: 1px solid var(--rule);
+  padding: 0 6px;
+  border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: var(--radius);
-  background: var(--sheet);
-  font-family: var(--mono);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--ink-2);
+  line-height: 1;
+  color: var(--fg-2);
+}
+
+/* ---------- touch: every row and control is at least 44 px tall under a coarse pointer ---------- */
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ----------
+   Nothing scales, slides, grows or fades: presses, pops, dialogs, sheets, the coverage bar,
+   the shimmer and the drawn tick all land in their end state. Colour changes on hover stay. */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .prog-fill {
+    transition: none;
+  }
+  .skel {
+    animation: none;
+  }
+  .menu[data-state],
+  .tooltip[data-state],
+  .dialog[data-state],
+  .dialog-overlay[data-state] {
+    animation: none;
+  }
+  /* vaul sets its transitions inline while dragging, so these need !important to win. */
+  .sheet[data-vaul-drawer],
+  .sheet-overlay[data-vaul-overlay] {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mark-draw path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
 }

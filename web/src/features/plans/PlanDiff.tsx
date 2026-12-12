@@ -6,7 +6,6 @@ import { IdTag } from '../../design/IdTag'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
 import './plans.css'
 
 // Compare two versions of a plan (M3-06, FR-TC-03): cases added, removed and changed, down to

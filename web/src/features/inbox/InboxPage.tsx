@@ -10,6 +10,7 @@ import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { Menu, MenuItem } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { RetestDialog } from '../defects/RetestDialog'
 import { SnoozeDialog } from './SnoozeDialog'
@@ -56,6 +57,7 @@ export function InboxPage() {
   const filter = (params.get('group') as InboxGroup | 'snoozed' | null) ?? null
   const showSnoozed = filter === 'snoozed'
   const inbox = useInbox(showSnoozed)
+  const enter = useListEnter(!!inbox.data)
   const counts = useInbox(false).data
   const navigate = useNavigate()
 
@@ -163,27 +165,36 @@ export function InboxPage() {
           />
         </nav>
 
-        <section className="inbox-main" aria-live="polite">
+        <section className={`inbox-main ${enter}`.trim()} aria-live="polite">
           {inbox.isPending ? (
             <SkeletonRows rows={7} />
           ) : inbox.isError && !inbox.data ? (
             <ErrorState message="Couldn't load your Inbox." onRetry={() => inbox.refetch()} />
           ) : !ordered.length ? (
-            <EmptyState title={showSnoozed ? 'Nothing is snoozed.' : 'Nothing needs you right now.'}>
-              {!showSnoozed && inbox.data?.next_release ? (
-                <>
-                  Next release: {inbox.data.next_release.project_key} {inbox.data.next_release.version}, due{' '}
-                  {new Date(inbox.data.next_release.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.
-                </>
-              ) : null}
-            </EmptyState>
+            showSnoozed ? (
+              <EmptyState title="Nothing is snoozed." art="clear">
+                Snooze an item to set it aside until a date you choose. It still counts towards readiness while it
+                waits.
+              </EmptyState>
+            ) : (
+              <EmptyState title="Nothing needs you right now." art="clear">
+                Retests, triage, failures without a defect and other gaps appear here when they need you.
+                {inbox.data?.next_release ? (
+                  <>
+                    {' '}
+                    Next release: {inbox.data.next_release.project_key} {inbox.data.next_release.version}, due{' '}
+                    {new Date(inbox.data.next_release.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.
+                  </>
+                ) : null}
+              </EmptyState>
+            )
           ) : (
             <>
               {inbox.isError ? (
                 <p className="stale-copy" role="status">
                   Couldn't refresh. Showing the last loaded copy.{' '}
                   <button type="button" className="link-button" onClick={() => inbox.refetch()}>
-                    Retry
+                    Try again
                   </button>
                 </p>
               ) : null}

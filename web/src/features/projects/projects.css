@@ -4,8 +4,8 @@
   padding: 0;
 }
 .project-key {
-  font-weight: 500;
-  color: var(--ink);
+  font-weight: var(--weight-medium);
+  color: var(--fg);
 }
 .project-link {
   text-decoration: none;
@@ -17,16 +17,16 @@
 .project-link .chev {
   margin-left: auto;
   margin-right: 8px;
-  color: var(--ink-3);
+  color: var(--fg-3);
   transition: transform 160ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .project-list .ledger-row:hover {
-    background: var(--sheet);
+    background: var(--hover);
   }
   .project-list .ledger-row:hover .chev {
     transform: translateX(2px);
-    color: var(--ink);
+    color: var(--fg);
   }
 }
 
@@ -37,10 +37,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  padding: 16px 20px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  padding: 18px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
 }
 .release-strip-main {
   display: flex;
@@ -48,9 +49,9 @@
   gap: 12px;
 }
 .release-strip-version {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .release-strip-state {
   display: flex;
@@ -65,23 +66,10 @@
   gap: 48px;
   margin-top: 40px;
 }
-.dash-section {
-  min-width: 0;
-}
-.dash-h {
-  padding-bottom: 8px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--ink);
-  font-family: var(--sans);
-}
-.open-work .dash-h {
-  margin-bottom: 0;
-}
+/* .dash-section and .dash-h live in design/patterns.css. */
 .dash-section .ledger {
-  border-top: 0;
   list-style: none;
   padding: 0;
-  margin-top: -20px;
 }
 
 .coverage-figure {
@@ -92,11 +80,11 @@
   margin-bottom: 14px;
 }
 .coverage-pct {
-  font-family: var(--serif);
-  font-size: var(--text-display);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: 64px;
+  font-weight: var(--weight-light);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 .coverage-breakdown {
   display: flex;
@@ -104,7 +92,7 @@
   gap: 6px 18px;
   margin-top: 12px;
   font-size: 13.5px;
-  color: var(--ink-2);
+  color: var(--fg-2);
 }
 .coverage-breakdown span {
   display: inline-flex;
@@ -112,46 +100,33 @@
   gap: 6px;
 }
 @starting-style {
-  .prog > i {
+  .prog-fill {
     transform: scaleX(0);
   }
 }
 
-.counts {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  margin-top: 32px;
-  border-top: var(--hairline);
-}
-.counts > div {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: var(--hairline);
-  font-size: 14px;
-}
-.counts > div:nth-child(odd) {
-  padding-right: 16px;
-  border-right: var(--hairline);
-}
-.counts > div:nth-child(even) {
-  padding-left: 16px;
-}
-.counts dd {
-  font-weight: 500;
-}
+/* .counts lives in design/patterns.css. */
 
 .open-count {
   font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  color: var(--fg);
 }
 .open-work [data-clear] .open-count,
 .open-work [data-clear] .open-label {
-  color: var(--ink-3);
+  color: var(--fg-3);
 }
 .open-label {
   font-weight: 500;
+}
+.open-work-link {
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .open-work-row:hover {
+    background: var(--hover);
+  }
 }
 .mark-gap {
   width: 16px;
@@ -169,22 +144,31 @@
 .activity-list {
   list-style: none;
   padding: 0;
-  margin-top: -20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
 }
 .activity-list li {
   display: grid;
   grid-template-columns: var(--margin-col) 1fr;
   gap: 16px;
   align-items: baseline;
-  padding: 10px 0;
-  border-bottom: var(--hairline);
+  padding: 11px 20px 11px 0;
+  border-bottom: 1px solid var(--border-soft);
   font-size: 14px;
 }
+.activity-list li:last-child {
+  border-bottom: 0;
+}
 .activity-list time {
+  font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--fg-3);
   text-align: right;
   padding-right: 16px;
-  border-right: var(--hairline);
+  border-right: 1px solid var(--border-soft);
 }
 
 @media (max-width: 900px) {
@@ -194,9 +178,20 @@
   }
 }
 @media (max-width: 640px) {
+  .release-strip {
+    padding: 16px;
+  }
+  .release-strip-main {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .release-strip-main .overline {
+    flex-basis: 100%;
+  }
   .activity-list li {
     grid-template-columns: 1fr;
     gap: 2px;
+    padding-left: 16px;
   }
   .activity-list time {
     text-align: left;
@@ -208,40 +203,114 @@
 }
 
 /* ---------- sections inside a project ---------- */
+/* Pill tabs (design-system/components/sidebar-shell.md, "Project navigation"). */
 .project-nav {
   display: flex;
   gap: 4px;
+  width: fit-content;
+  max-width: 100%;
   margin-bottom: 28px;
-  border-bottom: 1px solid var(--ink);
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-full);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .project-nav a {
-  position: relative;
-  padding: 8px 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink-2);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: var(--weight-medium);
+  color: var(--fg-2);
   text-decoration: none;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
-.project-nav a:first-child {
-  padding-left: 0;
+.project-nav a:active {
+  transform: scale(0.97);
 }
 .project-nav a.active {
-  color: var(--ink);
-}
-.project-nav a.active::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--ink);
-}
-.project-nav a:first-child.active::after {
-  left: 0;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
 }
 @media (hover: hover) and (pointer: fine) {
-  .project-nav a:hover {
-    color: var(--ink);
+  .project-nav a:not(.active):hover {
+    color: var(--fg);
+  }
+}
+
+@media (pointer: coarse) {
+  .project-nav a {
+    height: var(--tap-min);
+  }
+}
+
+/* Under 900 px the shell shows this nav as the section strip under the top bar (AppShell), so
+   the copy inside the page is hidden. The strip is one row of tabs that scrolls sideways: no
+   scrollbar, gentle centre snapping, and a fade only on an edge that hides more tabs (ProjectNav sets
+   data-more-before / data-more-after and keeps the current tab in view). */
+@media (max-width: 899px) {
+  .page .project-nav {
+    display: none;
+  }
+  .topbar .project-nav {
+    width: auto;
+    max-width: none;
+    height: var(--strip-h);
+    margin: 0;
+    padding: 0 var(--shell-edge) 8px;
+    gap: 2px;
+    background: none;
+    border-radius: 0;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--shell-edge);
+    overscroll-behavior-x: contain;
+  }
+  .topbar .project-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar .project-nav a {
+    height: var(--tap-min);
+    /* Centre snapping keeps a settled tab clear of the 32 px edge fades. */
+    scroll-snap-align: center;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .topbar .project-nav a.active {
+    background: var(--selected);
+    box-shadow: none;
+    font-weight: var(--weight-semibold);
+  }
+  .topbar .project-nav[data-more-after] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .topbar .project-nav[data-more-before] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+  }
+  .topbar .project-nav[data-more-before][data-more-after] {
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+}
+
+/* ---------- reduced motion: the one block for this file ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .project-nav a:active {
+    transform: none;
+  }
+  .project-link .chev {
+    transition: none;
+  }
+  .project-list .ledger-row:hover .chev {
+    transform: none;
   }
 }

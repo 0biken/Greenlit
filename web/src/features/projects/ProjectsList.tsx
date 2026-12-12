@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import { useProjects } from '../../api/queries'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { useListEnter } from '../../design/useListEnter'
 import './projects.css'
 
 export function ProjectsList() {
   const projects = useProjects()
+  const enter = useListEnter(!!projects.data)
   return (
     <div>
       <header className="page-head">
@@ -19,10 +21,11 @@ export function ProjectsList() {
         <ErrorState message="Couldn't load your projects." onRetry={() => projects.refetch()} />
       ) : !projects.data.length ? (
         <EmptyState title="No projects yet.">
-          An owner or admin can create one in Settings. You will see the projects you are a member of here.
+          A project holds the requirements, plans, runs and defects for one product. You see the projects you are a
+          member of; an owner or admin creates them in Settings.
         </EmptyState>
       ) : (
-        <ul className="ledger project-list">
+        <ul className={`ledger project-list ${enter}`.trim()}>
           {projects.data.map((p) => (
             <li key={p.id} className="ledger-row">
               <span className="ledger-margin">

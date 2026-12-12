@@ -5,14 +5,16 @@ import { EmptyState } from '../design/states'
 export function NotFound() {
   return (
     <EmptyState
-      title="Nothing here."
+      title="This page isn't here."
+      art="missing"
       actions={
         <Link className="btn btn-secondary" to="/inbox">
           Go to Inbox
         </Link>
       }
     >
-      The page doesn't exist, or it belongs to a project you aren't a member of.
+      It doesn't exist, or it belongs to a project you aren't a member of. Check the link, or start again from your
+      Inbox.
     </EmptyState>
   )
 }

@@ -19,7 +19,6 @@ import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
 import { CaseView } from './CaseView'
-import '../defects/defects.css'
 import './plans.css'
 
 // One plan (M3-10): the cases of the version being looked at, the version history, the draft

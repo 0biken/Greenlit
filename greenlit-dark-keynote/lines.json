@@ -1,0 +1,9 @@
+[
+  { "id": "l1", "t": 0.85,  "voice": "bm_george", "lang": "en-gb", "speed": 0.96, "text": "Fixes get marked done. Retests get skipped." },
+  { "id": "l2", "t": 7.10,  "voice": "bm_george", "lang": "en-gb", "speed": 0.94, "text": "A closed ticket is not proof." },
+  { "id": "l3", "t": 11.45, "voice": "bm_george", "lang": "en-gb", "speed": 0.96, "text": "QA Inbox surfaces every unretested fix, failed retest, and stale test." },
+  { "id": "l4", "t": 19.05, "voice": "bm_george", "lang": "en-gb", "speed": 0.96, "text": "Developers cannot verify their own fixes. Every pass needs evidence." },
+  { "id": "l5", "t": 26.70, "voice": "bm_george", "lang": "en-gb", "speed": 0.95, "text": "Release readiness, unambiguous." },
+  { "id": "l6", "t": 31.85, "voice": "bm_george", "lang": "en-gb", "speed": 0.96, "text": "Signed off with an immutable audit trail." },
+  { "id": "l7", "t": 37.35, "voice": "bm_george", "lang": "en-gb", "speed": 0.94, "text": "Greenlit. Interactive demo launching soon. Ship with proof." }
+]

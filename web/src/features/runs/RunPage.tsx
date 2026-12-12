@@ -239,7 +239,8 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
       ) : null}
       {missing.length ? (
         <div className="run-missing" role="alert">
-          <p>
+          <p className="run-missing-head">
+            <Mark kind="fail" size={14} />
             <strong>{serverMessage(complete.error)}</strong>
           </p>
           <ul>
@@ -261,7 +262,8 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
 
       {!cases.length ? (
         <p className="faint">
-          No cases in this plan version yet. <Link to={`${base}/runs`}>Back to runs</Link>
+          No cases in this plan version yet. Add cases to the plan and approve a new version to run them.{' '}
+          <Link to={`${base}/plans`}>Open the test plans</Link>
         </p>
       ) : (
         <div className="run-layout">

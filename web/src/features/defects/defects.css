@@ -1,26 +1,4 @@
-/* ---------- list tools shared by lists inside a project ---------- */
-.list-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 16px;
-}
-.chip-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip-filters .filter {
-  min-height: 32px;
-  border: var(--hairline);
-}
-.search-input {
-  width: 240px;
-  min-height: 34px;
-  padding: 5px 10px;
-}
+/* .list-tools, .chip-filters and .search-input live in design/patterns.css. */
 
 /* ---------- defect list ---------- */
 .defect-list {
@@ -78,6 +56,8 @@
   vertical-align: middle;
 }
 .defect-facts {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -139,9 +119,10 @@
 .defect-actions {
   padding: 16px;
   margin-bottom: 8px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 .defect-actions-row {
   display: flex;
@@ -242,9 +223,10 @@ select.input {
   gap: 12px;
   margin-bottom: 24px;
   padding: 16px;
-  border: var(--hairline);
-  border-radius: var(--radius);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 .triage .dash-h {
   margin: 0;

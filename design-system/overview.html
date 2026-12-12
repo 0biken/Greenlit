@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Greenlit design system v3 · Loop</title>
+<meta name="description" content="Greenlit's design system: tokens, type, colour, components and motion, in light and dark." />
+<script>
+  // Theme before first paint: stored choice, else the system's.
+  ;(function () {
+    try {
+      var p = localStorage.getItem('greenlit.overview.theme') || 'system'
+      var t = p === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p
+      document.documentElement.dataset.theme = t
+      document.documentElement.dataset.pref = p
+    } catch (e) {}
+  })()
+</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css" />
+<link rel="stylesheet" href="tokens/tokens.css" />
+<link rel="stylesheet" href="components/components.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; }
+  html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 400 var(--text-body)/1.6 var(--font-sans);
+    font-feature-settings: 'tnum' 1; -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  svg { display: block; }
+  a { color: var(--primary-text); text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--primary-text) 35%, transparent); }
+  h1, h2, h3, h4 { font-weight: 500; letter-spacing: var(--tracking-snug); text-wrap: balance; }
+  :focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ::selection { background: var(--blurple-100); }
+  [data-theme='dark'] ::selection { background: var(--blurple-900); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  /* ---------- frame: the same sidebar shell the app uses ---------- */
+  .frame { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100dvh; }
+  .toc {
+    position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 18px 12px; background: var(--sidebar); border-right: 1px solid var(--border);
+  }
+  .toc-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 14px; }
+  .toc-brand svg { width: 92px; }
+  .toc-version { font: 500 11px/1 var(--font-mono); color: var(--fg-3); padding: 4px 8px; border-radius: var(--radius-full); background: var(--surface-2); }
+  .toc a {
+    display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px;
+    border-radius: var(--radius-md); font-size: 13.5px; font-weight: 500; color: var(--fg-2); text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+  }
+  .toc a .n { font: 400 11px var(--font-mono); color: var(--fg-3); width: 18px; }
+  .toc a:hover { background: var(--hover); color: var(--fg); }
+  .toc a.active { background: var(--selected); color: var(--fg); }
+  .toc a.active .n { color: var(--primary-text); }
+  .toc-foot { margin-top: auto; padding: 12px 4px 0; border-top: 1px solid var(--border-soft); display: grid; gap: 10px; }
+  .toc-foot .eyebrow { padding: 0 6px; }
+
+  main { min-width: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 40px; }
+  section.sec { padding: 72px 0 24px; }
+  .sec-head { display: grid; gap: 8px; margin-bottom: 28px; max-width: 720px; }
+  .sec-title { font-size: var(--text-h2); font-weight: 300; letter-spacing: var(--tracking-tight); line-height: 1.12; }
+  .sec-lead { color: var(--fg-2); font-size: 16px; }
+  .sub { margin: 40px 0 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sub h3 { font-size: 17px; font-weight: 600; }
+  .sub p { color: var(--fg-3); font-size: 13px; }
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .stack { display: grid; gap: 12px; }
+  code, .code { font: 400 12.5px/1.5 var(--font-mono); }
+  .code-chip { font: 500 12px/1 var(--font-mono); padding: 4px 7px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--fg-2); white-space: nowrap; }
+  .label { font-size: 13px; color: var(--fg-3); }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 88px 0 40px; overflow: hidden; }
+  .hero::before {
+    content: ''; position: absolute; inset: -40% -10% auto 30%; height: 420px;
+    background: var(--gradient-cool-1); filter: blur(110px); opacity: 0.18; pointer-events: none;
+  }
+  [data-theme='dark'] .hero::before { opacity: 0.22; }
+  .hero > * { position: relative; }
+  .hero-title { font-size: clamp(44px, 6vw, 76px); font-weight: 300; line-height: 0.98; letter-spacing: -0.03em; max-width: 14ch; }
+  .hero-title em {
+    font-style: normal; font-weight: 400; background: var(--gradient-cool-2);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-lead { margin-top: 22px; max-width: 62ch; font-size: var(--text-lead); color: var(--fg-2); line-height: 1.5; }
+  .hero-meta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .principles { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .principle { display: grid; gap: 10px; align-content: start; }
+  .principle h3 { font-size: 16px; font-weight: 600; }
+  .principle p { color: var(--fg-2); font-size: 14px; }
+
+  /* ---------- colour ---------- */
+  .swatch {
+    display: grid; grid-template-rows: 88px auto; text-align: left; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
+    transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-press) var(--ease-out);
+  }
+  .swatch:hover { border-color: var(--border-strong); }
+  .swatch:active { transform: scale(0.98); }
+  .swatch .chip-color { border-bottom: 1px solid var(--border-soft); }
+  .swatch .meta { display: grid; gap: 2px; padding: 10px 12px 12px; }
+  .swatch .name { font: 500 12.5px var(--font-mono); }
+  .swatch .val { font: 400 11.5px var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .swatch .use { font-size: 12.5px; color: var(--fg-2); }
+  .scale { display: grid; grid-template-columns: repeat(11, 1fr); border-radius: var(--radius-xl); overflow: hidden; border: 1px solid var(--border); }
+  .scale button { height: 96px; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; text-align: left; font: 500 11px var(--font-mono); }
+  .scale button span:last-child { font-weight: 400; opacity: 0.8; }
+  .grad { height: 72px; border-radius: var(--radius-xl); }
+  .status-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .status-table th { text-align: left; font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); padding: 12px 16px; background: color-mix(in oklab, var(--surface-2) 60%, transparent); border-bottom: 1px solid var(--border-soft); }
+  .status-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .status-table tr:last-child td { border-bottom: 0; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--border); }
+  .contrast { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .contrast td, .contrast th { padding: 9px 14px; border-bottom: 1px solid var(--border-soft); text-align: left; }
+  .contrast th { font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); }
+  .contrast tr:last-child td { border-bottom: 0; }
+  .sample { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: var(--radius-full); font-weight: 500; border: 1px solid var(--border-soft); }
+  .badge { font: 600 11px/1 var(--font-mono); padding: 4px 7px; border-radius: var(--radius-full); }
+  .badge.aaa, .badge.aa { color: var(--fg); background: var(--surface-2); }
+  .badge.fail { color: var(--status-fail-text); background: var(--status-fail-bg); }
+
+  /* ---------- type ---------- */
+  .type-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: baseline; padding: 20px 24px; border-bottom: 1px solid var(--border-soft); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-row .spec { display: grid; gap: 2px; }
+  .type-row .spec b { font-size: 13px; font-weight: 600; }
+  .type-row .spec span { font: 400 11.5px/1.5 var(--font-mono); color: var(--fg-3); }
+  .t-h1 { font-size: var(--text-h1); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+  .t-h2 { font-size: var(--text-h2); font-weight: 300; line-height: 1.12; letter-spacing: -0.02em; }
+  .t-h3 { font-size: var(--text-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+  .t-h4 { font-size: var(--text-h4); font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+  .t-lead { font-size: var(--text-lead); line-height: 1.5; letter-spacing: -0.01em; color: var(--fg-2); }
+  .t-body { font-size: var(--text-body); }
+  .t-body2 { font-size: var(--text-body-2); }
+  .t-label { font-size: var(--text-label); font-weight: 500; }
+  .t-caption { font: 400 var(--text-caption)/1.5 var(--font-mono); color: var(--fg-3); }
+  .weights { display: flex; flex-wrap: wrap; gap: 28px; font-size: 40px; letter-spacing: -0.02em; }
+  .weights span { display: grid; gap: 4px; }
+  .weights small { font: 400 11px var(--font-mono); color: var(--fg-3); letter-spacing: 0; }
+  .family { display: grid; gap: 14px; }
+  .family .big { font-size: 64px; line-height: 1; letter-spacing: -0.03em; font-weight: 300; }
+  .family .mono-big { font: 400 44px/1.1 var(--font-mono); letter-spacing: -0.02em; }
+
+  /* ---------- shape / elevation ---------- */
+  .radius-box { height: 88px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border-strong); font: 500 12px var(--font-mono); color: var(--fg-2); }
+  .elev { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 32px; border-radius: var(--radius-2xl); background: var(--bg); border: 1px solid var(--border); }
+  .elev > div { height: 140px; display: grid; align-content: end; gap: 2px; padding: 14px; margin: 0 8px; }
+  .elev b { font-size: 13px; font-weight: 600; }
+  .elev span { font: 400 11.5px var(--font-mono); color: var(--fg-3); }
+  .space-row { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 16px; font: 400 12px var(--font-mono); color: var(--fg-3); padding: 6px 0; }
+  .space-row i { display: block; height: 14px; background: var(--primary-tint); border-left: 2px solid var(--primary); border-radius: 0 4px 4px 0; }
+
+  /* ---------- icons ---------- */
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .icon-cell { display: grid; justify-items: center; gap: 10px; padding: 18px 8px 12px; border-radius: var(--radius-xl); border: 1px solid var(--border-soft); background: var(--surface); color: var(--fg-2); }
+  .icon-cell:hover { border-color: var(--border-strong); color: var(--fg); }
+  .icon-cell span { font: 400 11px var(--font-mono); color: var(--fg-3); }
+  .mark-cell { display: grid; justify-items: start; gap: 12px; }
+
+  /* ---------- components ---------- */
+  .demo { padding: 24px; }
+  .demo + .demo { border-top: 1px solid var(--border-soft); }
+  .demo-title { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .demo-title h4 { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--fg-3); width: 16px; height: 16px; }
+  .search .input { border-radius: var(--radius-full); padding-left: 40px; min-height: 36px; }
+  .menu.static { position: relative; display: block; width: 240px; }
+  .tooltip.static { display: inline-block; }
+  dialog.dialog { margin: 0; color: var(--fg); max-width: 520px; }
+  dialog.dialog::backdrop { background: var(--overlay); }
+  .dialog-actions { margin-top: 22px; }
+
+  /* ---------- app preview ---------- */
+  .preview { display: grid; grid-template-columns: 220px 1fr; height: 460px; border: 1px solid var(--border); border-radius: var(--radius-2xl); overflow: hidden; box-shadow: var(--shadow-pop); background: var(--bg); }
+  .pv-side { background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .pv-side .pv-link { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; color: var(--fg-2); }
+  .pv-side .pv-link svg { width: 15px; height: 15px; color: var(--fg-3); }
+  .pv-side .pv-link.on { background: var(--selected); color: var(--fg); }
+  .pv-side .pv-link.on svg { color: var(--primary-text); }
+  .pv-jump { display: flex; align-items: center; gap: 8px; height: 32px; margin: 4px 0 8px; padding: 0 8px 0 10px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-full); font-size: 12px; color: var(--fg-3); }
+  .pv-jump svg { width: 14px; height: 14px; }
+  .pv-jump kbd { margin-left: auto; height: 18px; font-size: 10px; border-radius: var(--radius-full); border-bottom-width: 1px; }
+  .pv-main { padding: 26px 30px; overflow: hidden; display: grid; align-content: start; gap: 16px; }
+  .pv-title { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; translate: -50% 16px; opacity: 0; z-index: 90;
+    padding: 9px 16px; border-radius: var(--radius-full); background: var(--fg); color: var(--bg);
+    font: 500 13px var(--font-sans); box-shadow: var(--shadow-pop); pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-standard), translate var(--dur-pop) var(--ease-out);
+  }
+  .toast.show { opacity: 1; translate: -50% 0; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: opacity 120ms ease; translate: -50% 0; } }
+
+  .files { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .files td { padding: 12px 20px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  .files tr:last-child td { border-bottom: 0; }
+  .files td:first-child { width: 280px; }
+  footer { padding: 56px 0 80px; color: var(--fg-3); font-size: 13px; }
+
+  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .principles { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .frame { grid-template-columns: 1fr; }
+    .toc { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
+    .toc-foot { margin: 0; border: 0; padding: 0; }
+    .wrap { padding: 0 20px; }
+    .g2, .g3 { grid-template-columns: 1fr; }
+    .type-row { grid-template-columns: 1fr; gap: 8px; }
+    .elev { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .preview { grid-template-columns: 1fr; height: auto; }
+    .pv-side { display: none; }
+    .scale { grid-template-columns: repeat(6, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <nav class="toc" aria-label="Sections">
+    <div class="toc-brand">
+      <svg viewBox="0 0 120 26" role="img" aria-label="Greenlit"><text x="0" y="20" font-family="Google Sans Flex Variable, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.5" fill="var(--fg)">greenlit</text><path d="M88 13l4 4 9-11" fill="none" stroke="var(--status-pass)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="toc-version">v3 · Loop</span>
+    </div>
+    <a href="#intro"><span class="n">00</span>Principles</a>
+    <a href="#colour"><span class="n">01</span>Colour</a>
+    <a href="#type"><span class="n">02</span>Typography</a>
+    <a href="#shape"><span class="n">03</span>Shape &amp; elevation</a>
+    <a href="#space"><span class="n">04</span>Space &amp; layout</a>
+    <a href="#icons"><span class="n">05</span>Iconography</a>
+    <a href="#components"><span class="n">06</span>Components</a>
+    <a href="#shell"><span class="n">07</span>App shell</a>
+    <a href="#motion"><span class="n">08</span>Motion</a>
+    <a href="#files"><span class="n">09</span>Files</a>
+    <div class="toc-foot">
+      <span class="eyebrow">Theme</span>
+      <fieldset class="segmented" aria-label="Theme">
+        <label class="segment"><input type="radio" name="theme" value="light" /><span>Light</span></label>
+        <label class="segment"><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        <label class="segment"><input type="radio" name="theme" value="system" /><span>Auto</span></label>
+      </fieldset>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ======================= INTRO ======================= -->
+    <div class="wrap">
+      <header class="hero" id="intro">
+        <p class="eyebrow">Greenlit design system · v3 “Loop”</p>
+        <h1 class="hero-title" style="margin-top:14px">Calm grey canvas. <em>Colour that means something.</em></h1>
+        <p class="hero-lead">The visual language of Stitch Loop’s home screen (neutral greys, a single blurple accent, light Google Sans, pill controls and soft rounded cards) applied to a tool whose whole job is telling you whether a release is ready.</p>
+        <div class="hero-meta">
+          <span class="chip chip-draft"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M4 12.5L12 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Accent: blurple #6256F9</span>
+          <span class="chip chip-pass"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.7l3.2 3.3L13 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Green = verified only</span>
+          <span class="chip chip-open"><svg width="14" height="14" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx=".7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Light + dark</span>
+        </div>
+        <div class="principles">
+          <div class="card principle"><span class="icon-badge" data-icon="sparkles"></span><h3>Neutral canvas, meaningful colour</h3><p>Surfaces are untinted greys. Colour shows up only as the accent (you can act here) or as status (this is the state).</p></div>
+          <div class="card principle"><span class="icon-badge" data-icon="check"></span><h3>Green is earned</h3><p>Green means verified, pass, ready or signed off. Never decoration, never a hover, never a brand wash.</p></div>
+          <div class="card principle"><span class="icon-badge" data-icon="list-checks"></span><h3>A mark and a word</h3><p>Status is always a Mark plus its label. Colour is never the only signal.</p></div>
+          <div class="card principle"><span class="icon-badge" data-icon="folder-kanban"></span><h3>Soft containers, crisp content</h3><p>18 px cards and pill controls hold dense, exact content: mono IDs, tabular numbers, hairline rows.</p></div>
+          <div class="card principle"><span class="icon-badge" data-icon="file-text"></span><h3>Light type, firm hierarchy</h3><p>Big headings are light and tight; labels and data are medium. Size and weight carry hierarchy, not colour.</p></div>
+          <div class="card principle"><span class="icon-badge" data-icon="clock"></span><h3>Quiet motion</h3><p>150 ms colour changes, gentle pops, nothing on keyboard actions, nothing at all under reduced motion.</p></div>
+        </div>
+      </header>
+
+      <!-- ======================= COLOUR ======================= -->
+      <section class="sec" id="colour">
+        <div class="sec-head">
+          <p class="eyebrow">01 · Colour</p>
+          <h2 class="sec-title">Greys do the work. Blurple invites. Status reports.</h2>
+          <p class="sec-lead">Every swatch shows the live value for the current theme. Click one to copy its CSS variable.</p>
+        </div>
+
+        <div class="sub"><h3>Surfaces</h3><p>Opaque, stepping up from canvas to popover</p></div>
+        <div class="grid g4" data-swatches="bg:Canvas,surface:Cards · inputs,surface-2:Secondary fill,popover:Menus · dialogs,sidebar:Sidebar,overlay:Dialog backdrop"></div>
+
+        <div class="sub"><h3>Text and lines</h3><p>All text pairs pass WCAG AA in both themes</p></div>
+        <div class="grid g4" data-swatches="fg:Primary text,fg-2:Secondary text,fg-3:Captions · meta,fg-on-primary:On blurple,border:Card edges,border-soft:Row hairlines,border-strong:Emphasis rules,input-border:Form controls"></div>
+
+        <div class="sub"><h3>Accent</h3><p>Actions, links, focus, selection, drafts</p></div>
+        <div class="grid g4" data-swatches="primary:Primary buttons,primary-hover:Primary hover,primary-text:Links · accent text,primary-tint:Icon badges,hover:Hover fill,selected:Active nav,ring:Focus halo,pressed:Pressed fill"></div>
+        <div class="scale" style="margin-top:16px" data-scale="blurple"></div>
+
+        <div class="sub"><h3>Status</h3><p>Mark colour, text, tint and line, always with a word</p></div>
+        <div class="card" style="padding:0; overflow:hidden">
+          <table class="status-table">
+            <thead><tr><th>State</th><th>Chip</th><th>Mark</th><th>Text</th><th>Tint</th><th>Line</th></tr></thead>
+            <tbody data-status></tbody>
+          </table>
+        </div>
+
+        <div class="sub"><h3>Brand gradients</h3><p>Brand moments only (sign-in, empty-state art), never on data</p></div>
+        <div class="grid g4">
+          <button class="stack" data-copy="var(--gradient-cool-1)"><div class="grad" style="background:var(--gradient-cool-1)"></div><span class="code">--gradient-cool-1</span></button>
+          <button class="stack" data-copy="var(--gradient-cool-2)"><div class="grad" style="background:var(--gradient-cool-2)"></div><span class="code">--gradient-cool-2</span></button>
+          <button class="stack" data-copy="var(--gradient-cool-3)"><div class="grad" style="background:var(--gradient-cool-3)"></div><span class="code">--gradient-cool-3</span></button>
+          <button class="stack" data-copy="var(--gradient-warm-1)"><div class="grad" style="background:var(--gradient-warm-1)"></div><span class="code">--gradient-warm-1</span></button>
+        </div>
+
+        <div class="sub"><h3>Contrast, measured live</h3><p>WCAG 2.2 ratios for the current theme</p></div>
+        <div class="card" style="padding:0; overflow:hidden"><table class="contrast"><thead><tr><th>Sample</th><th>Text</th><th>Background</th><th>Ratio</th><th>Grade</th></tr></thead><tbody data-contrast></tbody></table></div>
+      </section>
+
+      <!-- ======================= TYPE ======================= -->
+      <section class="sec" id="type">
+        <div class="sec-head">
+          <p class="eyebrow">02 · Typography</p>
+          <h2 class="sec-title">Google Sans Flex for reading. Google Sans Code for exact things.</h2>
+          <p class="sec-lead">Both are variable, open-licensed and self-hosted. Light weights at large sizes give the Stitch feel; mono carries IDs, numbers and eyebrows.</p>
+        </div>
+        <div class="grid g2">
+          <div class="card family"><span class="eyebrow">--font-sans · weight 1–1000</span><span class="big">Aa Gg 82%</span><span class="t-body2" style="color:var(--fg-2)">Google Sans Flex. Headings, body, labels, buttons.</span></div>
+          <div class="card family"><span class="eyebrow">--font-mono · weight 300–800</span><span class="mono-big">BUG-1042</span><span class="t-body2" style="color:var(--fg-2)">Google Sans Code. IDs, numbers, timestamps, eyebrows, code.</span></div>
+        </div>
+        <div class="sub"><h3>Scale</h3><p>Tabular figures everywhere</p></div>
+        <div class="card" style="padding:0">
+          <div class="type-row"><div class="spec"><b>Display · h1</b><span>40–56 / 300 / 1.0 / −0.02em</span></div><div class="t-h1">Ready to ship</div></div>
+          <div class="type-row"><div class="spec"><b>Page title · h2</b><span>32 / 300 / 1.12 / −0.02em</span></div><div class="t-h2">Release 2.4.1</div></div>
+          <div class="type-row"><div class="spec"><b>Section · h3</b><span>24 / 500 / 1.2</span></div><div class="t-h3">5 blockers need work</div></div>
+          <div class="type-row"><div class="spec"><b>Card title · h4</b><span>20 / 600 / 1.25</span></div><div class="t-h4">Sign off this release</div></div>
+          <div class="type-row"><div class="spec"><b>Lead</b><span>18 / 400 / 1.5</span></div><div class="t-lead">Not ready yet. 82% of requirements are verified with evidence and 5 blockers remain.</div></div>
+          <div class="type-row"><div class="spec"><b>Body</b><span>15 / 400 / 1.6</span></div><div class="t-body">Checkout: 14 of 16 cases passed in RUN-019; 2 failed and were filed as defects.</div></div>
+          <div class="type-row"><div class="spec"><b>Body 2</b><span>14 / 400 / 1.5</span></div><div class="t-body2">Rows, buttons and menus use the smaller body size.</div></div>
+          <div class="type-row"><div class="spec"><b>Label</b><span>13 / 500</span></div><div class="t-label">Days before a test is stale</div></div>
+          <div class="type-row"><div class="spec"><b>Eyebrow</b><span>mono 11 / 500 / +0.1em / UPPER</span></div><div class="eyebrow">Verified coverage</div></div>
+          <div class="type-row"><div class="spec"><b>Caption</b><span>mono 12 / 400</span></div><div class="t-caption">Updated 4 min ago · oldest 42d</div></div>
+          <div class="type-row"><div class="spec"><b>ID</b><span>mono 12.5 / 500 on surface-2</span></div><div class="row"><span class="id">REQ-118</span><span class="id">BUG-1042</span><span class="id">RUN-019</span><span class="id">v2.4.1</span></div></div>
+        </div>
+        <div class="sub"><h3>Weights</h3><p>300 only from 32 px up</p></div>
+        <div class="card weights"><span style="font-weight:300">Ag<small>300 light</small></span><span style="font-weight:400">Ag<small>400 regular</small></span><span style="font-weight:500">Ag<small>500 medium</small></span><span style="font-weight:600">Ag<small>600 semibold</small></span><span style="font-weight:700">Ag<small>700 bold</small></span></div>
+      </section>
+
+      <!-- ======================= SHAPE ======================= -->
+      <section class="sec" id="shape">
+        <div class="sec-head">
+          <p class="eyebrow">03 · Shape &amp; elevation</p>
+          <h2 class="sec-title">Pills for controls, soft corners for containers.</h2>
+          <p class="sec-lead">Surfaces are opaque and step up by token, each with a 1 px border. Shadow is a hint, never the structure.</p>
+        </div>
+        <div class="grid g4" data-radii></div>
+        <div class="sub"><h3>Elevation</h3><p>Canvas → raised → floating → modal</p></div>
+        <div class="elev">
+          <div style="background:var(--bg); border:1px dashed var(--border-strong); border-radius:var(--radius-xl)"><b>0 · Canvas</b><span>--bg</span></div>
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-2xl); box-shadow:var(--shadow-xs)"><b>1 · Raised</b><span>--surface · shadow-xs</span></div>
+          <div style="background:var(--popover); border:1px solid var(--border); border-radius:var(--radius-xl); box-shadow:var(--shadow-pop)"><b>2 · Floating</b><span>--popover · shadow-pop</span></div>
+          <div style="background:var(--popover); border:1px solid var(--border); border-radius:var(--radius-3xl); box-shadow:var(--shadow-dialog)"><b>3 · Modal</b><span>--popover · shadow-dialog</span></div>
+        </div>
+      </section>
+
+      <!-- ======================= SPACE ======================= -->
+      <section class="sec" id="space">
+        <div class="sec-head">
+          <p class="eyebrow">04 · Space &amp; layout</p>
+          <h2 class="sec-title">A 4 px grid, a 248 px sidebar, a 1200 px page.</h2>
+        </div>
+        <div class="grid g2">
+          <div class="card" data-space></div>
+          <div class="card stack">
+            <div class="row" style="justify-content:space-between"><span class="t-label">Sidebar</span><span class="code-chip">--sidebar-w · 248px</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Mobile bar</span><span class="code-chip">--topbar-h · 56px</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Page max width</span><span class="code-chip">--page-max · 1200px</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Ledger margin</span><span class="code-chip">--margin-col · 88px</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Controls</span><span class="code-chip">40px · 32px small · 44px touch</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Sidebar → drawer</span><span class="code-chip">&lt; 900px</span></div>
+            <div class="row" style="justify-content:space-between"><span class="t-label">Stacked layouts</span><span class="code-chip">&lt; 720px</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= ICONS ======================= -->
+      <section class="sec" id="icons">
+        <div class="sec-head">
+          <p class="eyebrow">05 · Iconography</p>
+          <h2 class="sec-title">Lucide for the interface. Marks for the truth.</h2>
+          <p class="sec-lead">UI icons are Lucide at 16 px, stroke 2, never green. Status uses Greenlit’s seven Marks, always beside their word.</p>
+        </div>
+        <div class="sub"><h3>Status Marks</h3><p>16 px grid · 1.7 px round stroke</p></div>
+        <div class="grid g4" data-marks></div>
+        <div class="sub"><h3>Interface icons</h3><p>lucide-react · 16 px · currentColor</p></div>
+        <div class="icon-grid" data-icons></div>
+      </section>
+
+      <!-- ======================= COMPONENTS ======================= -->
+      <section class="sec" id="components">
+        <div class="sec-head">
+          <p class="eyebrow">06 · Components</p>
+          <h2 class="sec-title">The same classes the app uses.</h2>
+          <p class="sec-lead">Everything below is styled by <code>components/components.css</code>, a copy of the app’s own stylesheet. Hover, focus and press them.</p>
+        </div>
+
+        <div class="card" style="padding:0">
+          <div class="demo">
+            <div class="demo-title"><h4>Buttons</h4><span class="code-chip">.btn · pill · 40px</span></div>
+            <div class="row">
+              <button class="btn btn-primary"><span data-icon="plus" data-size="16"></span>Create plan</button>
+              <button class="btn btn-secondary">Export</button>
+              <button class="btn btn-quiet">Cancel</button>
+              <button class="btn btn-danger">Revoke link</button>
+              <button class="btn btn-primary" disabled>Disabled</button>
+            </div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn btn-primary btn-sm">Retest</button>
+              <button class="btn btn-secondary btn-sm">Open</button>
+              <button class="btn btn-quiet btn-sm">Snooze</button>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Sign-off: the only green control</h4><span class="code-chip">.btn-go</span></div>
+            <div class="row">
+              <button class="btn btn-go">Sign off release 2.4.1</button>
+              <button class="btn btn-go" disabled>Sign off anyway</button>
+              <span class="label">Dashed until a reason is written</span>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Status chips</h4><span class="code-chip">.chip · mark + word</span></div>
+            <div class="row" data-chips></div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>IDs, keys and tooltips</h4><span class="code-chip">.id · kbd · .tooltip</span></div>
+            <div class="row"><a class="id id-link" href="#components">BUG-1042</a><span class="id">REQ-118</span><span class="id">RUN-019</span><kbd>⌘K</kbd><kbd>g</kbd><kbd>i</kbd><kbd>?</kbd><span class="tooltip static">Jump to a project</span></div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Fields</h4><span class="code-chip">.field · .input · focus ring</span></div>
+            <div class="grid g3">
+              <label class="field"><span class="field-label">Project name</span><input class="input" value="Hube checkout" /><span class="field-hint">Shown on every report.</span></label>
+              <label class="field"><span class="field-label">Reason</span><input class="input" aria-invalid="true" placeholder="Why sign off anyway?" /><span class="field-error">Write a reason to sign off anyway.</span></label>
+              <div class="field"><span class="field-label">Search</span><div class="search"><span data-icon="search"></span><input class="input" placeholder="Title or BUG number" /></div><span class="field-hint">Search fields are pills.</span></div>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Choices</h4><span class="code-chip">.segmented · .outcomes · .dropzone</span></div>
+            <div class="grid g3">
+              <fieldset class="segmented"><legend class="field-label">Stage</legend>
+                <label class="segment"><input type="radio" name="stage" checked /><span>Pre-launch</span></label>
+                <label class="segment"><input type="radio" name="stage" /><span>Live</span></label>
+                <label class="segment"><input type="radio" name="stage" /><span>Paused</span></label>
+              </fieldset>
+              <fieldset class="outcomes"><legend class="field-label">Outcome</legend>
+                <label class="outcome"><input type="radio" name="oc" checked /><svg width="16" height="16" viewBox="0 0 16 16" style="color:var(--status-pass-text)"><path d="M3 8.7l3.2 3.3L13 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Pass</b><small class="faint">Matches the expected result</small></span></label>
+                <label class="outcome"><input type="radio" name="oc" /><svg width="16" height="16" viewBox="0 0 16 16" style="color:var(--status-fail)"><path d="M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span><b>Fail</b><small class="faint">File or link a defect</small></span></label>
+              </fieldset>
+              <label class="dropzone"><input type="file" /><span data-icon="upload" style="display:inline-block;vertical-align:-3px;margin-right:6px"></span>Drop evidence here, or <u>choose files</u></label>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Ledger: one card, hairline rows</h4><span class="code-chip">.ledger · .ledger-group · .ledger-row</span></div>
+            <div class="ledger">
+              <div class="ledger-group"><span class="overline">Fixed but not retested · 2</span><span class="caption">oldest 4d</span></div>
+              <div class="ledger-row"><span class="ledger-margin">4d <span data-mark="hold"></span></span><a class="ledger-body" href="#components"><span class="id">BUG-1042</span><span style="flex:1;font-weight:500">Payment times out on card checkout</span><span class="chip chip-hold" data-chipmark="hold">Needs retest</span><button class="btn btn-primary btn-sm">Retest</button></a></div>
+              <div class="ledger-row"><span class="ledger-margin">2d <span data-mark="fail"></span></span><a class="ledger-body" href="#components"><span class="id">BUG-1048</span><span style="flex:1;font-weight:500">App crashes when the cart is emptied</span><span class="chip chip-fail" data-chipmark="fail">Retest failed</span><button class="btn btn-secondary btn-sm">Open</button></a></div>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Coverage, loading and empty</h4><span class="code-chip">.prog · .skel · .state</span></div>
+            <div class="grid g3">
+              <div class="stack"><div class="t-h2" style="font-size:44px">82%</div><div class="prog"><i style="transform:scaleX(.82)"></i></div><span class="caption">Verified 18 · On hold 3 · Failed 1</span></div>
+              <div class="stack"><span class="skel" style="width:80%"></span><span class="skel" style="width:60%"></span><span class="skel" style="width:70%"></span><span class="skel skel-id"></span></div>
+              <div class="card" style="text-align:center; background:color-mix(in oklab, var(--surface) 40%, transparent)"><span class="icon-badge" style="width:48px;height:48px;background:var(--surface-2);color:var(--fg-3)" data-icon="inbox"></span><p class="state-title" style="margin-top:12px">Nothing needs you</p><p class="state-body t-body2">New failures and retests land here.</p></div>
+            </div>
+          </div>
+          <div class="demo">
+            <div class="demo-title"><h4>Menu and dialog</h4><span class="code-chip">.menu · .dialog</span></div>
+            <div class="row" style="align-items:flex-start; gap:24px">
+              <div class="menu static" role="menu">
+                <div class="menu-label">Account</div>
+                <div class="menu-item" role="menuitem"><span data-icon="settings" data-size="15"></span>Settings</div>
+                <div class="menu-sep"></div>
+                <div class="menu-label">Appearance</div>
+                <div class="menu-item" role="menuitem"><span data-icon="sun" data-size="15"></span>Light</div>
+                <div class="menu-item" role="menuitem" data-highlighted><span data-icon="moon" data-size="15"></span><span style="flex:1">Dark</span><span data-icon="check" data-size="14"></span></div>
+                <div class="menu-item" role="menuitem"><span data-icon="monitor" data-size="15"></span>System</div>
+                <div class="menu-sep"></div>
+                <div class="menu-item" role="menuitem"><span data-icon="log-out" data-size="15"></span>Sign out</div>
+              </div>
+              <div class="stack" style="max-width:340px">
+                <p class="t-body2" style="color:var(--fg-2)">Menus grow from their trigger in 160 ms. Dialogs fade and scale from 0.97 in 220 ms over a dim backdrop.</p>
+                <div class="row"><button class="btn btn-secondary" id="open-dialog">Open a dialog</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= SHELL ======================= -->
+      <section class="sec" id="shell">
+        <div class="sec-head">
+          <p class="eyebrow">07 · App shell</p>
+          <h2 class="sec-title">A quiet sidebar, the work in a card.</h2>
+          <p class="sec-lead">Under 900 px the sidebar becomes a 56 px bar with a drawer. The active page is a neutral fill with an accent icon: never green.</p>
+        </div>
+        <div class="preview" aria-hidden="true">
+          <div class="pv-side">
+            <div style="padding:2px 10px 10px; font-weight:600; letter-spacing:-.02em">greenlit<span style="color:var(--status-pass)">✓</span></div>
+            <div style="padding:4px 10px 6px"><div style="font-size:12.5px;font-weight:600">Karma Groups</div><div class="caption" style="font-size:11px">Owner</div></div>
+            <div class="pv-jump"><span data-icon="search"></span>Jump to…<kbd>⌘K</kbd></div>
+            <div class="pv-link on"><span data-icon="inbox"></span>Inbox</div>
+            <div class="pv-link"><span data-icon="folder-kanban"></span>Projects</div>
+            <div class="pv-link"><span data-icon="settings"></span>Settings</div>
+            <div style="margin-top:auto; display:flex; align-items:center; gap:8px; padding:8px; border-top:1px solid var(--border-soft)"><span class="icon-badge" style="font-size:11px;font-weight:600">AO</span><div style="line-height:1.25"><div style="font-size:12.5px;font-weight:500">Ada Okafor</div><div class="caption" style="font-size:11px">ada@karma…</div></div></div>
+          </div>
+          <div class="pv-main">
+            <div><p class="crumbs" style="font-size:12px;color:var(--fg-3)">Projects / HUBE</p><div class="pv-title">Inbox</div><p class="t-body2" style="color:var(--fg-2)">11 items need you across your projects.</p></div>
+            <div class="ledger">
+              <div class="ledger-group"><span class="overline">Critical · 1</span></div>
+              <div class="ledger-row"><span class="ledger-margin">1d <span data-mark="fail"></span></span><span class="ledger-body"><span class="id">BUG-1031</span><span style="flex:1;font-weight:500;font-size:14px">Cart total ignores discount code</span><span class="chip chip-fail" data-chipmark="fail">Retest failed</span></span></div>
+              <div class="ledger-group"><span class="overline">Fixed but not retested · 2</span></div>
+              <div class="ledger-row"><span class="ledger-margin">4d <span data-mark="hold"></span></span><span class="ledger-body"><span class="id">BUG-1042</span><span style="flex:1;font-weight:500;font-size:14px">Payment times out on card checkout</span><button class="btn btn-primary btn-sm">Retest</button></span></div>
+              <div class="ledger-row"><span class="ledger-margin">3d <span data-mark="pass"></span></span><span class="ledger-body"><span class="id">TC-0112</span><span style="flex:1;font-weight:500;font-size:14px">Statement downloads as PDF</span><span class="chip chip-pass" data-chipmark="pass">Passed</span></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= MOTION ======================= -->
+      <section class="sec" id="motion">
+        <div class="sec-head">
+          <p class="eyebrow">08 · Motion</p>
+          <h2 class="sec-title">Short, eased, and only when it explains something.</h2>
+          <p class="sec-lead">Nothing animates in response to a keyboard shortcut. Under reduced motion, movement becomes a plain fade and loops stop.</p>
+        </div>
+        <div class="grid g3">
+          <div class="card stack"><span class="eyebrow">The tick draws itself · 520 ms</span><div style="height:64px;display:grid;place-items:center"><svg id="tick" width="56" height="56" viewBox="0 0 16 16" style="color:var(--status-pass)"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M3 8.7l3.2 3.3L13 3.6"/></g></svg></div><button class="btn btn-secondary btn-sm" data-replay="tick">Replay</button><span class="caption">Once, when a release turns Ready</span></div>
+          <div class="card stack"><span class="eyebrow">Pop from trigger · 160 ms</span><div style="height:64px;display:grid;place-items:center"><div id="pop" class="menu static" style="width:160px;padding:10px 12px;font-size:13px">Menu content</div></div><button class="btn btn-secondary btn-sm" data-replay="pop">Replay</button><span class="caption">--ease-out · scale 0.96 → 1</span></div>
+          <div class="card stack"><span class="eyebrow">Press · 140 ms</span><div style="height:64px;display:grid;place-items:center"><button class="btn btn-primary">Press and hold</button></div><span class="caption">scale 0.97 · --ease-out</span><span class="caption">Colour changes: 150 ms --ease-standard</span></div>
+        </div>
+        <div class="card" style="margin-top:16px; padding:0; overflow:hidden" data-motion></div>
+      </section>
+
+      <!-- ======================= FILES ======================= -->
+      <section class="sec" id="files">
+        <div class="sec-head">
+          <p class="eyebrow">09 · Files</p>
+          <h2 class="sec-title">Pick what you need.</h2>
+        </div>
+        <div class="card" style="padding:0; overflow:hidden">
+          <table class="files">
+            <tr><td><a href="DESIGN.md"><code>DESIGN.md</code></a></td><td>The whole system on one page, for people and AI tools.</td></tr>
+            <tr><td><a href="tokens/tokens.css"><code>tokens/tokens.css</code></a></td><td>Source of truth: custom properties for light and dark.</td></tr>
+            <tr><td><a href="tokens/tokens.json"><code>tokens/tokens.json</code></a></td><td>W3C design-token format for Figma Tokens Studio and Style Dictionary.</td></tr>
+            <tr><td><a href="tokens/tokens.ts"><code>tokens/tokens.ts</code></a></td><td>Resolved values as a typed object for canvas, charts and emails.</td></tr>
+            <tr><td><a href="components/components.css"><code>components/components.css</code></a></td><td>The component classes on this page, as the app ships them.</td></tr>
+            <tr><td><code>foundations/</code>, <code>components/</code></td><td>One Markdown page per topic, with rules and do/don’t.</td></tr>
+            <tr><td><code>assets/</code></td><td>Logo SVGs, the 7 status Marks as SVG, self-hosted fonts with their OFL licences.</td></tr>
+            <tr><td><code>scripts/</code></td><td><code>build-tokens.mjs</code> regenerates JSON and TS; <code>check-contrast.mjs</code> enforces AA.</td></tr>
+            <tr><td><a href="source/stitch-extraction.md"><code>source/stitch-extraction.md</code></a></td><td>Where every Stitch Loop value came from.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <footer>Greenlit design system v3 “Loop”. Visual language after Stitch Loop’s home screen. Fonts: Google Sans Flex &amp; Google Sans Code (SIL OFL 1.1). Icons: Lucide (ISC).</footer>
+    </div>
+  </main>
+</div>
+
+<dialog class="dialog" id="demo-dialog" aria-labelledby="dlg-title">
+  <h2 class="dialog-title" id="dlg-title">Sign off anyway?</h2>
+  <p class="dialog-desc">5 blockers are still open. Your reason is saved with the sign-off and shown on the shared report.</p>
+  <form method="dialog" class="dialog-form">
+    <label class="field"><span class="field-label">Reason</span><textarea class="textarea" placeholder="The failing cases are behind a flag that stays off for this release."></textarea></label>
+    <div class="dialog-actions"><button class="btn btn-quiet" value="cancel">Cancel</button><button class="btn btn-go" value="ok">Sign off anyway</button></div>
+  </form>
+</dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script>
+const ICONS = {"inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\"/>","folder-kanban":"<path d=\"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2\"/><path d=\"M8 10v4\"/><path d=\"M12 10v2\"/><path d=\"M16 10v6\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","chevrons-up-down":"<path d=\"m7 15 5 5 5-5\"/><path d=\"m7 9 5-5 5 5\"/>","panel-left":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/>","keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>","log-out":"<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>","bug":"<path d=\"M12 20v-9\"/><path d=\"M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z\"/><path d=\"M14.12 3.88 16 2\"/><path d=\"M21 21a4 4 0 0 0-3.81-4\"/><path d=\"M21 5a4 4 0 0 1-3.55 3.97\"/><path d=\"M22 13h-4\"/><path d=\"M3 21a4 4 0 0 1 3.81-4\"/><path d=\"M3 5a4 4 0 0 0 3.55 3.97\"/><path d=\"M6 13H2\"/><path d=\"m8 2 1.88 1.88\"/><path d=\"M9 7.13V6a3 3 0 1 1 6 0v1.13\"/>","file-text":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","list-checks":"<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>","circle-play":"<path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","rocket":"<path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\"/><path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\"/><path d=\"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\"/><path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\"/>","upload":"<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","command":"<path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\"/>","copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","git-branch":"<path d=\"M15 6a9 9 0 0 0-9 9V3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>"}
+
+const MARKS = {
+  pass: '<path d="M3 8.7l3.2 3.3L13 3.6"/>',
+  fail: '<path d="M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8"/>',
+  hold: '<path d="M3 8h10"/>',
+  open: '<rect x="3" y="3" width="10" height="10" rx=".7"/>',
+  stale: '<rect x="3" y="3" width="10" height="10" rx=".7" stroke-dasharray="2.2 1.9"/>',
+  draft: '<path d="M4 12.5L12 3.5"/>',
+  verified: '<circle cx="8" cy="8" r="6.4"/><path d="M5.2 8.4l2 2 3.7-4.3" style="stroke:var(--tick-mark, var(--status-pass))"/>',
+}
+const MARK_COLOUR = { pass: '--status-pass-text', fail: '--status-fail', hold: '--status-hold-text', open: '--status-open-text', stale: '--status-open-text', draft: '--primary-text', verified: '--fg' }
+const mark = (k, size = 14, coloured = false) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true"${coloured ? ` style="color:var(${MARK_COLOUR[k]})"` : ''}><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${MARKS[k]}</g></svg>`
+const icon = (n, size = 16) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`
+
+const root = document.documentElement
+const css = (name) => getComputedStyle(root).getPropertyValue(name).trim()
+
+/* ---------- theme ---------- */
+const mq = matchMedia('(prefers-color-scheme: dark)')
+function setTheme(pref) {
+  root.dataset.pref = pref
+  root.dataset.theme = pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref
+  try { localStorage.setItem('greenlit.overview.theme', pref) } catch (e) {}
+  document.querySelectorAll('input[name=theme]').forEach((i) => (i.checked = i.value === pref))
+  refresh()
+}
+document.querySelectorAll('input[name=theme]').forEach((i) => i.addEventListener('change', () => setTheme(i.value)))
+mq.addEventListener('change', () => root.dataset.pref === 'system' && setTheme('system'))
+
+/* ---------- copy ---------- */
+const toast = document.querySelector('.toast')
+let toastTimer
+function say(msg) {
+  toast.textContent = msg
+  toast.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1600)
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text) } catch (e) {
+    const t = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove()
+  }
+  say(`Copied ${text}`)
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-copy]'); if (b) copy(b.dataset.copy) })
+
+/* ---------- build sections ---------- */
+document.querySelectorAll('[data-swatches]').forEach((el) => {
+  el.innerHTML = el.dataset.swatches.split(',').map((pair) => {
+    const [t, use] = pair.split(':')
+    return `<button class="swatch" data-copy="var(--${t})" data-token="${t}"><span class="chip-color" style="background:var(--${t})"></span><span class="meta"><span class="name">--${t}</span><span class="val" data-val="${t}"></span><span class="use">${use}</span></span></button>`
+  }).join('')
+})
+document.querySelectorAll('[data-scale]').forEach((el) => {
+  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+  el.innerHTML = steps.map((s) => `<button data-copy="var(--blurple-${s})" style="background:var(--blurple-${s}); color:${s < 400 ? 'var(--blurple-950)' : '#fff'}" title="Copy var(--blurple-${s})"><span>${s}</span><span data-val="blurple-${s}"></span></button>`).join('')
+})
+const STATUS = [
+  ['Pass · Ready', 'pass', 'chip-pass', 'Pass'], ['Fail · Blocked', 'fail', 'chip-fail', 'Fail'], ['Hold · At risk', 'hold', 'chip-hold', 'Hold'],
+  ['Open · Stale', 'open', 'chip-open', 'Open'], ['Draft', 'draft', 'chip-draft', 'Draft'],
+]
+document.querySelector('[data-status]').innerHTML = STATUS.map(([label, k, cls, word]) =>
+  `<tr><td style="font-weight:500">${label}</td><td><span class="chip ${cls}">${mark(k)}${word}</span></td>` +
+  ['', '-text', '-bg', '-line'].map((suf) => `<td><button data-copy="var(--status-${k}${suf})"><span class="dot" style="background:var(--status-${k}${suf})"></span><code>--status-${k}${suf}</code></button></td>`).join('') + '</tr>'
+).join('') + `<tr><td style="font-weight:500">Verified</td><td><span class="chip chip-ver">${mark('verified')}Verified</span></td><td colspan="4" class="label">Inverted ink chip; the tick uses <code>--status-verified-on-ink</code></td></tr>`
+document.querySelector('[data-chips]').innerHTML = [
+  ['chip-pass', 'pass', 'Pass'], ['chip-pass', 'pass', 'Ready'], ['chip-fail', 'fail', 'Fail'], ['chip-fail', 'fail', 'Blocked'],
+  ['chip-hold', 'hold', 'Needs retest'], ['chip-open', 'open', 'Open'], ['chip-open', 'stale', 'Stale'], ['chip-draft', 'draft', 'Draft'], ['chip-ver', 'verified', 'Verified'],
+].map(([c, k, w]) => `<span class="chip ${c}">${mark(k)}${w}</span>`).join('')
+document.querySelectorAll('[data-chipmark]').forEach((el) => el.insertAdjacentHTML('afterbegin', mark(el.dataset.chipmark)))
+document.querySelectorAll('[data-mark]').forEach((el) => (el.outerHTML = mark(el.dataset.mark, 14, true)))
+document.querySelector('[data-marks]').innerHTML = Object.keys(MARKS).map((k) =>
+  `<div class="card mark-cell">${mark(k, 32, true)}<div><div style="font-weight:600;font-size:14px;text-transform:capitalize">${k}</div><div class="caption">assets/marks/mark-${k}.svg</div></div></div>`
+).join('')
+document.querySelector('[data-icons]').innerHTML = Object.keys(ICONS).map((n) =>
+  `<button class="icon-cell" data-copy="${n.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())}" title="Copy component name">${icon(n, 20)}<span>${n}</span></button>`
+).join('')
+document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, +(el.dataset.size || 16))))
+document.querySelector('[data-radii]').innerHTML = [
+  ['xs', '4px', 'kbd'], ['sm', '6px', 'ID tags · menu items'], ['md', '8px', 'Sidebar items'], ['lg', '10px', 'Inputs'],
+  ['xl', '14px', 'Panels · menus'], ['2xl', '18px', 'Cards'], ['3xl', '22px', 'Dialogs'], ['full', 'pill', 'Buttons · chips · search'],
+].map(([n, v, use]) => `<button class="stack" data-copy="var(--radius-${n})" style="text-align:left"><div class="radius-box" style="border-radius:var(--radius-${n})">${v}</div><span class="code">--radius-${n}</span><span class="label">${use}</span></button>`).join('')
+document.querySelector('[data-space]').innerHTML = [1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) =>
+  `<div class="space-row"><span>--space-${n}</span><i style="width:var(--space-${n})"></i></div>`).join('')
+document.querySelector('[data-motion]').innerHTML = `<table class="contrast"><thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead><tbody>` + [
+  ['--dur-fast + --ease-standard', '150ms · (.4, 0, .2, 1)', 'Colour, background, border'],
+  ['--dur-press + --ease-out', '140ms · (.23, 1, .32, 1)', 'Press to 0.97'],
+  ['--dur-pop / --dur-pop-exit', '160 / 120ms', 'Menus and tooltips'],
+  ['--dur-dialog', '220ms', 'Dialog fade and scale'],
+  ['--dur-sheet + --ease-emphasized', '400ms · (.05, .7, .1, 1)', 'Mobile drawer in'],
+  ['--dur-sheet-exit + --ease-exit', '200ms · (.3, 0, .8, .15)', 'Mobile drawer out'],
+].map(([t, v, u]) => `<tr><td><code>${t}</code></td><td><code>${v}</code></td><td>${u}</td></tr>`).join('') + '</tbody></table>'
+
+/* ---------- live values and contrast ---------- */
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.append(probe)
+function rgba(token) {
+  probe.style.color = `var(--${token})`
+  const m = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number)
+  return m.length > 3 ? m : [...m, 1]
+}
+function over([r, g, b, a], [R, G, B]) { return [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)] }
+function lum(rgb) { return rgb.map((c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0) }
+function ratio(fg, bg) {
+  const B = over(rgba(bg), [255, 255, 255]); const F = over(rgba(fg), B)
+  const [x, y] = [lum(F), lum(B)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05)
+}
+const toHex = ([r, g, b, a]) => a < 1 ? `rgb(${r} ${g} ${b} / ${+a.toFixed(2)})` : '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')
+const PAIRS = [
+  ['fg', 'bg'], ['fg-2', 'bg'], ['fg-3', 'bg'], ['fg-3', 'surface-2'], ['primary-text', 'surface'], ['fg-on-primary', 'primary'],
+  ['status-pass-text', 'status-pass-bg'], ['status-fail-text', 'status-fail-bg'], ['status-hold-text', 'status-hold-bg'],
+  ['status-open-text', 'status-open-bg'], ['status-draft-text', 'status-draft-bg'],
+]
+function refresh() {
+  document.querySelectorAll('[data-val]').forEach((el) => (el.textContent = toHex(rgba(el.dataset.val))))
+  document.querySelector('[data-contrast]').innerHTML = PAIRS.map(([f, b]) => {
+    const r = ratio(f, b); const g = r >= 7 ? 'aaa' : r >= 4.5 ? 'aa' : 'fail'
+    return `<tr><td><span class="sample" style="color:var(--${f});background:var(--${b})">Aa 2.4.1</span></td><td><code>--${f}</code></td><td><code>--${b}</code></td><td><code>${r.toFixed(2)}:1</code></td><td><span class="badge ${g}">${g === 'fail' ? 'Below AA' : g.toUpperCase()}</span></td></tr>`
+  }).join('')
+}
+
+/* ---------- motion demos ---------- */
+document.querySelectorAll('[data-replay]').forEach((b) => b.addEventListener('click', () => {
+  const el = document.getElementById(b.dataset.replay)
+  const cls = b.dataset.replay === 'tick' ? 'mark-draw' : null
+  if (cls) { el.classList.remove(cls); void el.getBBox(); el.classList.add(cls) }
+  else { el.dataset.state = ''; void el.offsetWidth; el.dataset.state = 'open' }
+}))
+document.getElementById('tick').classList.add('mark-draw')
+
+/* ---------- dialog ---------- */
+const dlg = document.getElementById('demo-dialog')
+document.getElementById('open-dialog').addEventListener('click', () => { dlg.showModal(); dlg.dataset.state = 'open' })
+dlg.addEventListener('close', () => (dlg.dataset.state = 'closed'))
+dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close() })
+
+/* ---------- table of contents ---------- */
+const links = [...document.querySelectorAll('.toc a')]
+const spy = new IntersectionObserver((entries) => {
+  entries.forEach((en) => { if (en.isIntersecting) links.forEach((a) => a.classList.toggle('active', a.hash === '#' + en.target.id)) })
+}, { rootMargin: '-30% 0px -60% 0px' })
+document.querySelectorAll('#intro, section.sec').forEach((s) => spy.observe(s))
+
+setTheme(root.dataset.pref || 'system')
+</script>
+</body>
+</html>

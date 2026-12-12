@@ -10,8 +10,6 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
-import '../defects/defects.css'
-import '../plans/plans.css'
 import '../review/review.css'
 
 // Sources (UX screen 5, M2-01): the documents requirements are drafted from. Upload a PRD or
@@ -110,7 +108,17 @@ export function SourcesList() {
       ) : !sources.data.length ? (
         <EmptyState
           title="No source documents yet."
-          actions={canWrite ? <Button onClick={() => setPasting(true)}>Paste a PRD</Button> : undefined}
+          art="draft"
+          actions={
+            canWrite ? (
+              <>
+                <Button onClick={() => picker.current?.click()}>Upload a PRD</Button>
+                <Button variant="quiet" onClick={() => setPasting(true)}>
+                  Paste text
+                </Button>
+              </>
+            ) : undefined
+          }
         >
           Add a PRD and Greenlit drafts requirements from it. You review every draft before it counts.
         </EmptyState>
@@ -216,7 +224,7 @@ function ScreenshotSetDialog({
       onOpenChange={close}
       title="Upload screenshots"
       description="Choose up to 30 screens in the order you want them reviewed. Give each screen a useful name."
-      width={680}
+      size="lg"
     >
       <form onSubmit={submit} className="dialog-form">
         <div className="field">
@@ -307,7 +315,7 @@ function PasteDialog({
       onOpenChange={onOpenChange}
       title="Paste a PRD"
       description="Greenlit reads the text and drafts requirements from it. Nothing counts until you accept it."
-      width={640}
+      size="md"
     >
       <form onSubmit={submit} className="dialog-form">
         <div className="field">

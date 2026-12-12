@@ -21,8 +21,6 @@ import { Button } from '../../design/Button'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
-import '../defects/defects.css'
-import '../plans/plans.css'
 import './changes.css'
 
 const STATES: Record<ChangeRequest['state'], string> = {
@@ -69,13 +67,15 @@ export function ChangesPage() {
       {changes.isPending ? (
         <SkeletonRows rows={4} />
       ) : changes.isError && !changes.data ? (
-        <ErrorState message="Couldn't load change requests." onRetry={() => changes.refetch()} />
+        <ErrorState message="Couldn't load the change requests." onRetry={() => changes.refetch()} />
       ) : !changes.data?.length ? (
         <EmptyState
           title="No change requests yet."
+          art="draft"
           actions={canRaise ? <Button onClick={() => setAdding(true)}>Raise a change</Button> : undefined}
         >
-          Record a requested change. Greenlit drafts QA and developer tasks for a person to review.
+          A change request records a change someone asked for. Greenlit drafts the QA and developer tasks for a
+          person to review.
         </EmptyState>
       ) : (
         <div className="change-list">
@@ -141,7 +141,7 @@ function NewChangeDialog({
             ))}
           </select>
         </div>
-        {create.isError ? <p className="field-error" role="alert">{serverMessage(create.error) ?? 'Could not raise this change.'}</p> : null}
+        {create.isError ? <p className="field-error" role="alert">{serverMessage(create.error) ?? "Couldn't raise this change. Try again."}</p> : null}
         <div className="dialog-actions">
           <Button variant="quiet" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={create.isPending}>
@@ -208,7 +208,7 @@ function ChangeCard({ change, projectKey }: { change: ChangeRequest; projectKey:
       <p className="change-description">{change.description}</p>
 
       {change.job_id ? <JobStatus id={change.job_id} progress={job.data} /> : null}
-      {job.isError ? <p className="field-error" role="alert">Could not load planning status.</p> : null}
+      {job.isError ? <p className="field-error" role="alert">Couldn't load the planning status.</p> : null}
       {replan.isError ? <ActionError error={replan.error} /> : null}
 
       {(impact.risk || impact.requirements?.length || impact.cases?.length || impact.reruns?.length) ? (
