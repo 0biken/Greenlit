@@ -25,7 +25,7 @@ export function CasePage() {
 
   if (item.error instanceof ApiError && item.error.isNotFound) return <NotFound />
   if (item.isPending) return <SkeletonRows rows={6} />
-  if (item.isError) return <ErrorState message="Couldn't load this test case." onRetry={() => item.refetch()} />
+  if (item.isError) return <ErrorState message="Couldn't load the test case." onRetry={() => item.refetch()} />
   const c = item.data
 
   return (

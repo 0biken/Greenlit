@@ -42,8 +42,8 @@ registered, that a release just turned ready.
 
 ## Lists
 - The main lists (Inbox, Projects, Requirements, Plans, Runs, Defects, Releases) arrive with a
-  short stagger each time the list page opens by pointer, by tap or on a fresh load (Back
-  included), once its rows are in: each row fades in and rises 4 px over
+  short stagger each time the list page opens by pointer, by tap or on a fresh load, once its
+  rows are in: each row fades in and rises 4 px over
   `--dur-enter` with `--ease-out`, 30 ms (`--dur-stagger`) after the one above it, for the first
   8 rows; later rows share the 8th row's delay, so the cascade stays in order and is over in about
   410 ms. In the Inbox the urgency cards arrive this way, not the rows inside them.
@@ -56,6 +56,25 @@ registered, that a release just turned ready.
   `pointerdown`): the last one before the page opened decides.
 - Switching project while the same list stays mounted (Back or Forward between two projects'
   Defects, say) does not replay the entrance; the page component is not remounted.
+
+## Landing page
+The public landing page (`web/src/features/landing/landing.css`) is the one place with larger,
+slower motion. It still uses the tokens above.
+- The hero's words and stage arrive once on load: 700 ms, `--ease-out`, rising 14 px, the stage
+  120 ms later (`[data-enter]`).
+- The three.js hero object fades in over 600 ms once its first frame is drawn, as the SVG poster
+  fades out over 240 ms. Under reduced motion, or without WebGL, the scene is never loaded and the
+  poster stays.
+- The chain's Marks tick in one after another when the list scrolls into view (the usual
+  `.mark-draw`, delayed 120 ms apart).
+- The readiness card stays pinned while three steps scroll past; the step crossing the middle of
+  the screen goes from `--fg-3` to full strength (`--fg` heading, `--fg-2` text) over
+  `--dur-collapse`. The dimmed text keeps 4.5:1 or better.
+- The header pill tightens on scroll: its surface and hairline sit on a `::before` layer that fades
+  in and settles from `scaleX(1.06)` to 1 over `--dur-enter`. The pill's own width and padding do
+  not change, so nothing reflows.
+- Under reduced motion the hero appears at once, the readiness steps sit side by side with no pinning,
+  and the chain's Marks are not animated.
 
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.

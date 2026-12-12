@@ -46,7 +46,7 @@ export function RunPage() {
       </div>
     )
   }
-  if (run.isError) return <ErrorState message="Couldn't load this run." onRetry={() => run.refetch()} />
+  if (run.isError) return <ErrorState message="Couldn't load the run." onRetry={() => run.refetch()} />
   // Keyed by the run, so local state starts clean when moving between runs.
   return <RunScreen key={run.data.number} projectKey={projectKey} run={run.data} />
 }

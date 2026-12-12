@@ -54,7 +54,7 @@
   /* ---------- semantic: text ---------- */
   --fg: #0a0a0a;
   --fg-2: #525252; /* secondary text */
-  --fg-3: #6b6b6b; /* tertiary, captions, placeholders (5.1:1 on --bg) */
+  --fg-3: #6b6b6b; /* tertiary, captions, placeholders (5.1:1 on --bg, 5.3:1 on --surface) */
   --fg-on-primary: #ffffff;
 
   /* ---------- semantic: lines ---------- */
@@ -66,7 +66,7 @@
   /* ---------- semantic: interaction ---------- */
   --primary: var(--blurple-500);
   --primary-hover: var(--blurple-600);
-  --primary-text: var(--blurple-600); /* links and accent text: 6.4:1 on white */
+  --primary-text: var(--blurple-600); /* links and accent text: 6.3:1 on --surface, 6.1:1 on --bg */
   --primary-tint: rgb(98 86 249 / 0.1); /* avatars, drop targets, selected rows */
   --hover: rgb(0 0 0 / 0.04); /* hover fill on quiet controls */
   --pressed: rgb(0 0 0 / 0.07);
@@ -166,8 +166,8 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* default 150 ms */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1); /* sheets and drawers entering */
-  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15); /* sheets and drawers leaving */
+  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1); /* sheets entering */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15); /* sheets leaving */
   --dur-fast: 150ms;
   --dur-press: 140ms;
   --dur-pop: 160ms;
@@ -242,7 +242,7 @@
 
   --fg: #fafafa;
   --fg-2: #c7c7c7;
-  --fg-3: #a1a1a1; /* 7.4:1 on --bg, 6.6:1 on --surface */
+  --fg-3: #a1a1a1; /* 7.7:1 on --bg, 6.9:1 on --surface */
   --fg-on-primary: #ffffff;
 
   --border: rgb(255 255 255 / 0.09);

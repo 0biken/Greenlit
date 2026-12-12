@@ -457,7 +457,6 @@ a.ledger-body {
 .state-body {
   margin-top: 8px;
   color: var(--fg-2);
-  max-width: 60ch;
 }
 .state-actions {
   display: flex;
@@ -700,6 +699,8 @@ a.ledger-body {
   flex-direction: column;
   max-height: 90dvh;
   background: var(--popover);
+  border: 1px solid var(--border);
+  border-bottom: 0;
   border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
   box-shadow: var(--shadow-dialog);
   outline: none;

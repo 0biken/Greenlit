@@ -38,7 +38,7 @@ const RING = { r: 0.72, tube: 0.028, x: -SHEET.w / 2 }
 const TICK_DELAY = 0.45 // seconds after the first frame
 const TICK_TIME = 0.7
 
-type Options = { onFirstFrame?: () => void }
+type Options = { onFirstFrame?: () => void; onContextLost?: () => void }
 
 function cssColour(el: Element, name: string, fallback: string) {
   const v = getComputedStyle(el).getPropertyValue(name).trim()
@@ -70,22 +70,77 @@ function glowTexture() {
   return tex
 }
 
-export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options = {}) {
-  const host = canvas.parentElement ?? canvas
+export function mountHero(canvas: HTMLCanvasElement, options: Options = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
+  const scene = new Scene()
+  // Everything built after the renderer registers its undo here, so a throw part-way through
+  // (a shader or PMREM failure) still frees what was made before it.
+  const undo: (() => void)[] = []
+  let disposed = false
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    renderer.setAnimationLoop(null)
+    for (const u of undo.reverse()) {
+      try {
+        u()
+      } catch {
+        // keep going: the rest still needs freeing
+      }
+    }
+    const geos = new Set<BufferGeometry>()
+    const mats = new Set<Material>()
+    scene.traverse((o) => {
+      if (o instanceof Mesh) {
+        geos.add(o.geometry)
+        ;(Array.isArray(o.material) ? o.material : [o.material]).forEach((m: Material) => mats.add(m))
+      }
+    })
+    geos.forEach((g) => g.dispose())
+    mats.forEach((m) => m.dispose())
+    renderer.dispose()
+    try {
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
+    } catch {
+      // the context may already be gone
+    }
+  }
+  try {
+    build(canvas, renderer, scene, undo, dispose, options)
+  } catch (err) {
+    dispose()
+    throw err
+  }
+  // Safe to call twice: StrictMode mounts effects twice.
+  return { dispose }
+}
+
+function build(
+  canvas: HTMLCanvasElement,
+  renderer: WebGLRenderer,
+  scene: Scene,
+  undo: (() => void)[],
+  dispose: () => void,
+  { onFirstFrame, onContextLost }: Options,
+) {
+  const host = canvas.parentElement ?? canvas
+  // Loop state: on screen and running (set by sync below; read by wake, which observers call).
+  let onScreen = true
+  let running = false
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
   renderer.outputColorSpace = SRGBColorSpace
 
-  const scene = new Scene()
   scene.background = cssColour(canvas, '--landing-canvas', '#ffffff')
 
   // Soft studio light from a generated room: no HDR download.
   const pmrem = new PMREMGenerator(renderer)
   const room = new RoomEnvironment()
+  undo.push(() => pmrem.dispose())
   const envTarget = pmrem.fromScene(room, 0.04)
   room.dispose()
+  undo.push(() => envTarget.dispose())
   scene.environment = envTarget.texture
 
   const key = new DirectionalLight(0xffffff, 1.4)
@@ -97,7 +152,8 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
   camera.lookAt(0, 0, 0)
 
   // ---------- the brand gradient, once, behind the object ----------
-  const glowMap = glowTexture()
+  const glowMap: Texture = glowTexture()
+  undo.push(() => glowMap.dispose())
   const glowMat = new MeshBasicMaterial({ map: glowMap, transparent: true, depthWrite: false, toneMapped: false })
   const glow = new Mesh(new PlaneGeometry(6.5, 6.5), glowMat)
   glow.position.set(0.2, 0, -3.2)
@@ -182,7 +238,11 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
     camera.updateProjectionMatrix()
     renderer.transmissionResolutionScale = w < 640 ? 0.5 : 1
   }
-  const ro = new ResizeObserver(resize)
+  const ro = new ResizeObserver(() => {
+    resize()
+    wake()
+  })
+  undo.push(() => ro.disconnect())
   ro.observe(host)
   resize()
 
@@ -190,6 +250,8 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
   const target = { x: 0, y: 0 }
   const now = { x: 0, y: 0 }
   const fine = window.matchMedia('(pointer: fine)').matches
+  // Touch screens get no idle bob: the loop renders while something changes, then stops.
+  const coarse = window.matchMedia('(pointer: coarse)').matches
   const onPointer = (e: PointerEvent) => {
     target.x = (e.clientX / window.innerWidth) * 2 - 1
     target.y = (e.clientY / window.innerHeight) * 2 - 1
@@ -201,6 +263,15 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
   if (fine) {
     window.addEventListener('pointermove', onPointer, { passive: true })
     document.documentElement.addEventListener('pointerleave', onLeave)
+    undo.push(() => {
+      window.removeEventListener('pointermove', onPointer)
+      document.documentElement.removeEventListener('pointerleave', onLeave)
+    })
+  }
+  if (coarse) {
+    const onTouchMove = () => wake()
+    window.addEventListener('pointermove', onTouchMove, { passive: true })
+    undo.push(() => window.removeEventListener('pointermove', onTouchMove))
   }
 
   // ---------- theme ----------
@@ -212,7 +283,11 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
     glowMat.opacity = document.documentElement.dataset.theme === 'dark' ? 0.55 : 0.75
   }
   applyTheme()
-  const mo = new MutationObserver(applyTheme)
+  const mo = new MutationObserver(() => {
+    applyTheme()
+    wake()
+  })
+  undo.push(() => mo.disconnect())
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   // ---------- loop: runs only while the hero is on screen and the tab is visible ----------
@@ -234,7 +309,7 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
 
     stack.rotation.y = -0.62 + now.x * 0.14
     stack.rotation.x = 0.58 + now.y * 0.08
-    stack.position.y = -mid * 0.9 + Math.sin(clock * 0.8) * 0.04
+    stack.position.y = -mid * 0.9 + (coarse ? 0 : Math.sin(clock * 0.8) * 0.04)
     sheets.forEach((s, i) => {
       s.position.y = i * (SHEET.gap + pull * 0.07)
       s.position.x = now.x * 0.09 * i
@@ -253,50 +328,40 @@ export function mountHero(canvas: HTMLCanvasElement, { onFirstFrame }: Options =
       tickStart = clock + TICK_DELAY
       onFirstFrame?.()
     }
+
+    // On touch screens, stop once the tick is drawn and the sheets have come to rest.
+    if (coarse && tickStart >= 0 && clock - tickStart >= TICK_TIME && Math.hypot(target.x - now.x, target.y - now.y) < 1e-3) {
+      running = false
+      renderer.setAnimationLoop(null)
+    }
   }
 
-  let onScreen = true
   const sync = () => {
     const run = onScreen && !document.hidden
-    if (run) last = performance.now()
+    if (run && !running) last = performance.now()
+    running = run
     renderer.setAnimationLoop(run ? frame : null)
+  }
+  // Restart a stopped loop (touch screens) when something may have changed.
+  function wake() {
+    if (!running && onScreen && !document.hidden) sync()
   }
   const io = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting
     sync()
   })
+  undo.push(() => io.disconnect())
   io.observe(host)
   document.addEventListener('visibilitychange', sync)
-  sync()
+  undo.push(() => document.removeEventListener('visibilitychange', sync))
 
-  // ---------- clean-up (safe to call twice: StrictMode mounts effects twice) ----------
-  let disposed = false
-  return {
-    dispose() {
-      if (disposed) return
-      disposed = true
-      renderer.setAnimationLoop(null)
-      io.disconnect()
-      ro.disconnect()
-      mo.disconnect()
-      document.removeEventListener('visibilitychange', sync)
-      window.removeEventListener('pointermove', onPointer)
-      document.documentElement.removeEventListener('pointerleave', onLeave)
-      const geos = new Set<BufferGeometry>()
-      const mats = new Set<Material>()
-      scene.traverse((o) => {
-        if (o instanceof Mesh) {
-          geos.add(o.geometry)
-          ;(Array.isArray(o.material) ? o.material : [o.material]).forEach((m: Material) => mats.add(m))
-        }
-      })
-      geos.forEach((g) => g.dispose())
-      mats.forEach((m) => m.dispose())
-      ;[glowMap as Texture].forEach((tx) => tx.dispose())
-      envTarget.dispose()
-      pmrem.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-    },
+  // A lost context (GPU reset, too many contexts) is not restored: free everything and let the
+  // poster show again.
+  const onLost = () => {
+    dispose()
+    onContextLost?.()
   }
+  canvas.addEventListener('webglcontextlost', onLost)
+  undo.push(() => canvas.removeEventListener('webglcontextlost', onLost))
+  sync()
 }

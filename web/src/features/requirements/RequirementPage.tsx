@@ -155,7 +155,7 @@ export function RequirementPage() {
   if (requirement.error instanceof ApiError && requirement.error.isNotFound) return <NotFound />
   if (requirement.isPending) return <SkeletonRows rows={6} />
   if (requirement.isError) {
-    return <ErrorState message="Couldn't load this requirement." onRetry={() => requirement.refetch()} />
+    return <ErrorState message="Couldn't load the requirement." onRetry={() => requirement.refetch()} />
   }
   return <RequirementRecord key={requirement.data.id} projectKey={projectKey} requirement={requirement.data} />
 }

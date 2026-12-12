@@ -11,7 +11,7 @@ export function FinalCta() {
         <p className="landing-lead">Start with one project and the PRD you already have.</p>
         <div className="landing-actions">
           <Link to="/sign-up" className="btn btn-primary landing-btn">
-            Start free
+            Get started
           </Link>
           <Link to="/sign-in" className="btn btn-secondary landing-btn">
             Sign in
@@ -30,7 +30,7 @@ export function LandingFooter() {
         <p className="landing-footer-motto">Ship with proof.</p>
         <nav className="landing-footer-links" aria-label="Account">
           <Link to="/sign-in">Sign in</Link>
-          <Link to="/sign-up">Start free</Link>
+          <Link to="/sign-up">Get started</Link>
         </nav>
       </div>
     </footer>

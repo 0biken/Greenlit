@@ -53,10 +53,14 @@ export function HeroObject() {
     import('./heroScene')
       .then(({ mountHero }) => {
         if (cancelled || !canvas.current) return
-        handle = mountHero(canvas.current, { onFirstFrame: () => !cancelled && setLive(true) })
+        handle = mountHero(canvas.current, {
+          onFirstFrame: () => !cancelled && setLive(true),
+          // The scene has freed itself; the poster comes back.
+          onContextLost: () => !cancelled && setLive(false),
+        })
       })
       .catch(() => {
-        // The poster stays; nothing else to do.
+        // The poster stays (mountHero frees what it built before throwing).
       })
     return () => {
       cancelled = true

@@ -282,7 +282,7 @@ function ProjectSettingsSection() {
           {detail.isPending ? (
             <SkeletonRows rows={4} />
           ) : detail.isError || !detail.data ? (
-            <ErrorState message="Couldn't load project settings." onRetry={() => detail.refetch()} />
+            <ErrorState message="Couldn't load the project settings." onRetry={() => detail.refetch()} />
           ) : (
             <ProjectSettingsForm key={detail.data.key} project={detail.data} />
           )}
