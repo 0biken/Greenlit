@@ -5,7 +5,7 @@
 `--space-8` 32 · `--space-10` 40 · `--space-12` 48
 
 - Inside a control: 8–12 px. Between related controls: 8 px. Between fields: 20 px.
-- Card padding: 20 px, 28 px for summary cards (`.card-lg`). Between cards: 24 px.
+- Card padding: 20 px (`.card`); dialogs and the landing page's large cards use 28 px. Between cards: 24 px.
 - Between page sections: 40–48 px.
 
 ## App frame

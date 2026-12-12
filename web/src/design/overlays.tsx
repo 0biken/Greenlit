@@ -132,7 +132,9 @@ export function Sheet({
   )
 }
 
-// vaul's Content is Radix Dialog's Content, so Radix's Close works inside a sheet too.
+// vaul's Content is Radix Dialog's Content, so Radix's Close works inside a sheet too. That relies
+// on the app and vaul sharing one copy of @radix-ui/react-dialog: a dependency bump that splits
+// them into two copies would leave DialogClose inside a sheet unable to find its dialog.
 export const DialogClose = RDialog.Close
 
 export function Menu({

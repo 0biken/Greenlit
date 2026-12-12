@@ -42,8 +42,8 @@ registered, that a release just turned ready.
 
 ## Lists
 - The main lists (Inbox, Projects, Requirements, Plans, Runs, Defects, Releases) arrive with a
-  short stagger each time the list page opens by pointer, by tap or on a fresh load (Back
-  included), once its rows are in: each row fades in and rises 4 px over
+  short stagger each time the list page opens by pointer, by tap or on a fresh load, once its
+  rows are in: each row fades in and rises 4 px over
   `--dur-enter` with `--ease-out`, 30 ms (`--dur-stagger`) after the one above it, for the first
   8 rows; later rows share the 8th row's delay, so the cascade stays in order and is over in about
   410 ms. In the Inbox the urgency cards arrive this way, not the rows inside them.
@@ -68,10 +68,12 @@ slower motion. It still uses the tokens above.
 - The chain's Marks tick in one after another when the list scrolls into view (the usual
   `.mark-draw`, delayed 120 ms apart).
 - The readiness card stays pinned while three steps scroll past; the step crossing the middle of
-  the screen goes from 40% to full opacity over `--dur-collapse`.
-- The header pill tightens on scroll: it narrows to 980 px and takes a solid surface, over
-  `--dur-sheet` (400 ms). This is the one place the system animates `max-width` and padding.
-- Under reduced motion the hero only fades, the readiness steps sit side by side with no pinning,
+  the screen goes from `--fg-3` to full strength (`--fg` heading, `--fg-2` text) over
+  `--dur-collapse`. The dimmed text keeps 4.5:1 or better.
+- The header pill tightens on scroll: its surface and hairline sit on a `::before` layer that fades
+  in and settles from `scaleX(1.06)` to 1 over `--dur-enter`. The pill's own width and padding do
+  not change, so nothing reflows.
+- Under reduced motion the hero appears at once, the readiness steps sit side by side with no pinning,
   and the chain's Marks are not animated.
 
 ## Signature moments
@@ -93,6 +95,6 @@ slower motion. It still uses the tokens above.
   (shimmer, the drawn tick) are all off and render in their end state. Colour changes on hover
   stay. Each stylesheet keeps its reduced-motion rules in one block at its end.
 - Animate `transform` and `opacity` only. Never animate layout (width, height, top) except the
-  disclosure collapse and the landing header pill. No standing `will-change`.
+  disclosure collapse. No standing `will-change`.
 - The screenshot harness (`web/e2e/shots.spec.ts`) runs with reduced motion on, so no shot
   catches a row half-faded.

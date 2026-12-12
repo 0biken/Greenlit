@@ -109,26 +109,37 @@
   padding-inline: var(--space-4);
 }
 .landing-pill {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  max-width: var(--page-max);
+  max-width: 980px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
+}
+/* The surface and hairline live on their own layer, so scrolling changes only its opacity and
+   scaleX: the pill's own size, padding and contents never move. */
+.landing-pill::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scaleX(1.06);
   transition:
-    max-width var(--dur-sheet) var(--ease-out),
-    padding var(--dur-sheet) var(--ease-out),
-    background-color var(--dur-collapse) var(--ease-standard),
-    border-color var(--dur-collapse) var(--ease-standard);
+    opacity var(--dur-enter) var(--ease-standard),
+    transform var(--dur-enter) var(--ease-out);
 }
 /* Solid once scrolled: a surface and a hairline. No glass outside the hero. */
-.landing-header[data-scrolled] .landing-pill {
-  max-width: 980px;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-  background: var(--surface);
-  border-color: var(--border);
+.landing-header[data-scrolled] .landing-pill::before {
+  opacity: 1;
+  transform: none;
 }
 .landing-home {
   flex: none;
@@ -357,11 +368,18 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  opacity: 0.4;
-  transition: opacity var(--dur-collapse) var(--ease-standard);
 }
-.landing-ready-step[data-active] {
-  opacity: 1;
+/* Steps not yet reached dim by colour, not opacity: --fg-3 keeps 4.5:1 on the band. */
+.landing-ready-step .landing-h3,
+.landing-ready-step .landing-body {
+  color: var(--fg-3);
+  transition: color var(--dur-collapse) var(--ease-standard);
+}
+.landing-ready-step[data-active] .landing-h3 {
+  color: var(--fg);
+}
+.landing-ready-step[data-active] .landing-body {
+  color: var(--fg-2);
 }
 .landing-ready-step .chip {
   align-self: flex-start;
@@ -629,15 +647,13 @@
   }
 }
 
-/* ---------- reduced motion: keep fades, drop movement ---------- */
+/* ---------- reduced motion: nothing moves or fades ---------- */
 @media (prefers-reduced-motion: reduce) {
   [data-enter] {
-    animation-name: fade-in;
+    animation: none;
   }
-  .landing-pill {
-    transition:
-      background-color var(--dur-collapse) var(--ease-standard),
-      border-color var(--dur-collapse) var(--ease-standard);
+  .landing-pill::before {
+    transition: none;
   }
   .landing-ledger .mark-draw path {
     animation: none;

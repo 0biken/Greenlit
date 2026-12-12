@@ -113,7 +113,9 @@ Under 900 px there is no sidebar and no drawer. Detail in `components/sidebar-sh
   sign-out). The current place is `--primary-text` with a `--primary-tint` pill behind the icon.
 - Under 640 px every `Dialog` is a bottom sheet (vaul): grab handle, drag down to dismiss, at most
   90% of the screen tall. The mode is held while a dialog is open. From 640 px up a dialog is centred.
-- Touch: under a coarse pointer every control is at least 44 px (`--tap-min`); text fields are 16 px
+- Touch: under a coarse pointer buttons, inputs, menu items, list rows and tab-bar items are at
+  least 44 px (`--tap-min`). Inline text links are not: `.link-button`, breadcrumb links, ID-tag
+  links and the landing page's section links keep their text size. Text fields are 16 px
   under 640 px so iOS does not zoom; hover styles only apply under
   `(hover: hover) and (pointer: fine)`. Chrome is opaque with hairline edges (no blur) and clears
   the safe-area insets.
@@ -190,8 +192,8 @@ place the system gets louder, and it still uses the app's parts: the real `.btn`
 - **Gradients** appear once: behind the hero object (`--gradient-cool-1` as a CSS glow behind the
   poster, then the scene's own backdrop once it is live). Nowhere else on the page.
 - **Motion.** The hero arrives once on load; the chain's Marks tick in as they scroll into view; a
-  readiness card stays pinned while its three steps scroll past. Under reduced motion the hero only
-  fades, the chain's Marks are not animated and the three readiness states sit side by side.
+  readiness card stays pinned while its three steps scroll past. Under reduced motion the hero appears
+  at once, the chain's Marks are not animated and the three readiness states sit side by side.
 - **Header.** A sticky pill that tightens and takes a solid surface and hairline once the page moves.
 - Breakpoints are 640 px and 1024 px. Side padding is `--page-pad`, or `--page-pad-phone` under 640 px.
 
