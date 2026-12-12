@@ -44,7 +44,7 @@ Neutral, untinted greys carry the interface. Two families add meaning: the **blu
 | `--primary` | 500 | 500 | Primary buttons, active indicators, focus border |
 | `--primary-hover` | 600 | 600 | Primary button hover |
 | `--primary-text` | 600 | 300 | Links, accent text, "draft" text |
-| `--primary-tint` | 500 at 10% | 500 at 20% | Avatars, drop targets, selected rows |
+| `--primary-tint` | 500 at 10% | 500 at 20% | Avatars, drop targets, the current tab's icon pill |
 | `--ring` | 500 at 45% | 300 at 50% | 3 px focus halo on inputs |
 
 The accent took over the v2 "pencil" blue's jobs: links, focus, the active page and drafts.
@@ -52,14 +52,16 @@ The accent took over the v2 "pencil" blue's jobs: links, focus, the active page 
 ## Interaction fills
 `--hover` (black 4% / white 5%), `--pressed` (7% / 8%), `--selected` (6% / 7%). Transparent
 fills work on any surface, so the same quiet button sits on a card, the sidebar or the canvas.
+`--hover` is for a real pointer only; `--selected` marks the current item (sidebar page, section
+strip tab) and is also the pressed fill of full-width rows.
 
 ## Status
 | State | Mark | Text | Tint | Line | Word |
 | --- | --- | --- | --- | --- | --- |
-| pass / ready | `--status-pass` `#22a049` / `#3cc163` | `#15692c` / `#7ae597` | `#ecf7ef` / `#10241a` | `#c6e6cf` / `#1f4a2c` | Pass, Ready |
-| fail / blocker | `#d23f26` / `#ef6b55` | `#a82b16` / `#f8a395` | `#fdeeeb` / `#2b1411` | `#f6cdc4` / `#5a2a21` | Fail, Blocked |
-| hold / warning | `#d9a21b` / `#e6b332` | `#8a5f00` / `#f2cf6c` | `#fdf6e3` / `#2a2111` | `#f0dca6` / `#574519` | Hold, At risk |
-| open / stale | `#8a8a8a` | `#525252` / `#c7c7c7` | `#f4f4f5` / `#1f1f1f` | `#e2e2e4` / `#333333` | Open, Stale |
+| pass / ready | `--status-pass` `#22a049` / `#3cc163` | `#15692c` / `#7ae597` | `#ecf7ef` / `#10241a` | `#c6e6cf` / `#1f4a2c` | Passed, Ready |
+| fail / blocker | `#d23f26` / `#ef6b55` | `#a82b16` / `#f8a395` | `#fdeeeb` / `#2b1411` | `#f6cdc4` / `#5a2a21` | Failed, Retest failed |
+| hold / warning | `#d9a21b` / `#e6b332` | `#8a5f00` / `#f2cf6c` | `#fdf6e3` / `#2a2111` | `#f0dca6` / `#574519` | Needs retest, Blocked, Not ready yet |
+| open / stale | `#8a8a8a` | `#525252` / `#c7c7c7` | `#f4f4f5` / `#1f1f1f` | `#e2e2e4` / `#333333` | Open, Stale, Not run |
 | draft | blurple 500 / 400 | blurple 600 / 300 | blurple 50 / `#1d1a3d` | blurple 200 / `#3b3680` | Draft |
 | verified | ink chip, tick `#52d274` (light) / `#15803d` (dark) | | | | Verified |
 
@@ -73,7 +75,9 @@ Mark colours are for strokes and fills only. Any status *text* uses the `-text` 
 | `--gradient-cool-3` | `#FE76BE → #A638FF → #3B5EFF → #0EDAF7` |
 | `--gradient-warm-1` | `#FF3F4F → #FFA052 → #F0E756` |
 
-The landing page only (and this system's own overview page). Never inside the app, never on data.
+Landing page only, and used once there: a soft glow behind the hero object (`--gradient-cool-1`; the
+three.js scene draws the same colours once it is live). Not in the app, not on the sign-in panel, not
+in empty-state art, never on status or data. This system's `overview.html` also shows them as swatches.
 
 ## Rules
 - **Do** use green only for pass, ready, verified and the sign-off button.
@@ -84,4 +88,4 @@ The landing page only (and this system's own overview page). Never inside the ap
 
 ## Contrast
 `node design-system/scripts/check-contrast.mjs` checks 23 pairs per theme (46 total). All pass
-AA. The tightest: `--fg-3` on `--surface-2` (light) at 4.9:1, white on `--primary` at 4.98:1.
+AA. The tightest: `--fg-3` on `--surface-2` (light) at 4.85:1, white on `--primary` at 4.98:1.

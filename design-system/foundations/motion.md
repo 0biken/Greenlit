@@ -57,6 +57,23 @@ registered, that a release just turned ready.
 - Switching project while the same list stays mounted (Back or Forward between two projects'
   Defects, say) does not replay the entrance; the page component is not remounted.
 
+## Landing page
+The public landing page (`web/src/features/landing/landing.css`) is the one place with larger,
+slower motion. It still uses the tokens above.
+- The hero's words and stage arrive once on load: 700 ms, `--ease-out`, rising 14 px, the stage
+  120 ms later (`[data-enter]`).
+- The three.js hero object fades in over 600 ms once its first frame is drawn, as the SVG poster
+  fades out over 240 ms. Under reduced motion, or without WebGL, the scene is never loaded and the
+  poster stays.
+- The chain's Marks tick in one after another when the list scrolls into view (the usual
+  `.mark-draw`, delayed 120 ms apart).
+- The readiness card stays pinned while three steps scroll past; the step crossing the middle of
+  the screen goes from 40% to full opacity over `--dur-collapse`.
+- The header pill tightens on scroll: it narrows to 980 px and takes a solid surface, over
+  `--dur-sheet` (400 ms). This is the one place the system animates `max-width` and padding.
+- Under reduced motion the hero only fades, the readiness steps sit side by side with no pinning,
+  and the chain's Marks are not animated.
+
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.
 - **Skeleton shimmer** while loading: a 1.4 s sweep across `--surface-2`.
@@ -76,6 +93,6 @@ registered, that a release just turned ready.
   (shimmer, the drawn tick) are all off and render in their end state. Colour changes on hover
   stay. Each stylesheet keeps its reduced-motion rules in one block at its end.
 - Animate `transform` and `opacity` only. Never animate layout (width, height, top) except the
-  disclosure collapse. No standing `will-change`.
+  disclosure collapse and the landing header pill. No standing `will-change`.
 - The screenshot harness (`web/e2e/shots.spec.ts`) runs with reduced motion on, so no shot
   catches a row half-faded.
