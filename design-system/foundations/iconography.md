@@ -7,13 +7,17 @@ Stitch uses [Lucide](https://lucide.dev) (ISC licence); so does Greenlit (`lucid
 
 | Context | Size | Stroke |
 | --- | --- | --- |
-| Buttons, nav, menus | 16 px | 2 |
+| Buttons, sidebar nav, headings | 16 px | 2 |
+| Menus, the Jump trigger | 15 px | 2 |
 | Dense rows, chips, metadata | 14 px | 2 |
-| Empty states (48 px circle) | 20–24 px | 1.75 |
+| Phone tab bar | 22 px | 1.75 (2.25 for the current tab) |
+| Account sheet rows | 18 px | 2 |
 
 - Colour is `currentColor`: `--fg-2` at rest, `--fg` on hover or active, `--primary-text` inside
   links. **Never green.**
 - An icon-only button needs an `aria-label`; decorative icons get `aria-hidden`.
+- No icon sits in a tinted circle or badge. Empty states use Mark-drawn art instead (see
+  `components/cards-and-lists.md`), not an icon.
 - Common set: `Inbox`, `FolderKanban` (Projects), `Settings`, `Search` (also the Jump tab), `Command`, `Plus`,
   `ChevronDown`, `ChevronRight`, `UserRound` (Account tab), `Sun`/`Moon`/`Monitor` (theme),
   `LogOut`, `Keyboard`, `Bug`, `FileText`, `ListChecks`, `PlayCircle`, `Rocket`, `Upload`, `X`.
@@ -23,10 +27,10 @@ Seven marks on a 16 px grid, 1.7 px round stroke (`assets/marks/`, `web/src/desi
 
 | Mark | Shape | Colour token | Word |
 | --- | --- | --- | --- |
-| pass | ✓ tick | `--status-pass-text` | Pass |
-| fail | ✕ | `--status-fail` | Fail / Blocked |
-| hold | – dash | `--status-hold-text` | Hold |
-| open | □ square | `--status-open-text` | Open |
+| pass | ✓ tick | `--status-pass-text` | Passed |
+| fail | ✕ | `--status-fail` | Failed |
+| hold | – dash | `--status-hold-text` | Needs retest, Blocked |
+| open | □ square | `--status-open-text` | Open, Not run |
 | stale | dashed □ | `--status-open-text` | Stale |
 | draft | / slash | `--primary-text` | Draft |
 | verified | ◯ with ✓ | ink ring, green tick | Verified |

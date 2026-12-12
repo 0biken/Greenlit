@@ -14,7 +14,7 @@ so older styles keep working.
 | Style | Token | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
 | Display (h1) | `--text-h1` | `clamp(40px, 5vw, 56px)` | 300 | 1.0 | −0.02em |
-| Page title (h2) | `--text-h2` | 32 px (26 px on phones) | 300 | 1.12 | −0.02em |
+| Page title (h2) | `--text-h2` | 32 px (26 px at 720 px and under) | 300 | 1.12 | −0.02em |
 | Section (h3) | `--text-h3` | 24 px | 500 | 1.2 | −0.01em |
 | Card title (h4) | `--text-h4` | 20 px | 600 | 1.25 | −0.01em |
 | Lead | `--text-lead` | 18 px | 400 | 1.5 | −0.01em |
@@ -27,6 +27,13 @@ so older styles keep working.
 Why smaller than Stitch's: Stitch's home h1 runs up to 72 px for a sparse marketing-like screen.
 Greenlit pages are dense ledgers, so the page title is 32 px. The light weight and tight tracking
 are what carry the Stitch feel, not the size.
+
+## Phones and the landing page
+- Text fields are 16 px under 640 px (`forms.css`), so iOS does not zoom into them. Everything else
+  keeps its size.
+- The landing page (`web/src/features/landing/landing.css`) has its own display sizes, still light
+  (300): h1 `clamp(48px, 7vw, 80px)` at line height 1 and −0.03em; h2 `clamp(32px, 4vw, 48px)`; its
+  section titles (h3) are 20 px / 500. The app never uses them.
 
 ## Rules
 - **Light for size, medium for meaning.** 300 only at 32 px and above; below 20 px never go under 400.

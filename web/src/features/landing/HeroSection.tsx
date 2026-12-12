@@ -22,7 +22,7 @@ export function HeroSection() {
           </p>
           <div className="landing-actions">
             <Link to="/sign-up" className="btn btn-primary landing-btn">
-              Start free
+              Get started
             </Link>
             <Link to="/sign-in" className="btn btn-secondary landing-btn">
               Sign in

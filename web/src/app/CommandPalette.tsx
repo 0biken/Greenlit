@@ -48,6 +48,17 @@ export function CommandPalette({
     onOpenChange(false)
   }, [onOpenChange])
 
+  // The shell's Ctrl+K toggles `open` directly and skips close(), so reset on every close too
+  // (adjusted during render, React's pattern for resetting state when a prop changes).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (!open) {
+      setQuery('')
+      setCursor(0)
+    }
+  }
+
   function handleOpenChange(next: boolean) {
     if (next) onOpenChange(true)
     else close()

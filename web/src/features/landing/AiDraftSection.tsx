@@ -1,3 +1,4 @@
+import { UserCheck } from 'lucide-react'
 import { Mark } from '../../design/Mark'
 import { StatusChip } from '../../design/StatusChip'
 
@@ -23,7 +24,7 @@ export function AiDraftSection() {
               Every draft carries the blue-pencil mark.
             </li>
             <li>
-              <Mark kind="pass" />
+              <UserCheck className="landing-point-icon" size={16} strokeWidth={1.7} aria-hidden="true" focusable="false" />
               Accept, edit or reject each one.
             </li>
             <li>

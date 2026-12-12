@@ -1,53 +1,55 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '../../design/useMediaQuery'
 import { Mark, type MarkKind } from '../../design/Mark'
-import { StatusChip, type Status } from '../../design/StatusChip'
+import { ReadinessChip } from '../releases/ReadinessChip'
 import { REDUCED_MOTION } from './useReveal'
 
-// One release card that stays pinned while the steps beside it scroll past: Open, then Hold,
-// then Ready. With reduced motion the three states sit side by side instead.
+// One release card that stays pinned while the steps beside it scroll past: Not ready yet (a
+// fix waiting for a retest), Not ready yet (a critical requirement with no cases), then Ready.
+// The words, chip and blocker names are the product's own (ReadinessChip, ReleasePage; PRD
+// FR-RPT-01). With reduced motion the three states sit side by side, each with its text.
 
-type Check = { label: string; mark: MarkKind; note: string }
-type State = { key: 'open' | 'hold' | 'ready'; chip: Status; word: string; title: string; text: string; checks: Check[] }
+type Blocker = { label: string; mark: MarkKind; note: string }
+type State = { key: 'retest' | 'coverage' | 'ready'; ready: boolean; title: string; text: string; blockers: Blocker[] }
+
+// Blocker names and marks as the release page shows them. A cleared blocker reads "None".
+const NONE = { mark: 'pass', note: 'None' } as const
 
 const STATES: State[] = [
   {
-    key: 'open',
-    chip: 'open',
-    word: 'Open',
-    title: 'Work still in flight',
-    text: 'Cases are still to run. Greenlit lists exactly which ones, so nobody has to ask.',
-    checks: [
-      { label: 'Requirements covered', mark: 'pass', note: '18 of 18' },
-      { label: 'Cases run', mark: 'open', note: '31 of 40' },
-      { label: 'Fixes retested', mark: 'open', note: '2 of 4' },
-      { label: 'Evidence attached', mark: 'open', note: '29 of 31' },
+    key: 'retest',
+    ready: false,
+    title: 'BUG-1042 needs a retest',
+    text: 'The fix is in, but nobody has run the failed case again. Readiness shows what is blocking and why, and links to the case that clears it.',
+    blockers: [
+      { label: 'Fixed but not retested', mark: 'hold', note: 'BUG-1042' },
+      { label: 'Open critical defects', ...NONE },
+      { label: 'Critical requirements without tests', ...NONE },
+      { label: 'Failures without a defect', ...NONE },
     ],
   },
   {
-    key: 'hold',
-    chip: 'blocked',
-    word: 'Hold',
-    title: 'A fix with no retest',
-    text: 'BUG-1042 is closed in the tracker but nobody has retested it. The release holds until QA confirms the fix.',
-    checks: [
-      { label: 'Requirements covered', mark: 'pass', note: '18 of 18' },
-      { label: 'Cases run', mark: 'pass', note: '40 of 40' },
-      { label: 'Fixes retested', mark: 'hold', note: 'BUG-1042 waiting' },
-      { label: 'Evidence attached', mark: 'pass', note: '40 of 40' },
+    key: 'coverage',
+    ready: false,
+    title: 'REQ-07 has no test cases',
+    text: 'The retest passed, but a critical requirement has nothing testing it. Readiness is worked out from the record, never ticked by hand.',
+    blockers: [
+      { label: 'Fixed but not retested', ...NONE },
+      { label: 'Open critical defects', ...NONE },
+      { label: 'Critical requirements without tests', mark: 'open', note: 'REQ-07' },
+      { label: 'Failures without a defect', ...NONE },
     ],
   },
   {
     key: 'ready',
-    chip: 'passed',
-    word: 'Ready',
-    title: 'Ready for sign-off',
-    text: 'Every case run, every fix retested, evidence on every result. A named person can now sign the release.',
-    checks: [
-      { label: 'Requirements covered', mark: 'pass', note: '18 of 18' },
-      { label: 'Cases run', mark: 'pass', note: '40 of 40' },
-      { label: 'Fixes retested', mark: 'pass', note: '4 of 4' },
-      { label: 'Evidence attached', mark: 'pass', note: '40 of 40' },
+    ready: true,
+    title: 'Nothing blocking',
+    text: 'A named person can sign off with the evidence attached. Readiness is advice, not approval: a lead can still sign while it is not ready, with a written reason in the report.',
+    blockers: [
+      { label: 'Fixed but not retested', ...NONE },
+      { label: 'Open critical defects', ...NONE },
+      { label: 'Critical requirements without tests', ...NONE },
+      { label: 'Failures without a defect', ...NONE },
     ],
   },
 ]
@@ -60,12 +62,12 @@ function ReleaseCard({ state, live = false }: { state: State; live?: boolean }) 
           <span className="eyebrow">Example release</span>
           <span className="landing-release-name">Checkout 2.4.1</span>
         </span>
-        <StatusChip status={state.chip} word={state.word} />
+        <ReadinessChip readiness={state.ready ? 'ready' : 'not_ready'} draw={live && state.ready} />
       </div>
-      <ul className="landing-checks">
-        {state.checks.map((c) => (
+      <ul className="landing-checks" aria-label="Blockers">
+        {state.blockers.map((c) => (
           <li key={c.label}>
-            <Mark kind={c.mark} draw={state.key === 'ready' && c.mark === 'pass' && c.label === 'Fixes retested'} />
+            <Mark kind={c.mark} />
             <span>{c.label}</span>
             <span className="landing-check-note">{c.note}</span>
           </li>
@@ -82,6 +84,8 @@ export function ReadinessSection() {
   const reduced = useMediaQuery(REDUCED_MOTION)
   const [active, setActive] = useState(0)
   const steps = useRef<(HTMLDivElement | null)[]>([])
+  const pin = useRef<HTMLDivElement>(null)
+  const ready = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (reduced || !('IntersectionObserver' in window)) return
@@ -98,6 +102,28 @@ export function ReadinessSection() {
     return () => io.disconnect()
   }, [reduced])
 
+  // On phones the steps scroll under the pinned card; their top padding is the card's height
+  // (--ready-pin-h), so longer copy cannot slide beneath it.
+  useEffect(() => {
+    const el = pin.current
+    const box = ready.current
+    if (reduced || !el || !box || !('ResizeObserver' in window)) return
+    // Keep the tallest state's height so the steps do not jump as the card changes; start again
+    // when the width changes.
+    let width = 0
+    let tallest = 0
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth !== width) {
+        width = el.offsetWidth
+        tallest = 0
+      }
+      tallest = Math.max(tallest, Math.ceil(el.offsetHeight))
+      box.style.setProperty('--ready-pin-h', `${tallest}px`)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [reduced])
+
   return (
     <section className="landing-section landing-band" id="readiness" aria-labelledby="readiness-title">
       <div className="landing-wrap">
@@ -107,20 +133,23 @@ export function ReadinessSection() {
             Readiness you can read at a glance.
           </h2>
           <p className="landing-lead">
-            A release is Open, on Hold or Ready, worked out from the record, never ticked by hand. Each state says what
-            is missing.
+            A release is Ready or Not ready yet, worked out from the record. When it is not ready, Greenlit lists each
+            blocker and why it blocks.
           </p>
         </div>
 
         {reduced ? (
           <div className="landing-ready-flat">
             {STATES.map((s) => (
-              <ReleaseCard key={s.key} state={s} />
+              <div key={s.key} className="landing-ready-flat-item">
+                <ReleaseCard state={s} />
+                <p className="landing-body">{s.text}</p>
+              </div>
             ))}
           </div>
         ) : (
-          <div className="landing-ready">
-            <div className="landing-ready-pin">
+          <div className="landing-ready" ref={ready}>
+            <div className="landing-ready-pin" ref={pin}>
               <ReleaseCard state={STATES[active]} live />
             </div>
             <div className="landing-ready-steps">
@@ -134,7 +163,7 @@ export function ReadinessSection() {
                   data-active={i === active || undefined}
                   className="landing-ready-step"
                 >
-                  <StatusChip status={s.chip} word={s.word} />
+                  <ReadinessChip readiness={s.ready ? 'ready' : 'not_ready'} />
                   <h3 className="landing-h3">{s.title}</h3>
                   <p className="landing-body">{s.text}</p>
                 </div>

@@ -30,7 +30,7 @@ export function PlanDiff() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load this plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
 
   const set = (next: Record<string, string>) =>
     setParams({ from, to, ...(all ? { all: '1' } : {}), ...next }, { replace: true })

@@ -109,28 +109,37 @@
   padding-inline: var(--space-4);
 }
 .landing-pill {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  max-width: var(--page-max);
+  max-width: 980px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
-  transition:
-    max-width var(--dur-sheet) var(--ease-out),
-    padding var(--dur-sheet) var(--ease-out),
-    background-color var(--dur-collapse) var(--ease-standard),
-    border-color var(--dur-collapse) var(--ease-standard),
-    box-shadow var(--dur-collapse) var(--ease-standard);
 }
-.landing-header[data-scrolled] .landing-pill {
-  max-width: 980px;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-  background: color-mix(in oklab, var(--surface) 88%, transparent);
-  backdrop-filter: blur(12px);
-  border-color: var(--border);
-  box-shadow: var(--shadow-pop);
+/* The surface and hairline live on their own layer, so scrolling changes only its opacity and
+   scaleX: the pill's own size, padding and contents never move. */
+.landing-pill::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scaleX(1.06);
+  transition:
+    opacity var(--dur-enter) var(--ease-standard),
+    transform var(--dur-enter) var(--ease-out);
+}
+/* Solid once scrolled: a surface and a hairline. No glass outside the hero. */
+.landing-header[data-scrolled] .landing-pill::before {
+  opacity: 1;
+  transform: none;
 }
 .landing-home {
   flex: none;
@@ -219,6 +228,13 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* Once the scene is live the poster leaves, so it cannot show through the canvas's feathered edge. */
+.landing-poster {
+  transition: opacity 240ms var(--ease-standard);
+}
+.landing-object[data-live] .landing-poster {
+  opacity: 0;
 }
 .landing-canvas {
   opacity: 0;
@@ -352,11 +368,18 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  opacity: 0.4;
-  transition: opacity var(--dur-collapse) var(--ease-standard);
 }
-.landing-ready-step[data-active] {
-  opacity: 1;
+/* Steps not yet reached dim by colour, not opacity: --fg-3 keeps 4.5:1 on the band. */
+.landing-ready-step .landing-h3,
+.landing-ready-step .landing-body {
+  color: var(--fg-3);
+  transition: color var(--dur-collapse) var(--ease-standard);
+}
+.landing-ready-step[data-active] .landing-h3 {
+  color: var(--fg);
+}
+.landing-ready-step[data-active] .landing-body {
+  color: var(--fg-2);
 }
 .landing-ready-step .chip {
   align-self: flex-start;
@@ -366,28 +389,32 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
 }
+.landing-ready-flat-item > .landing-body {
+  margin-top: var(--space-4);
+}
 .landing-release,
 .landing-draft,
 .landing-sheet,
 .landing-fact {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-3xl);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-2xl);
 }
 .landing-release {
   padding: 28px;
 }
 .landing-release-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
 }
 .landing-release-head > span:first-child {
   display: grid;
 }
 .landing-release-name {
+  white-space: nowrap;
   font-size: var(--text-h3);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-snug);
@@ -431,6 +458,10 @@
   gap: var(--space-3);
   align-items: center;
 }
+.landing-point-icon {
+  flex: none;
+  color: var(--fg-3);
+}
 .landing-draft {
   padding: 28px;
   border-style: dashed;
@@ -468,7 +499,6 @@
 .landing-sheet {
   position: relative;
   padding: 36px;
-  box-shadow: var(--shadow-dialog);
 }
 .landing-sheet-title {
   font-size: var(--text-h3);
@@ -499,7 +529,6 @@
 }
 .landing-fact {
   padding: 28px;
-  box-shadow: var(--shadow-xs);
 }
 
 /* close and footer */
@@ -553,9 +582,9 @@
   }
   /* The pinned card sits under the header; a solid backing hides the steps scrolling beneath. */
   .landing-ready-pin {
-    top: 56px;
+    top: 0;
     z-index: 2;
-    padding-top: var(--space-5);
+    padding-top: calc(56px + var(--space-5));
     background: var(--landing-band);
   }
   .landing-ready-step {
@@ -600,26 +629,37 @@
   .landing-fact {
     padding: var(--space-5);
   }
+  /* Steps start below the pinned card: --ready-pin-h is its measured height (ReadinessSection). */
   .landing-ready-step {
-    padding-top: 260px;
+    padding-top: var(--ready-pin-h, 360px);
   }
   .landing-footer-inner {
     flex-wrap: wrap;
   }
 }
 
-/* ---------- reduced motion: keep fades, drop movement ---------- */
+/* Footer links are tap targets on touch screens. */
+@media (pointer: coarse) {
+  .landing-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- reduced motion: nothing moves or fades ---------- */
 @media (prefers-reduced-motion: reduce) {
   [data-enter] {
-    animation-name: fade-in;
+    animation: none;
   }
-  .landing-pill {
-    transition:
-      background-color var(--dur-collapse) var(--ease-standard),
-      border-color var(--dur-collapse) var(--ease-standard);
+  .landing-pill::before {
+    transition: none;
   }
   .landing-ledger .mark-draw path {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .landing-poster {
+    transition: none;
   }
 }

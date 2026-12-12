@@ -51,7 +51,7 @@ export function ReleasesList() {
           title="No releases yet."
           actions={canCreate ? <Button onClick={() => setCreating(true)}>Create a release</Button> : undefined}
         >
-          A release groups the runs, defects and report for one version you plan to ship. It is signed off here.
+          A release groups the runs, defects and report for one version you plan to ship. Sign-off happens on the release page.
         </EmptyState>
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>

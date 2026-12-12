@@ -57,7 +57,7 @@ export function DefectDetailPage() {
       </div>
     )
   }
-  if (defect.isError) return <ErrorState message="Couldn't load this defect." onRetry={() => defect.refetch()} />
+  if (defect.isError) return <ErrorState message="Couldn't load the defect." onRetry={() => defect.refetch()} />
 
   const d = defect.data
   return (

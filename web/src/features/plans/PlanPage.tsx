@@ -33,7 +33,7 @@ export function PlanPage() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load this plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
   return <PlanRecord projectKey={projectKey} plan={plan.data} />
 }
 

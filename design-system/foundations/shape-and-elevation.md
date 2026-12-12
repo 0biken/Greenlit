@@ -9,8 +9,8 @@
 | `--radius-lg` | 10 px | Text inputs, textareas, drop zones, alerts (Stitch's base `--radius`) |
 | `--radius-xl` | 14 px | Inner panels, menus, popovers, choice cards |
 | `--radius-2xl` | 18 px | Cards and list cards |
-| `--radius-3xl` | 22 px | Dialogs |
-| `--radius-full` | pill | Buttons, chips, search fields, segmented controls, avatars, icon badges |
+| `--radius-3xl` | 22 px | Dialogs; a bottom sheet rounds its top corners only |
+| `--radius-full` | pill | Buttons, chips, search fields, segmented controls, avatars, the tab bar's current-tab pill |
 
 Nested corners: an inner element's radius = outer radius − padding (a 14 px panel inside an
 18 px card with 4 px inset).
@@ -23,6 +23,7 @@ the structure.
 | --- | --- | --- | --- | --- |
 | 0 Canvas | `--bg` | none | none | Page background |
 | 0 Sidebar | `--sidebar` | `--border` on the inner edge | none | App navigation |
+| 0 Phone chrome | `--bg` (top bar), `--surface` (tab bar) | `--border` on the inner edge | none | Top bar, tab bar. Opaque: no blur, no glass |
 | 1 Raised | `--surface` | `--border` | `--shadow-xs` | Cards, list cards, inputs, secondary buttons |
 | 2 Floating | `--popover` | `--border` | `--shadow-pop` | Menus, popovers, the command palette |
 | 3 Modal | `--popover` | `--border` | `--shadow-dialog` | Dialogs, bottom sheets |

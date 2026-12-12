@@ -33,7 +33,7 @@ export function DraftReview() {
   if (source.error instanceof ApiError && source.error.isNotFound) return <NotFound />
   if (source.isPending) return <SkeletonRows rows={6} />
   if (source.isError && !source.data) {
-    return <ErrorState message="Couldn't load this document." onRetry={() => source.refetch()} />
+    return <ErrorState message="Couldn't load the document." onRetry={() => source.refetch()} />
   }
   return <Review projectKey={projectKey} source={source.data} />
 }

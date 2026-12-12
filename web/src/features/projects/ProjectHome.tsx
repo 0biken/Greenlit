@@ -47,7 +47,7 @@ export function ProjectHome() {
       </div>
     )
   }
-  if (summary.isError) return <ErrorState message="Couldn't load this project." onRetry={() => summary.refetch()} />
+  if (summary.isError) return <ErrorState message="Couldn't load the project." onRetry={() => summary.refetch()} />
 
   const s: ProjectSummary = { ...summary.data, name: project?.name ?? summary.data.name, client_name: project?.client_name ?? summary.data.client_name }
   return (
