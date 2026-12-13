@@ -295,10 +295,34 @@ def assign_defect(defect: Defect, actor, assignee) -> Defect:
 
 
 def tell_assignee(defect: Defect, now) -> None:
-    """A notification record for the assignee. Delivery (email, in-app list) reads these rows;
-    the cycle is the assignment time, so a later reassignment back to them tells them again."""
+    """A notification record for the assignee, plus an immediate email (P0-2 / SEC §10:
+    IDs, title and link only, never steps or evidence). The cycle is the assignment time,
+    so a later reassignment back to them tells them again."""
+    from django.conf import settings
+
+    from apps.core.email import send_transactional_email
     from apps.inbox.models import NotificationLevel
     from apps.inbox.reminders import notify_once
+
+    assignee = defect.assignee
+
+    def _email() -> None:
+        if assignee is None or assignee.notification_email_undeliverable:
+            return
+        display_id = f"BUG-{defect.display_no}"
+        base = settings.FRONTEND_URL.rstrip("/")
+        url = f"{base}/{defect.project.key.lower()}/bugs/{defect.display_no}"
+        send_transactional_email(
+            f"Greenlit: {display_id} assigned to you",
+            "\n".join(
+                [
+                    f"{display_id} ({defect.project.key}): {defect.title}",
+                    "",
+                    f"Open in Greenlit: {url}",
+                ]
+            ),
+            assignee.email,
+        )
 
     notify_once(
         defect.org_id,
@@ -308,6 +332,7 @@ def tell_assignee(defect: Defect, now) -> None:
         defect.pk,
         defect.assigned_at.isoformat() if defect.assigned_at else now.isoformat(),
         now,
+        email=_email,
     )
 
 

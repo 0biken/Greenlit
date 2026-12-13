@@ -71,6 +71,38 @@ export const sampleHandlers = [
     return HttpResponse.json({ display_id: id, outcome }, { status: 201 })
   }),
 
+  http.get('/api/projects/:key/metrics/', async () => {
+    await wait()
+    return HttpResponse.json({
+      open_defects: 4,
+      awaiting_retest: 2,
+      verified_defects: 1,
+      escaped_closures: 1,
+      avg_retest_lag_hours: 14.5,
+      reminder_action_rate_72h: 82.0,
+    })
+  }),
+
+  http.get('/api/ai/usage/', async () => {
+    await wait()
+    return HttpResponse.json({
+      used: 142,
+      allowance: 2000,
+      left: 1858,
+      resets_on: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+      tokens_per_credit: 1000,
+      by_feature: [
+        { feature: 'draft_requirements', calls: 4, tokens_in: 68000, tokens_out: 14000, credits: 82 },
+        { feature: 'draft_defect', calls: 3, tokens_in: 48000, tokens_out: 12000, credits: 60 },
+      ],
+    })
+  }),
+
+  http.get('/api/search/', async () => {
+    await wait()
+    return HttpResponse.json([])
+  }),
+
   http.get('/api/projects/:key/summary/', async ({ params }) => {
     await wait()
     const key = String(params.key).toUpperCase()

@@ -3,6 +3,22 @@ info:
   title: Greenlit API
   version: 0.1.0
 paths:
+  /api/ai/usage/:
+    get:
+      operationId: ai_usage_retrieve
+      description: Current month's AI credit usage, allowance, and per-feature breakdown
+        for this org.
+      tags:
+      - ai
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiUsage'
+          description: ''
   /api/csrf/:
     get:
       operationId: csrf_retrieve
@@ -377,6 +393,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+    patch:
+      operationId: me_partial_update
+      description: The signed-in user and their own memberships. Works before an organisation
+        is chosen.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/me/delete/:
+    post:
+      operationId: me_delete_create
+      description: 'Self-serve account deletion (M9-08): end sessions, scrub PII,
+        soft-delete memberships.'
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/me/export/:
+    get:
+      operationId: me_export_retrieve
+      description: Download the signed-in user's own account data as JSON (M9-08).
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportPayload'
+          description: ''
   /api/members/:
     get:
       operationId: members_list
@@ -467,6 +536,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CurrentOrganisation'
+          description: ''
+  /api/org/export/:
+    get:
+      operationId: org_export_retrieve
+      description: Download the current organisation's records and audit log as JSON
+        (M9-08).
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportPayload'
           description: ''
   /api/orgs/:
     post:
@@ -1679,6 +1764,27 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/projects/{key}/metrics/:
+    get:
+      operationId: projects_metrics_retrieve
+      description: Operational QA health metrics for a project (M6-09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMetrics'
+          description: ''
   /api/projects/{key}/plans/:
     get:
       operationId: projects_plans_list
@@ -3684,6 +3790,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectSummary'
           description: ''
+  /api/search/:
+    get:
+      operationId: search_list
+      description: Search requirements, test cases, defects, releases, and change
+        requests in this org.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+      tags:
+      - search
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+          description: ''
   /api/sessions/end-all/:
     post:
       operationId: sessions_end_all_create
@@ -3782,6 +3911,31 @@ components:
       - at
       - refs
       - text
+    AiUsage:
+      type: object
+      properties:
+        used:
+          type: integer
+        allowance:
+          type: integer
+        left:
+          type: integer
+        resets_on:
+          type: string
+          format: date-time
+        tokens_per_credit:
+          type: integer
+        by_feature:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureUsage'
+      required:
+      - allowance
+      - by_feature
+      - left
+      - resets_on
+      - tokens_per_credit
+      - used
     Approve:
       type: object
       properties:
@@ -4731,6 +4885,37 @@ components:
       - mime
       - name
       - state
+    ExportPayload:
+      type: object
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+        records:
+          type: object
+          additionalProperties: {}
+      required:
+      - exported_at
+      - records
+    FeatureUsage:
+      type: object
+      properties:
+        feature:
+          type: string
+        calls:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        credits:
+          type: integer
+      required:
+      - calls
+      - credits
+      - feature
+      - tokens_in
+      - tokens_out
     FieldEnum:
       enum:
       - title
@@ -5146,6 +5331,8 @@ components:
           format: email
         name:
           type: string
+        time_zone:
+          type: string
         mfa_enabled:
           type: boolean
         memberships:
@@ -5158,6 +5345,7 @@ components:
       - memberships
       - mfa_enabled
       - name
+      - time_zone
     Member:
       type: object
       properties:
@@ -5411,6 +5599,15 @@ components:
         area:
           type: string
           maxLength: 80
+    PatchedMeUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        time_zone:
+          type: string
+          maxLength: 64
     PatchedProjectUpdate:
       type: object
       properties:
@@ -5813,6 +6010,32 @@ components:
           format: uuid
       required:
       - user_id
+    ProjectMetrics:
+      type: object
+      properties:
+        open_defects:
+          type: integer
+        awaiting_retest:
+          type: integer
+        verified_defects:
+          type: integer
+        escaped_closures:
+          type: integer
+        avg_retest_lag_hours:
+          type: number
+          format: double
+          nullable: true
+        reminder_action_rate_72h:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - avg_retest_lag_hours
+      - awaiting_retest
+      - escaped_closures
+      - open_defects
+      - reminder_action_rate_72h
+      - verified_defects
     ProjectSummary:
       type: object
       properties:
@@ -6988,6 +7211,39 @@ components:
       required:
       - file_id
       - title
+    SearchResult:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SearchResultKindEnum'
+        display_id:
+          type: string
+        title:
+          type: string
+        project_key:
+          type: string
+        url:
+          type: string
+      required:
+      - display_id
+      - kind
+      - project_key
+      - title
+      - url
+    SearchResultKindEnum:
+      enum:
+      - defect
+      - requirement
+      - case
+      - release
+      - change
+      type: string
+      description: |-
+        * `defect` - defect
+        * `requirement` - requirement
+        * `case` - case
+        * `release` - release
+        * `change` - change
     SeverityEnum:
       enum:
       - critical

@@ -1,0 +1,157 @@
+# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + Redis).
+# Pair with Vercel (web/vercel.json) for the React SPA if you choose Render + Vercel over a VPS.
+# Fill the `sync: false` credentials in the Render dashboard after connecting the repo.
+
+services:
+  - type: web
+    name: greenlit-api
+    runtime: docker
+    dockerfilePath: ./docker/production/Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: NUM_PROXIES
+        value: "1"
+      - key: FEATURE_FLAGS
+        value: plan,shot,imp,tc,run,def,inb,rpt,chg
+      - key: AI_PROVIDER
+        value: apps.ai.providers.GeminiProvider
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      - key: FILE_STORAGE_BACKEND
+        value: s3
+      - key: MALWARE_SCANNER
+        value: stub
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      # Credentials to fill in Render dashboard:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      # Use the restricted greenlit_app role here (never greenlit_owner); run migrations separately as greenlit_owner.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+      - key: CACHE_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_WEBHOOK_SECRET
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FILE_STORAGE_BUCKET
+        sync: false
+      - key: FILE_STORAGE_ENDPOINT
+        sync: false
+      - key: FILE_STORAGE_REGION
+        sync: false
+      - key: FILE_STORAGE_ACCESS_KEY
+        sync: false
+      - key: FILE_STORAGE_SECRET_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: worker
+    name: greenlit-worker
+    runtime: docker
+    dockerfilePath: ./docker/production/Dockerfile.api
+    dockerContext: .
+    dockerCommand: celery -A config worker --loglevel=info --concurrency=2
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: FEATURE_FLAGS
+        value: plan,shot,imp,tc,run,def,inb,rpt,chg
+      - key: AI_PROVIDER
+        value: apps.ai.providers.GeminiProvider
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      - key: FILE_STORAGE_BACKEND
+        value: s3
+      - key: MALWARE_SCANNER
+        value: stub
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+      - key: CACHE_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FILE_STORAGE_BUCKET
+        sync: false
+      - key: FILE_STORAGE_ENDPOINT
+        sync: false
+      - key: FILE_STORAGE_REGION
+        sync: false
+      - key: FILE_STORAGE_ACCESS_KEY
+        sync: false
+      - key: FILE_STORAGE_SECRET_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: worker
+    name: greenlit-beat
+    runtime: docker
+    dockerfilePath: ./docker/production/Dockerfile.api
+    dockerContext: .
+    dockerCommand: celery -A config beat --loglevel=info
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+      - key: CACHE_URL
+        fromService:
+          type: redis
+          name: greenlit-redis
+          property: connectionString
+
+  - type: redis
+    name: greenlit-redis
+    plan: starter
+    ipAllowList: []

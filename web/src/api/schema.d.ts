@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/ai/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Current month's AI credit usage, allowance, and per-feature breakdown for this org. */
+        get: operations["ai_usage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/csrf/": {
         parameters: {
             query?: never;
@@ -272,6 +289,41 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** @description The signed-in user and their own memberships. Works before an organisation is chosen. */
+        patch: operations["me_partial_update"];
+        trace?: never;
+    };
+    "/api/me/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Self-serve account deletion (M9-08): end sessions, scrub PII, soft-delete memberships. */
+        post: operations["me_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download the signed-in user's own account data as JSON (M9-08). */
+        get: operations["me_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -319,6 +371,23 @@ export interface paths {
         };
         /** @description The organisation named by the X-Org header, with the caller's role in it. */
         get: operations["org_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download the current organisation's records and audit log as JSON (M9-08). */
+        get: operations["org_export_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -787,6 +856,23 @@ export interface paths {
         post?: never;
         /** @description Take someone off the project. They stay in the organisation. */
         delete: operations["projects_members_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operational QA health metrics for a project (M6-09). */
+        get: operations["projects_metrics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1644,6 +1730,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Search requirements, test cases, defects, releases, and change requests in this org. */
+        get: operations["search_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/end-all/": {
         parameters: {
             query?: never;
@@ -1715,6 +1818,15 @@ export interface components {
             actor: string;
             text: string;
             refs: string[];
+        };
+        AiUsage: {
+            used: number;
+            allowance: number;
+            left: number;
+            /** Format: date-time */
+            resets_on: string;
+            tokens_per_credit: number;
+            by_feature: components["schemas"]["FeatureUsage"][];
         };
         Approve: {
             /** @default false */
@@ -2061,6 +2173,20 @@ export interface components {
             mime: string;
             state: string;
         };
+        ExportPayload: {
+            /** Format: date-time */
+            exported_at: string;
+            records: {
+                [key: string]: unknown;
+            };
+        };
+        FeatureUsage: {
+            feature: string;
+            calls: number;
+            tokens_in: number;
+            tokens_out: number;
+            credits: number;
+        };
         /**
          * @description * `title` - title
          *     * `preconditions` - preconditions
@@ -2240,6 +2366,7 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            time_zone: string;
             mfa_enabled: boolean;
             memberships: components["schemas"]["MembershipSummary"][];
         };
@@ -2355,6 +2482,10 @@ export interface components {
             owner_id?: string | null;
             release?: string | null;
             area?: string;
+        };
+        PatchedMeUpdate: {
+            name?: string;
+            time_zone?: string;
         };
         PatchedProjectUpdate: {
             name?: string;
@@ -2510,6 +2641,16 @@ export interface components {
         ProjectMemberAdd: {
             /** Format: uuid */
             user_id: string;
+        };
+        ProjectMetrics: {
+            open_defects: number;
+            awaiting_retest: number;
+            verified_defects: number;
+            escaped_closures: number;
+            /** Format: double */
+            avg_retest_lag_hours: number | null;
+            /** Format: double */
+            reminder_action_rate_72h: number | null;
         };
         ProjectSummary: {
             key: string;
@@ -2988,6 +3129,22 @@ export interface components {
             file_id: string;
             title: string;
         };
+        SearchResult: {
+            kind: components["schemas"]["SearchResultKindEnum"];
+            display_id: string;
+            title: string;
+            project_key: string;
+            url: string;
+        };
+        /**
+         * @description * `defect` - defect
+         *     * `requirement` - requirement
+         *     * `case` - case
+         *     * `release` - release
+         *     * `change` - change
+         * @enum {string}
+         */
+        SearchResultKindEnum: "defect" | "requirement" | "case" | "release" | "change";
         /**
          * @description * `critical` - Critical
          *     * `high` - High
@@ -3337,6 +3494,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_usage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsage"];
+                };
+            };
+        };
+    };
     csrf_retrieve: {
         parameters: {
             query?: never;
@@ -3726,6 +3902,68 @@ export interface operations {
             };
         };
     };
+    me_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMeUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMeUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedMeUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportPayload"];
+                };
+            };
+        };
+    };
     members_list: {
         parameters: {
             query?: never;
@@ -3822,6 +4060,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentOrganisation"];
+                };
+            };
+        };
+    };
+    org_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportPayload"];
                 };
             };
         };
@@ -4768,6 +5025,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    projects_metrics_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMetrics"];
+                };
             };
         };
     };
@@ -6298,6 +6576,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectSummary"];
+                };
+            };
+        };
+    };
+    search_list: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"][];
                 };
             };
         };

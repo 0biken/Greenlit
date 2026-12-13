@@ -226,6 +226,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 24 * 60 * 60,  # nightly
         "args": ["stale_check"],
     },
+    "purge": {
+        "task": "greenlit.for_each_org",
+        "schedule": 24 * 60 * 60,  # nightly 30-day soft-delete purge (M9-07)
+        "args": ["purge"],
+    },
 }
 
 # Feature flags (apps/core/flags.py). Empty by default: a module is off until a deployment lists it.

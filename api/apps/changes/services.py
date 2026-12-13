@@ -214,8 +214,32 @@ def decide(change: ChangeRequest, actor, *, approve: bool, reason: str = "") -> 
 
 
 def _tell(task: ChangeTask, now) -> None:
-    """The assignee is told once per assignment, as for bugs (`defects.status.tell_assignee`)."""
+    """The assignee is told once per assignment, as for bugs (`defects.status.tell_assignee`),
+    with an immediate email carrying only IDs, titles and links (SEC §10)."""
+    from django.conf import settings
+
+    from apps.core.email import send_transactional_email
     from apps.inbox.reminders import notify_once
+
+    assignee = task.assignee
+
+    def _email() -> None:
+        if assignee is None or assignee.notification_email_undeliverable:
+            return
+        change = task.change_request
+        display_id = cr_id(change)
+        url = f"{settings.FRONTEND_URL.rstrip('/')}/{change.project.key.lower()}/changes"
+        send_transactional_email(
+            f"Greenlit: {display_id} task assigned to you",
+            "\n".join(
+                [
+                    f"{display_id} ({change.project.key}): {task.title}",
+                    "",
+                    f"Open in Greenlit: {url}",
+                ]
+            ),
+            assignee.email,
+        )
 
     notify_once(
         task.org_id,
@@ -225,6 +249,7 @@ def _tell(task: ChangeTask, now) -> None:
         task.pk,
         task.assigned_at.isoformat() if task.assigned_at else now.isoformat(),
         now,
+        email=_email,
     )
 
 
