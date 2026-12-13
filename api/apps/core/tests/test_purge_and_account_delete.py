@@ -65,7 +65,7 @@ def test_delete_me_anonymizes_account_and_ends_session():
 
 
 def as_app_role():
-    """CI connects as a superuser, which skips row-level security. The running app does not."""
+    """The role the running app uses: it has fewer table privileges than the owner."""
     with connection.cursor() as cursor:
         cursor.execute("SET LOCAL ROLE greenlit_app")
 
