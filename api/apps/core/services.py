@@ -109,7 +109,7 @@ def invite_member(inviter: Membership, org: Organisation, email: str, role: str)
     if role == Role.OWNER and inviter.role != Role.OWNER:
         raise ServiceError("Only an owner can invite another owner.", code="forbidden")
     if Membership.objects.filter(
-        user__email__iexact=email, status=MembershipStatus.ACTIVE
+        org_id=org.pk, user__email__iexact=email, status=MembershipStatus.ACTIVE
     ).exists():
         raise ServiceError("That person is already a member.")
 
@@ -117,7 +117,7 @@ def invite_member(inviter: Membership, org: Organisation, email: str, role: str)
     with transaction.atomic():
         # A new invitation replaces any earlier pending one for the same address.
         Invitation.objects.filter(
-            email=email, accepted_at__isnull=True, revoked_at__isnull=True
+            org_id=org.pk, email=email, accepted_at__isnull=True, revoked_at__isnull=True
         ).update(revoked_at=timezone.now())
         invitation = Invitation.objects.create(
             org_id=org.pk,
@@ -171,7 +171,7 @@ def accept_invitation(user: User, token: str) -> Membership:
 
     with org_scope(org_id, user.pk):
         invitation = Invitation.objects.get(token_hash=token_hash)
-        membership = Membership.objects.filter(user=user).first()
+        membership = Membership.objects.filter(org_id=org_id, user=user).first()
         before = {"role": membership.role, "status": membership.status} if membership else {}
         if membership is None:
             membership = Membership.objects.create(

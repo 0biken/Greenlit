@@ -13,6 +13,7 @@ from apps.core.flags import enabled_flags
 from apps.core.mfa import roles_requiring_mfa, user_has_mfa
 from apps.core.models import Membership, Organisation
 from apps.core.policy import Action, AuthenticatedOnly, Public, requires
+from apps.core.tenancy import scoped
 
 
 class HealthSerializer(serializers.Serializer):
@@ -96,9 +97,15 @@ def me(request):
         if changed:
             request.user.save(update_fields=[*changed, "updated_at"])
 
-    memberships = list(Membership.objects.filter(user_id=request.user.pk).order_by("created_at"))
+    # Outside any organisation, even if the request named one: these are all of their own.
+    with scoped(user_id=request.user.pk):
+        memberships = list(
+            Membership.objects.filter(user_id=request.user.pk).order_by("created_at")
+        )
+        orgs = {
+            o.pk: o for o in Organisation.objects.filter(id__in=[m.org_id for m in memberships])
+        }
     has_mfa, must_use_mfa = user_has_mfa(request.user), roles_requiring_mfa()
-    orgs = {o.pk: o for o in Organisation.objects.filter(id__in=[m.org_id for m in memberships])}
     data = {
         "id": request.user.pk,
         "email": request.user.email,
