@@ -1,5 +1,47 @@
 /* Settings page: members, invitations, and per-project thresholds */
 
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 28px;
+  padding-bottom: 12px;
+  border-bottom: var(--hairline);
+}
+.settings-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+.settings-tab:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+.settings-tab.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+.settings-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+.settings-kv dt {
+  margin-bottom: 4px;
+}
+.settings-kv dd {
+  margin: 0;
+  font-size: 15px;
+}
+
 .settings-stack {
   display: grid;
   gap: 44px;
