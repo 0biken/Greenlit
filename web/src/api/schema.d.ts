@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/ai/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Current month's AI credit usage, allowance, and per-feature breakdown for this org. */
+        get: operations["ai_usage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/csrf/": {
         parameters: {
             query?: never;
@@ -272,7 +289,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description The signed-in user and their own memberships. Works before an organisation is chosen. */
+        patch: operations["me_partial_update"];
         trace?: never;
     };
     "/api/members/": {
@@ -1716,6 +1734,15 @@ export interface components {
             text: string;
             refs: string[];
         };
+        AiUsage: {
+            used: number;
+            allowance: number;
+            left: number;
+            /** Format: date-time */
+            resets_on: string;
+            tokens_per_credit: number;
+            by_feature: components["schemas"]["FeatureUsage"][];
+        };
         Approve: {
             /** @default false */
             major: boolean;
@@ -2061,6 +2088,13 @@ export interface components {
             mime: string;
             state: string;
         };
+        FeatureUsage: {
+            feature: string;
+            calls: number;
+            tokens_in: number;
+            tokens_out: number;
+            credits: number;
+        };
         /**
          * @description * `title` - title
          *     * `preconditions` - preconditions
@@ -2240,6 +2274,7 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            time_zone: string;
             mfa_enabled: boolean;
             memberships: components["schemas"]["MembershipSummary"][];
         };
@@ -2355,6 +2390,10 @@ export interface components {
             owner_id?: string | null;
             release?: string | null;
             area?: string;
+        };
+        PatchedMeUpdate: {
+            name?: string;
+            time_zone?: string;
         };
         PatchedProjectUpdate: {
             name?: string;
@@ -3337,6 +3376,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_usage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsage"];
+                };
+            };
+        };
+    };
     csrf_retrieve: {
         parameters: {
             query?: never;
@@ -3715,6 +3773,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMeUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMeUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedMeUpdate"];
+            };
+        };
         responses: {
             200: {
                 headers: {

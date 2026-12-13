@@ -41,6 +41,18 @@
   margin: 0;
   font-size: 15px;
 }
+.settings-meter {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  overflow: hidden;
+}
+.settings-meter-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  transition: width 240ms ease;
+}
 
 .settings-stack {
   display: grid;

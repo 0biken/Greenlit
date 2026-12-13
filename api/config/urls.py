@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.ai import views as ai_views
 from apps.changes import views as change_views
 from apps.core import views_jobs, views_orgs
 from apps.core.views import (
@@ -35,6 +36,7 @@ urlpatterns = [
     path("api/me/", me, name="me"),
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
+    path("api/ai/usage/", ai_views.ai_usage, name="ai-usage"),
     path("api/orgs/", views_orgs.create_organisation, name="create-organisation"),
     path("api/invites/", views_orgs.invite, name="invite"),
     path("api/invites/accept/", views_orgs.accept_invite, name="accept-invite"),

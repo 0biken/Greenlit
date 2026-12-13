@@ -1,3 +1,5 @@
+from zoneinfo import available_timezones
+
 from allauth.usersessions.models import UserSession
 from django.contrib.auth import logout
 from django.middleware.csrf import get_token
@@ -57,15 +59,43 @@ class MeSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     email = serializers.EmailField()
     name = serializers.CharField()
+    time_zone = serializers.CharField()
     mfa_enabled = serializers.BooleanField()
     memberships = MembershipSummarySerializer(many=True)
 
 
-@extend_schema(responses=MeSerializer)
-@api_view(["GET"])
+class MeUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    time_zone = serializers.CharField(max_length=64, required=False)
+
+    def validate_time_zone(self, value: str) -> str:
+        cleaned = value.strip()
+        if cleaned not in available_timezones():
+            raise serializers.ValidationError(
+                "Choose a valid IANA time zone (for example UTC or Africa/Lagos)."
+            )
+        return cleaned
+
+
+@extend_schema(methods=["GET"], responses=MeSerializer)
+@extend_schema(methods=["PATCH"], request=MeUpdateSerializer, responses=MeSerializer)
+@api_view(["GET", "PATCH"])
 @permission_classes([AuthenticatedOnly])
 def me(request):
     """The signed-in user and their own memberships. Works before an organisation is chosen."""
+    if request.method == "PATCH":
+        body = MeUpdateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        changed: list[str] = []
+        if "name" in body.validated_data:
+            request.user.name = body.validated_data["name"].strip()
+            changed.append("name")
+        if "time_zone" in body.validated_data:
+            request.user.time_zone = body.validated_data["time_zone"]
+            changed.append("time_zone")
+        if changed:
+            request.user.save(update_fields=[*changed, "updated_at"])
+
     memberships = list(Membership.objects.filter(user_id=request.user.pk).order_by("created_at"))
     has_mfa, must_use_mfa = user_has_mfa(request.user), roles_requiring_mfa()
     orgs = {o.pk: o for o in Organisation.objects.filter(id__in=[m.org_id for m in memberships])}
@@ -73,6 +103,7 @@ def me(request):
         "id": request.user.pk,
         "email": request.user.email,
         "name": request.user.name,
+        "time_zone": request.user.time_zone,
         "mfa_enabled": has_mfa,
         "memberships": [
             {

@@ -37,6 +37,7 @@ import type {
 import type { components } from './schema'
 
 export type Me = components['schemas']['Me']
+export type AiUsage = components['schemas']['AiUsage']
 export type Project = components['schemas']['Project']
 export type Member = components['schemas']['Member']
 
@@ -56,6 +57,7 @@ const org = () => getCurrentOrg() ?? '-'
 
 export const keys = {
   me: ['me'] as const,
+  aiUsage: () => ['org', org(), 'ai-usage'] as const,
   projects: () => ['org', org(), 'projects'] as const,
   projectDetail: (key: string) => ['org', org(), 'project', key, 'detail'] as const,
   members: () => ['org', org(), 'members'] as const,
@@ -94,6 +96,20 @@ export const keys = {
 
 export const useMe = (enabled = true) =>
   useQuery({ queryKey: keys.me, queryFn: () => api<Me>('/api/me/', { noOrg: true }), enabled })
+
+export function useUpdateMe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name?: string; time_zone?: string }) =>
+      api<Me>('/api/me/', { method: 'PATCH', body, noOrg: true }),
+    onSuccess: (updated) => {
+      qc.setQueryData(keys.me, updated)
+    },
+  })
+}
+
+export const useAiUsage = () =>
+  useQuery({ queryKey: keys.aiUsage(), queryFn: () => api<AiUsage>('/api/ai/usage/') })
 
 export const useProjects = () => useQuery({ queryKey: keys.projects(), queryFn: () => api<Project[]>('/api/projects/') })
 

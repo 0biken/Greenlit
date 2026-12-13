@@ -24,6 +24,7 @@ export const ME = {
   id: '00000000-0000-4000-8000-0000000000aa',
   email: 'ada@karmagroups.example',
   name: 'Ada Okafor',
+  time_zone: 'Africa/Lagos',
   mfa_enabled: true,
   memberships: [{ organisation: ORG, role: 'owner', status: 'active', needs_mfa: false }],
 }

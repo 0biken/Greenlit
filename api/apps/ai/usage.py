@@ -11,7 +11,7 @@ from functools import partial
 from math import ceil
 
 from django.conf import settings
-from django.db.models import Sum
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from apps.ai.models import AiCall, CallOutcome
@@ -60,6 +60,36 @@ def usage(org_id, now: datetime | None = None) -> Usage:
         allowance=organisation.ai_allowance or settings.AI_DEFAULT_ALLOWANCE,
         resets_on=_next_period(now),
     )
+
+
+def usage_breakdown(org_id, now: datetime | None = None) -> list[dict]:
+    """Per-feature AI call and credit totals for the current calendar month (M9-09)."""
+    now = now or timezone.now()
+    rows = (
+        AiCall.objects.filter(org_id=org_id, created_at__gte=_period_start(now))
+        .exclude(outcome=CallOutcome.REUSED)
+        .values("feature")
+        .annotate(
+            calls=Count("id"),
+            tokens_in=Sum("tokens_in"),
+            tokens_out=Sum("tokens_out"),
+        )
+        .order_by("feature")
+    )
+    out: list[dict] = []
+    for row in rows:
+        tokens_in = row["tokens_in"] or 0
+        tokens_out = row["tokens_out"] or 0
+        out.append(
+            {
+                "feature": row["feature"],
+                "calls": row["calls"],
+                "tokens_in": tokens_in,
+                "tokens_out": tokens_out,
+                "credits": ceil((tokens_in + tokens_out) / settings.AI_TOKENS_PER_CREDIT),
+            }
+        )
+    return out
 
 
 class AllowanceUsedUp(ServiceError):

@@ -3,6 +3,22 @@ info:
   title: Greenlit API
   version: 0.1.0
 paths:
+  /api/ai/usage/:
+    get:
+      operationId: ai_usage_retrieve
+      description: Current month's AI credit usage, allowance, and per-feature breakdown
+        for this org.
+      tags:
+      - ai
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiUsage'
+          description: ''
   /api/csrf/:
     get:
       operationId: csrf_retrieve
@@ -368,6 +384,32 @@ paths:
         is chosen.
       tags:
       - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+    patch:
+      operationId: me_partial_update
+      description: The signed-in user and their own memberships. Works before an organisation
+        is chosen.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdate'
       security:
       - cookieAuth: []
       responses:
@@ -3782,6 +3824,31 @@ components:
       - at
       - refs
       - text
+    AiUsage:
+      type: object
+      properties:
+        used:
+          type: integer
+        allowance:
+          type: integer
+        left:
+          type: integer
+        resets_on:
+          type: string
+          format: date-time
+        tokens_per_credit:
+          type: integer
+        by_feature:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureUsage'
+      required:
+      - allowance
+      - by_feature
+      - left
+      - resets_on
+      - tokens_per_credit
+      - used
     Approve:
       type: object
       properties:
@@ -4731,6 +4798,25 @@ components:
       - mime
       - name
       - state
+    FeatureUsage:
+      type: object
+      properties:
+        feature:
+          type: string
+        calls:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        credits:
+          type: integer
+      required:
+      - calls
+      - credits
+      - feature
+      - tokens_in
+      - tokens_out
     FieldEnum:
       enum:
       - title
@@ -5146,6 +5232,8 @@ components:
           format: email
         name:
           type: string
+        time_zone:
+          type: string
         mfa_enabled:
           type: boolean
         memberships:
@@ -5158,6 +5246,7 @@ components:
       - memberships
       - mfa_enabled
       - name
+      - time_zone
     Member:
       type: object
       properties:
@@ -5411,6 +5500,15 @@ components:
         area:
           type: string
           maxLength: 80
+    PatchedMeUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        time_zone:
+          type: string
+          maxLength: 64
     PatchedProjectUpdate:
       type: object
       properties:

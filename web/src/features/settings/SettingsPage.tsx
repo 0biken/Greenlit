@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useParams } from 'react-router'
 import {
   serverMessage,
+  useAiUsage,
   useChangeMemberRole,
   useInviteMember,
   useInvites,
@@ -10,6 +11,7 @@ import {
   useProjects,
   useRemoveMember,
   useRevokeInvite,
+  useUpdateMe,
   useUpdateProject,
   type Member,
   type ProjectDetail,
@@ -489,6 +491,34 @@ function ProjectSettingsForm({ project }: { project: ProjectDetail }) {
 }
 
 function AiUsageSection({ orgName }: { orgName: string }) {
+  const usage = useAiUsage()
+
+  if (usage.isPending) {
+    return (
+      <section aria-labelledby="ai-usage-h">
+        <h2 id="ai-usage-h" className="overline dash-h">
+          AI usage &amp; allowance
+        </h2>
+        <SkeletonRows rows={3} />
+      </section>
+    )
+  }
+
+  if (usage.isError) {
+    return (
+      <section aria-labelledby="ai-usage-h">
+        <h2 id="ai-usage-h" className="overline dash-h">
+          AI usage &amp; allowance
+        </h2>
+        <ErrorState message="Couldn't load AI usage." onRetry={() => usage.refetch()} />
+      </section>
+    )
+  }
+
+  const u = usage.data
+  const pct = u.allowance > 0 ? Math.min(100, Math.round((u.used / u.allowance) * 100)) : 0
+  const resets = new Date(u.resets_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
   return (
     <section aria-labelledby="ai-usage-h">
       <h2 id="ai-usage-h" className="overline dash-h">
@@ -496,42 +526,99 @@ function AiUsageSection({ orgName }: { orgName: string }) {
       </h2>
       <div className="settings-form">
         <p>
-          <strong>{orgName}</strong> tracks every AI drafting call (requirements, test cases, screenshot ideas, bug
-          write-ups, release reports, and change plans) against its monthly credit allowance.
+          <strong>{orgName}</strong> has used{' '}
+          <span className="mono">
+            {u.used.toLocaleString()} / {u.allowance.toLocaleString()}
+          </span>{' '}
+          AI credits this month ({pct}%). Allowance resets on <strong>{resets}</strong>.
         </p>
+        <div
+          className="settings-meter"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Monthly AI credit usage"
+        >
+          <div className="settings-meter-fill" style={{ width: `${pct}%` }} />
+        </div>
         <dl className="settings-kv">
           <div>
-            <dt className="overline">Default monthly allowance</dt>
-            <dd className="mono">2,000 credits</dd>
+            <dt className="overline">Credits remaining</dt>
+            <dd className="mono">{u.left.toLocaleString()}</dd>
+          </div>
+          <div>
+            <dt className="overline">Credit size</dt>
+            <dd className="mono">{u.tokens_per_credit.toLocaleString()} tokens / credit</dd>
           </div>
           <div>
             <dt className="overline">Rate limit</dt>
-            <dd className="mono">60 AI jobs / hour per organisation</dd>
+            <dd className="mono">60 AI jobs / hour</dd>
           </div>
         </dl>
-        <p className="faint small">
-          Detailed per-feature usage charts and cost rollups arrive with the hourly usage rollup (M9-09).
-        </p>
+
+        {u.by_feature.length ? (
+          <div>
+            <h3 className="overline dash-h">This month by feature</h3>
+            <ul className="ledger settings-list">
+              {u.by_feature.map((row) => (
+                <li key={row.feature} className="ledger-row">
+                  <span className="ledger-margin mono">{row.credits} cr</span>
+                  <span className="ledger-body settings-member-row">
+                    <span className="settings-member-name mono">{row.feature}</span>
+                    <span className="faint small mono">
+                      {row.calls} {row.calls === 1 ? 'call' : 'calls'} · {(row.tokens_in + row.tokens_out).toLocaleString()} tok
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="faint small">No AI calls recorded this month yet.</p>
+        )}
       </div>
     </section>
   )
 }
 
+const COMMON_TIME_ZONES = [
+  'UTC',
+  'Africa/Lagos',
+  'Europe/London',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Chicago',
+  'America/Los_Angeles',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Singapore',
+]
+
 function ProfileSection() {
   const { me, membership } = useOrg()
+  const update = useUpdateMe()
   const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  const [name, setName] = useState(me.name)
+  const [timeZone, setTimeZone] = useState(me.time_zone || 'UTC')
+  const [saved, setSaved] = useState(false)
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setSaved(false)
+    update.mutate(
+      { name: name.trim(), time_zone: timeZone.trim() },
+      { onSuccess: () => setSaved(true) },
+    )
+  }
 
   return (
     <section aria-labelledby="profile-h">
       <h2 id="profile-h" className="overline dash-h">
         Your profile
       </h2>
-      <div className="settings-form">
+      <form className="settings-form" onSubmit={submit}>
         <dl className="settings-kv">
-          <div>
-            <dt className="overline">Name</dt>
-            <dd>{me.name || 'Not set'}</dd>
-          </div>
           <div>
             <dt className="overline">Email</dt>
             <dd className="mono">{me.email}</dd>
@@ -539,10 +626,6 @@ function ProfileSection() {
           <div>
             <dt className="overline">Role in {membership.organisation.name}</dt>
             <dd>{ROLE_WORD[membership.role] ?? membership.role}</dd>
-          </div>
-          <div>
-            <dt className="overline">Browser time zone</dt>
-            <dd className="mono">{detectedTz}</dd>
           </div>
           <div>
             <dt className="overline">Two-step verification (TOTP)</dt>
@@ -555,10 +638,79 @@ function ProfileSection() {
             </dd>
           </div>
         </dl>
-        <p className="faint small">
-          Daily digests are sent at 07:00 in your account time zone.
-        </p>
-      </div>
+
+        <div className="settings-grid-2">
+          <div className="field">
+            <label className="field-label" htmlFor="profile-name">
+              Display name
+            </label>
+            <input
+              id="profile-name"
+              className="input"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setSaved(false)
+              }}
+              maxLength={200}
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="profile-tz">
+              Time zone (for 07:00 daily digest)
+            </label>
+            <input
+              id="profile-tz"
+              className="input mono"
+              list="common-tz-list"
+              value={timeZone}
+              onChange={(e) => {
+                setTimeZone(e.target.value)
+                setSaved(false)
+              }}
+              required
+            />
+            <datalist id="common-tz-list">
+              {Array.from(new Set([detectedTz, ...COMMON_TIME_ZONES])).map((tz) => (
+                <option key={tz} value={tz} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+
+        {timeZone !== detectedTz ? (
+          <p className="faint small">
+            Browser detected <span className="mono">{detectedTz}</span>.{' '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setTimeZone(detectedTz)
+                setSaved(false)
+              }}
+            >
+              Use browser time zone
+            </button>
+          </p>
+        ) : null}
+
+        {update.isError ? (
+          <p className="field-error" role="alert">
+            {serverMessage(update.error) ?? "Couldn't save your profile."}
+          </p>
+        ) : null}
+
+        <div className="settings-actions">
+          <Button type="submit" variant="primary" disabled={update.isPending}>
+            {update.isPending ? 'Saving…' : 'Save profile'}
+          </Button>
+          {saved ? (
+            <span className="faint small" role="status">
+              Saved.
+            </span>
+          ) : null}
+        </div>
+      </form>
     </section>
   )
 }
