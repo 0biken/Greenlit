@@ -419,6 +419,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/me/delete/:
+    post:
+      operationId: me_delete_create
+      description: 'Self-serve account deletion (M9-08): end sessions, scrub PII,
+        soft-delete memberships.'
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/me/export/:
     get:
       operationId: me_export_retrieve

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, NavLink, useParams } from 'react-router'
-import { download } from '../../api/client'
+import { Link, NavLink, useNavigate, useParams } from 'react-router'
+import { api, download } from '../../api/client'
 import {
   serverMessage,
   useAiUsage,
@@ -603,11 +603,27 @@ const COMMON_TIME_ZONES = [
 
 function ProfileSection() {
   const { me, membership } = useOrg()
+  const navigate = useNavigate()
   const update = useUpdateMe()
   const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const [name, setName] = useState(me.name)
   const [timeZone, setTimeZone] = useState(me.time_zone || 'UTC')
   const [saved, setSaved] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  async function handleDeleteAccount() {
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await api('/api/me/delete/', { method: 'POST', noOrg: true })
+      navigate('/sign-in', { replace: true })
+    } catch (err) {
+      setDeleteError(serverMessage(err) ?? "Couldn't delete your account. Try again.")
+      setDeleting(false)
+    }
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -713,6 +729,9 @@ function ProfileSection() {
           <Button type="button" variant="quiet" onClick={() => void download('/api/me/export/', { noOrg: true })}>
             Download my data (JSON)
           </Button>
+          <Button type="button" variant="danger" onClick={() => setConfirmDelete(true)}>
+            Delete account
+          </Button>
           {saved ? (
             <span className="faint small" role="status">
               Saved.
@@ -720,6 +739,31 @@ function ProfileSection() {
           ) : null}
         </div>
       </form>
+
+      <Dialog
+        open={confirmDelete}
+        onOpenChange={(o) => {
+          if (!deleting) setConfirmDelete(o)
+        }}
+        title="Delete your account?"
+        description="Your sessions will end immediately, your memberships will be removed, and your personal details will be erased. This cannot be undone."
+      >
+        {deleteError ? (
+          <p className="field-error" role="alert">
+            {deleteError}
+          </p>
+        ) : null}
+        <div className="dialog-actions">
+          <DialogClose asChild>
+            <Button variant="quiet" disabled={deleting}>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button variant="danger" disabled={deleting} onClick={() => void handleDeleteAccount()}>
+            {deleting ? 'Deleting…' : 'Delete my account'}
+          </Button>
+        </div>
+      </Dialog>
     </section>
   )
 }

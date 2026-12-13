@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "shots": "playwright test",
+    "a11y": "playwright test e2e/a11y.spec.ts",
     "gen:api": "node scripts/gen-api.mjs",
     "check:api": "node scripts/gen-api.mjs --check"
   },

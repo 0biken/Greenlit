@@ -6,4 +6,4 @@ class CoreConfig(AppConfig):
     label = "core"
 
     def ready(self) -> None:
-        from apps.core import checks, signals  # noqa: F401
+        from apps.core import checks, purge, signals  # noqa: F401

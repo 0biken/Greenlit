@@ -35,6 +35,7 @@ urlpatterns = [
     path("api/flags/", flags, name="flags"),
     path("api/me/", me, name="me"),
     path("api/me/export/", views_export.export_me, name="me-export"),
+    path("api/me/delete/", views_export.delete_me, name="me-delete"),
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
     path("api/org/export/", views_export.export_organisation, name="org-export"),
