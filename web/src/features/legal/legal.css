@@ -1,0 +1,124 @@
+.legal-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+.legal-wrap {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.legal-header {
+  border-bottom: var(--hairline);
+  background: var(--paper);
+}
+.legal-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 64px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+}
+.legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.legal-link {
+  font-size: 14px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.legal-link:hover,
+.legal-link.is-active {
+  color: var(--ink);
+  font-weight: 500;
+}
+.legal-main {
+  flex: 1;
+  padding: 48px 0 72px;
+}
+.legal-title {
+  margin-top: 8px;
+}
+.legal-lead {
+  margin-top: 12px;
+  font-size: 17px;
+  color: var(--ink-2);
+  max-width: 62ch;
+}
+.legal-body {
+  margin-top: 36px;
+  display: grid;
+  gap: 28px;
+}
+.legal-body h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+.legal-body p,
+.legal-body li {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.legal-body ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+.legal-table-wrap {
+  overflow-x: auto;
+}
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.legal-table th,
+.legal-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: var(--hairline);
+}
+.legal-table th {
+  font-weight: 600;
+  color: var(--ink);
+}
+.legal-footer {
+  border-top: var(--hairline);
+  padding: 20px 0;
+}
+.legal-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.legal-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+}
+.legal-footer-links a {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.legal-footer-links a:hover {
+  color: var(--ink);
+}

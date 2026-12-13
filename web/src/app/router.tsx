@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, useRouteError } from 'react-router'
 import { ErrorState, SkeletonRows } from '../design/states'
 import { EnrolTotp, RequestReset, ResetPassword, SignIn, SignUp, TwoStep, VerifyEmail } from '../features/auth/AuthPages'
@@ -6,45 +6,38 @@ import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
 import { NotFound } from '../features/NotFound'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
-
-// Route-level code-splitting (M9-04): keeps the initial bundle light for Lagos/London loads.
-const InboxPage = lazy(() => import('../features/inbox/InboxPage').then((m) => ({ default: m.InboxPage })))
-const ProjectsList = lazy(() => import('../features/projects/ProjectsList').then((m) => ({ default: m.ProjectsList })))
-const ProjectHome = lazy(() => import('../features/projects/ProjectHome').then((m) => ({ default: m.ProjectHome })))
-const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
-const SourcesList = lazy(() => import('../features/sources/SourcesList').then((m) => ({ default: m.SourcesList })))
-const DraftReview = lazy(() => import('../features/sources/DraftReview').then((m) => ({ default: m.DraftReview })))
-const ScreensList = lazy(() => import('../features/screens/ScreensList').then((m) => ({ default: m.ScreensList })))
-const ScreenSetPage = lazy(() => import('../features/screens/ScreenSetPage').then((m) => ({ default: m.ScreenSetPage })))
-const RequirementsList = lazy(() =>
-  import('../features/requirements/RequirementsList').then((m) => ({ default: m.RequirementsList })),
-)
-const RequirementPage = lazy(() =>
-  import('../features/requirements/RequirementPage').then((m) => ({ default: m.RequirementPage })),
-)
-const NewRequirementPage = lazy(() =>
-  import('../features/requirements/RequirementPage').then((m) => ({ default: m.NewRequirementPage })),
-)
-const PlansList = lazy(() => import('../features/plans/PlansList').then((m) => ({ default: m.PlansList })))
-const PlanPage = lazy(() => import('../features/plans/PlanPage').then((m) => ({ default: m.PlanPage })))
-const PlanEditor = lazy(() => import('../features/plans/PlanEditor').then((m) => ({ default: m.PlanEditor })))
-const PlanDiff = lazy(() => import('../features/plans/PlanDiff').then((m) => ({ default: m.PlanDiff })))
-const CaseDrafts = lazy(() => import('../features/plans/CaseDrafts').then((m) => ({ default: m.CaseDrafts })))
-const CasePage = lazy(() => import('../features/plans/CasePage').then((m) => ({ default: m.CasePage })))
-const ReleasesList = lazy(() => import('../features/releases/ReleasesList').then((m) => ({ default: m.ReleasesList })))
-const ReleasePage = lazy(() => import('../features/releases/ReleasePage').then((m) => ({ default: m.ReleasePage })))
-const RunsList = lazy(() => import('../features/runs/RunsList').then((m) => ({ default: m.RunsList })))
-const RunPage = lazy(() => import('../features/runs/RunPage').then((m) => ({ default: m.RunPage })))
-const DefectsList = lazy(() => import('../features/defects/DefectsList').then((m) => ({ default: m.DefectsList })))
-const NewDefectPage = lazy(() => import('../features/defects/NewDefectPage').then((m) => ({ default: m.NewDefectPage })))
-const ReportBugPage = lazy(() => import('../features/defects/ReportBugPage').then((m) => ({ default: m.ReportBugPage })))
-const DefectDetailPage = lazy(() =>
-  import('../features/defects/DefectDetailPage').then((m) => ({ default: m.DefectDetailPage })),
-)
-const ChangesPage = lazy(() => import('../features/changes/ChangesPage').then((m) => ({ default: m.ChangesPage })))
-const SharedReportPage = lazy(() =>
-  import('../features/shared/SharedReportPage').then((m) => ({ default: m.SharedReportPage })),
-)
+import {
+  CaseDrafts,
+  CasePage,
+  ChangesPage,
+  DefectDetailPage,
+  DefectsList,
+  DraftReview,
+  InboxPage,
+  NewDefectPage,
+  NewRequirementPage,
+  PlanDiff,
+  PlanEditor,
+  PlanPage,
+  PlansList,
+  PrivacyPage,
+  ProjectHome,
+  ProjectsList,
+  ReleasePage,
+  ReleasesList,
+  ReportBugPage,
+  RequirementPage,
+  RequirementsList,
+  RunPage,
+  RunsList,
+  ScreenSetPage,
+  ScreensList,
+  SecurityPage,
+  SettingsPage,
+  SharedReportPage,
+  SourcesList,
+  TermsPage,
+} from './lazyPages'
 
 function RouteError() {
   const error = useRouteError()
@@ -64,6 +57,10 @@ function page(node: ReactNode) {
 
 // URLs use display IDs and project keys: /hube, /hube/releases/2.4.1 (DATA §4).
 export const router = createBrowserRouter([
+  // Public legal & security pages (M9-10)
+  { path: '/privacy', element: page(<PrivacyPage />) },
+  { path: '/terms', element: page(<TermsPage />) },
+  { path: '/security', element: page(<SecurityPage />) },
   // A share link: no sign-in, the token in the address is the credential.
   { path: '/shared/:token', element: page(<SharedReportPage />) },
   { path: '/sign-in', element: <SignIn /> },

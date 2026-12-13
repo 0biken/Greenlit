@@ -27,6 +27,8 @@ RUN pip install --upgrade pip \
     && rm -f /tmp/requirements.txt
 
 COPY api/ /app/
+COPY docker/production/render-predeploy.sh /app/render-predeploy.sh
+RUN chmod +x /app/render-predeploy.sh
 
 RUN useradd --create-home --shell /usr/sbin/nologin greenlit \
     && mkdir -p /app/staticfiles /app/var/files \

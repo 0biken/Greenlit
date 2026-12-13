@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test'
 
 // Automated WCAG 2.2 AA & 375 px mobile accessibility checks across core demo screens (M9-03).
 const DEMO_ROUTES = [
+  '/privacy',
+  '/terms',
+  '/security',
   '/sign-in',
   '/inbox',
   '/projects',

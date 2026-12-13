@@ -1,6 +1,19 @@
-# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + Redis).
-# Pair with Vercel (web/vercel.json) for the React SPA if you choose Render + Vercel over a VPS.
-# Fill the `sync: false` credentials in the Render dashboard after connecting the repo.
+# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + PostgreSQL 16 + Redis).
+# Pair with Vercel (web/vercel.json) for the React SPA.
+#
+# How PostgreSQL RLS works on Render:
+#   - `greenlit-db` provides the owner connection string -> wired automatically to `MIGRATION_DATABASE_URL`.
+#   - `preDeployCommand` (`/app/render-predeploy.sh`) idempotently creates the restricted `greenlit_app`
+#     role (NOBYPASSRLS) using `POSTGRES_APP_PASSWORD` and runs migrations as `MIGRATION_DATABASE_URL`.
+#   - `DATABASE_URL` on api/worker/beat MUST use the `greenlit_app` role (same host/db as greenlit-db,
+#     username `greenlit_app`, password `POSTGRES_APP_PASSWORD`).
+
+databases:
+  - name: greenlit-db
+    databaseName: greenlit
+    user: greenlit_owner
+    postgresMajorVersion: "16"
+    plan: basic-256mb
 
 services:
   - type: web
@@ -9,11 +22,12 @@ services:
     dockerfilePath: ./docker/production/Dockerfile.api
     dockerContext: .
     healthCheckPath: /api/health/
+    preDeployCommand: bash /app/render-predeploy.sh
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.production
       - key: NUM_PROXIES
-        value: "1"
+        value: "2"
       - key: FEATURE_FLAGS
         value: plan,shot,imp,tc,run,def,inb,rpt,chg
       - key: AI_PROVIDER
@@ -26,20 +40,10 @@ services:
         value: stub
       - key: SENTRY_ENVIRONMENT
         value: production
-      # Credentials to fill in Render dashboard:
-      - key: DJANGO_SECRET_KEY
-        generateValue: true
-      - key: FIELD_ENCRYPTION_KEYS
-        sync: false
-      - key: DJANGO_ALLOWED_HOSTS
-        sync: false
-      - key: CSRF_TRUSTED_ORIGINS
-        sync: false
-      - key: FRONTEND_URL
-        sync: false
-      # Use the restricted greenlit_app role here (never greenlit_owner); run migrations separately as greenlit_owner.
-      - key: DATABASE_URL
-        sync: false
+      - key: MIGRATION_DATABASE_URL
+        fromDatabase:
+          name: greenlit-db
+          property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
@@ -50,6 +54,24 @@ services:
           type: redis
           name: greenlit-redis
           property: connectionString
+      # --- Credentials to fill once in Render dashboard ---
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: POSTGRES_APP_PASSWORD
+        sync: false
+      # Set to postgres://greenlit_app:<POSTGRES_APP_PASSWORD>@<greenlit-db-internal-host>:5432/greenlit
+      - key: DATABASE_URL
+        sync: false
+      # Include both your Vercel custom domain and your Render hostname (comma-separated).
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      # Your Vercel HTTPS origin, e.g. https://app.your-domain.com
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_WEBHOOK_SECRET
@@ -90,14 +112,6 @@ services:
         value: s3
       - key: MALWARE_SCANNER
         value: stub
-      - key: DJANGO_SECRET_KEY
-        sync: false
-      - key: FIELD_ENCRYPTION_KEYS
-        sync: false
-      - key: FRONTEND_URL
-        sync: false
-      - key: DATABASE_URL
-        sync: false
       - key: REDIS_URL
         fromService:
           type: redis
@@ -108,6 +122,14 @@ services:
           type: redis
           name: greenlit-redis
           property: connectionString
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
@@ -136,10 +158,6 @@ services:
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.production
-      - key: DJANGO_SECRET_KEY
-        sync: false
-      - key: DATABASE_URL
-        sync: false
       - key: REDIS_URL
         fromService:
           type: redis
@@ -150,6 +168,10 @@ services:
           type: redis
           name: greenlit-redis
           property: connectionString
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
 
   - type: redis
     name: greenlit-redis

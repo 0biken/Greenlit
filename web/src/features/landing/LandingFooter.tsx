@@ -28,7 +28,10 @@ export function LandingFooter() {
       <div className="landing-wrap landing-footer-inner">
         <Logo width={96} />
         <p className="landing-footer-motto">Ship with proof.</p>
-        <nav className="landing-footer-links" aria-label="Account">
+        <nav className="landing-footer-links" aria-label="Footer">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/security">Security</Link>
           <Link to="/sign-in">Sign in</Link>
           <Link to="/sign-up">Get started</Link>
         </nav>
