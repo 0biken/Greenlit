@@ -18,6 +18,7 @@ from apps.core.services import ServiceError
 from apps.core.views_orgs import _run
 from apps.reports import drafting, services, sharing
 from apps.reports.facts import build_facts
+from apps.reports.metrics import project_metrics
 from apps.reports.models import SignOff
 from apps.reports.pdf import render_report
 from apps.reports.recommend import for_project, for_release
@@ -394,6 +395,24 @@ def recommendations(request, key: str):
     else:
         rows = for_project(project)
     return Response(RecommendationSerializer(rows, many=True).data)
+
+
+class ProjectMetricsSerializer(serializers.Serializer):
+    open_defects = serializers.IntegerField()
+    awaiting_retest = serializers.IntegerField()
+    verified_defects = serializers.IntegerField()
+    escaped_closures = serializers.IntegerField()
+    avg_retest_lag_hours = serializers.FloatField(allow_null=True)
+    reminder_action_rate_72h = serializers.FloatField(allow_null=True)
+
+
+@extend_schema(responses=ProjectMetricsSerializer)
+@api_view(["GET"])
+@permission_classes([*requires(Action.VIEW), flag_required("rpt")])
+def metrics(request, key: str):
+    """Operational QA health metrics for a project (M6-09)."""
+    project = project_or_404(request, key)
+    return Response(ProjectMetricsSerializer(project_metrics(project)).data)
 
 
 @extend_schema(request=SignOffRequestSerializer, responses=ReleaseDetailSerializer)

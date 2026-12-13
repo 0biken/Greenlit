@@ -4,7 +4,7 @@ from django.urls import include, path
 
 from apps.ai import views as ai_views
 from apps.changes import views as change_views
-from apps.core import views_jobs, views_orgs
+from apps.core import views_export, views_jobs, views_orgs, views_search
 from apps.core.views import (
     PublicSchemaView,
     csrf,
@@ -34,8 +34,11 @@ urlpatterns = [
     path("api/csrf/", csrf, name="csrf"),
     path("api/flags/", flags, name="flags"),
     path("api/me/", me, name="me"),
+    path("api/me/export/", views_export.export_me, name="me-export"),
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
+    path("api/org/export/", views_export.export_organisation, name="org-export"),
+    path("api/search/", views_search.search, name="search"),
     path("api/ai/usage/", ai_views.ai_usage, name="ai-usage"),
     path("api/orgs/", views_orgs.create_organisation, name="create-organisation"),
     path("api/invites/", views_orgs.invite, name="invite"),
@@ -67,6 +70,7 @@ urlpatterns = [
     path("api/inbox/<str:item_id>/snooze/", inbox_views.snooze, name="inbox-snooze"),
     path("api/inbox/<str:item_id>/unsnooze/", inbox_views.unsnooze, name="inbox-unsnooze"),
     path("api/projects/<str:key>/summary/", report_views.summary, name="project-summary"),
+    path("api/projects/<str:key>/metrics/", report_views.metrics, name="project-metrics"),
     path("api/projects/<str:key>/changes/", change_views.changes, name="changes"),
     path(
         "api/projects/<str:key>/changes/<uuid:change_id>/",

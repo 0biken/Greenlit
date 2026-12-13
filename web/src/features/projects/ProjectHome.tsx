@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
-import { useProjects, useProjectSummary } from '../../api/queries'
+import { useProjectMetrics, useProjects, useProjectSummary } from '../../api/queries'
 import { IdTag } from '../../design/IdTag'
 import { Mark, type MarkKind } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
@@ -28,6 +28,7 @@ export function ProjectHome() {
   const key = projectKey.toUpperCase()
   const projects = useProjects()
   const summary = useProjectSummary(key)
+  const metrics = useProjectMetrics(key)
   const project = projects.data?.find((p) => p.key.toUpperCase() === key)
 
   // Projects the member cannot see are "not found", exactly like the API's 404.
@@ -82,6 +83,31 @@ export function ProjectHome() {
                 <Count label="Runs" value={s.counts.runs} />
                 <Count label="Open defects" value={s.counts.open_defects} />
               </dl>
+              {metrics.data ? (
+                <>
+                  <h3 className="overline dash-h">QA health</h3>
+                  <dl className="counts">
+                    <Count
+                      label="Acted ≤72h"
+                      value={
+                        metrics.data.reminder_action_rate_72h !== null
+                          ? `${metrics.data.reminder_action_rate_72h}%`
+                          : '—'
+                      }
+                    />
+                    <Count
+                      label="Retest lag"
+                      value={
+                        metrics.data.avg_retest_lag_hours !== null
+                          ? `${metrics.data.avg_retest_lag_hours}h`
+                          : '—'
+                      }
+                    />
+                    <Count label="Escaped closures" value={metrics.data.escaped_closures} />
+                    <Count label="Awaiting retest" value={metrics.data.awaiting_retest} />
+                  </dl>
+                </>
+              ) : null}
             </section>
 
             <section className="dash-section" aria-labelledby="open-h">
@@ -205,7 +231,7 @@ export function CoverageBlock({ coverage }: { coverage: Coverage }) {
   )
 }
 
-function Count({ label, value }: { label: string; value: number }) {
+function Count({ label, value }: { label: string; value: number | string }) {
   return (
     <div>
       <dt className="faint">{label}</dt>

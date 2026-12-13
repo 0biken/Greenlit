@@ -38,6 +38,8 @@ import type { components } from './schema'
 
 export type Me = components['schemas']['Me']
 export type AiUsage = components['schemas']['AiUsage']
+export type SearchResult = components['schemas']['SearchResult']
+export type ProjectMetrics = components['schemas']['ProjectMetrics']
 export type Project = components['schemas']['Project']
 export type Member = components['schemas']['Member']
 
@@ -58,7 +60,9 @@ const org = () => getCurrentOrg() ?? '-'
 export const keys = {
   me: ['me'] as const,
   aiUsage: () => ['org', org(), 'ai-usage'] as const,
+  search: (q: string) => ['org', org(), 'search', q] as const,
   projects: () => ['org', org(), 'projects'] as const,
+  projectMetrics: (key: string) => ['org', org(), 'project', key, 'metrics'] as const,
   projectDetail: (key: string) => ['org', org(), 'project', key, 'detail'] as const,
   members: () => ['org', org(), 'members'] as const,
   invites: () => ['org', org(), 'invites'] as const,
@@ -110,6 +114,22 @@ export function useUpdateMe() {
 
 export const useAiUsage = () =>
   useQuery({ queryKey: keys.aiUsage(), queryFn: () => api<AiUsage>('/api/ai/usage/') })
+
+export const useSearch = (q: string) => {
+  const trimmed = q.trim()
+  return useQuery({
+    queryKey: keys.search(trimmed),
+    queryFn: () => api<SearchResult[]>(`/api/search/?q=${encodeURIComponent(trimmed)}`),
+    enabled: trimmed.length >= 2,
+    staleTime: 15_000,
+  })
+}
+
+export const useProjectMetrics = (key: string) =>
+  useQuery({
+    queryKey: keys.projectMetrics(key),
+    queryFn: () => api<ProjectMetrics>(`${project(key)}/metrics/`),
+  })
 
 export const useProjects = () => useQuery({ queryKey: keys.projects(), queryFn: () => api<Project[]>('/api/projects/') })
 

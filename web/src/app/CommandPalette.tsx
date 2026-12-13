@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useProjects } from '../api/queries'
+import { useProjects, useSearch } from '../api/queries'
 import { Dialog } from '../design/overlays'
 
 type PaletteItem = {
@@ -39,6 +39,7 @@ export function CommandPalette({
   const projects = useProjects()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
+  const search = useSearch(open ? query : '')
 
   // Every way of closing goes through here, so the next open starts with an empty box. An item
   // that runs (a "Go to" link, an action) closes the palette itself and must reset it too.
@@ -117,13 +118,24 @@ export function CommandPalette({
     const q = query.trim().toLowerCase()
     if (!q) return items.slice(0, 14)
     const terms = q.split(/\s+/)
-    return items
+    const staticMatches = items
       .filter((item) => {
         const hay = `${item.label} ${item.group} ${item.keywords ?? ''}`.toLowerCase()
         return terms.every((t) => hay.includes(t))
       })
-      .slice(0, 18)
-  }, [items, query])
+      .slice(0, 10)
+    const recordMatches: PaletteItem[] = (search.data ?? []).map((r) => ({
+      id: `rec-${r.kind}-${r.project_key}-${r.display_id}`,
+      group: r.project_key,
+      label: `${r.display_id} — ${r.title}`,
+      hint: `${r.project_key} · ${r.kind}`,
+      run: () => {
+        close()
+        navigate(r.url)
+      },
+    }))
+    return [...recordMatches, ...staticMatches].slice(0, 18)
+  }, [close, items, navigate, query, search.data])
 
   const activeIndex = Math.min(cursor, Math.max(filtered.length - 1, 0))
 
@@ -156,8 +168,8 @@ export function CommandPalette({
               filtered[activeIndex].run()
             }
           }}
-          placeholder="Type a project key, section, or action…"
-          aria-label="Search projects, sections, or actions"
+          placeholder="Search bugs, requirements, test cases, projects, or actions…"
+          aria-label="Search bugs, requirements, test cases, projects, or actions"
         />
         {filtered.length ? (
           <ul className="palette-list" role="listbox">

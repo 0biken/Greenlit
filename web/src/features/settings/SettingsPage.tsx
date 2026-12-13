@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useParams } from 'react-router'
+import { download } from '../../api/client'
 import {
   serverMessage,
   useAiUsage,
@@ -63,9 +64,14 @@ export function SettingsPage() {
         }
         actions={
           canManageMembers && active === 'members' ? (
-            <Button variant="primary" onClick={() => setInviting(true)}>
-              Invite member
-            </Button>
+            <div className="settings-actions">
+              <Button variant="quiet" onClick={() => void download('/api/org/export/')}>
+                Export org data
+              </Button>
+              <Button variant="primary" onClick={() => setInviting(true)}>
+                Invite member
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -703,6 +709,9 @@ function ProfileSection() {
         <div className="settings-actions">
           <Button type="submit" variant="primary" disabled={update.isPending}>
             {update.isPending ? 'Saving…' : 'Save profile'}
+          </Button>
+          <Button type="button" variant="quiet" onClick={() => void download('/api/me/export/', { noOrg: true })}>
+            Download my data (JSON)
           </Button>
           {saved ? (
             <span className="faint small" role="status">

@@ -419,6 +419,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/me/export/:
+    get:
+      operationId: me_export_retrieve
+      description: Download the signed-in user's own account data as JSON (M9-08).
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportPayload'
+          description: ''
   /api/members/:
     get:
       operationId: members_list
@@ -509,6 +524,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CurrentOrganisation'
+          description: ''
+  /api/org/export/:
+    get:
+      operationId: org_export_retrieve
+      description: Download the current organisation's records and audit log as JSON
+        (M9-08).
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportPayload'
           description: ''
   /api/orgs/:
     post:
@@ -1721,6 +1752,27 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/projects/{key}/metrics/:
+    get:
+      operationId: projects_metrics_retrieve
+      description: Operational QA health metrics for a project (M6-09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMetrics'
+          description: ''
   /api/projects/{key}/plans/:
     get:
       operationId: projects_plans_list
@@ -3726,6 +3778,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectSummary'
           description: ''
+  /api/search/:
+    get:
+      operationId: search_list
+      description: Search requirements, test cases, defects, releases, and change
+        requests in this org.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+      tags:
+      - search
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+          description: ''
   /api/sessions/end-all/:
     post:
       operationId: sessions_end_all_create
@@ -4798,6 +4873,18 @@ components:
       - mime
       - name
       - state
+    ExportPayload:
+      type: object
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+        records:
+          type: object
+          additionalProperties: {}
+      required:
+      - exported_at
+      - records
     FeatureUsage:
       type: object
       properties:
@@ -5911,6 +5998,32 @@ components:
           format: uuid
       required:
       - user_id
+    ProjectMetrics:
+      type: object
+      properties:
+        open_defects:
+          type: integer
+        awaiting_retest:
+          type: integer
+        verified_defects:
+          type: integer
+        escaped_closures:
+          type: integer
+        avg_retest_lag_hours:
+          type: number
+          format: double
+          nullable: true
+        reminder_action_rate_72h:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - avg_retest_lag_hours
+      - awaiting_retest
+      - escaped_closures
+      - open_defects
+      - reminder_action_rate_72h
+      - verified_defects
     ProjectSummary:
       type: object
       properties:
@@ -7086,6 +7199,39 @@ components:
       required:
       - file_id
       - title
+    SearchResult:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SearchResultKindEnum'
+        display_id:
+          type: string
+        title:
+          type: string
+        project_key:
+          type: string
+        url:
+          type: string
+      required:
+      - display_id
+      - kind
+      - project_key
+      - title
+      - url
+    SearchResultKindEnum:
+      enum:
+      - defect
+      - requirement
+      - case
+      - release
+      - change
+      type: string
+      description: |-
+        * `defect` - defect
+        * `requirement` - requirement
+        * `case` - case
+        * `release` - release
+        * `change` - change
     SeverityEnum:
       enum:
       - critical
