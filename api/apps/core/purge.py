@@ -5,8 +5,9 @@ permanently removes expired rows for one organisation inside its RLS scope, in l
 order so foreign-key constraints are respected.
 
 A row that another row still points at through a protected foreign key is kept, so one such row
-cannot roll back the whole organisation's purge. That covers a retested defect: retests are test
-history, and the database does not let the app delete them (M5-01).
+cannot roll back the whole organisation's purge. Retests are the exception: they are never
+soft-deleted and go with their defect (decision 015). The database refuses to delete one before
+its defect has been deleted for `PURGE_AFTER_DAYS` days.
 """
 
 from datetime import datetime, timedelta
@@ -25,7 +26,7 @@ def _purge_models():
     """Tenant models ordered from leaf tables up to parents."""
     from apps.changes.models import ChangeRequest, ChangeTask
     from apps.core.models import Invitation, Project, ProjectMember
-    from apps.defects.models import Defect
+    from apps.defects.models import Defect, Retest
     from apps.inbox.models import Notification, Snooze
     from apps.plans.models import TestPlan
     from apps.requirements.models import Requirement
@@ -38,6 +39,7 @@ def _purge_models():
         Notification,
         ChangeTask,
         ChangeRequest,
+        Retest,
         Defect,
         CaseResult,
         TestRun,
@@ -48,16 +50,31 @@ def _purge_models():
     )
 
 
-def _unreferenced(rows):
-    """`rows` without those a protected foreign key, on a live or deleted row, still points at."""
+def _unreferenced(rows, *, ignoring=None):
+    """`rows` without those a protected foreign key, on a live or deleted row, still points at.
+
+    References from the `ignoring` model do not count.
+    """
     for relation in get_candidate_relations_to_delete(rows.model._meta):
-        if relation.on_delete is PROTECT:
+        if relation.on_delete is PROTECT and relation.related_model is not ignoring:
             field = relation.field
             pointing = relation.related_model._base_manager.filter(
                 **{field.attname: OuterRef(field.target_field.attname)}
             )
             rows = rows.exclude(Exists(pointing))
     return rows
+
+
+def _purgeable(model, org_id, cutoff):
+    """The rows of `model` that this run may remove."""
+    from apps.defects.models import Defect, Retest
+
+    expired = {"org_id": org_id, "deleted_at__lte": cutoff}
+    if model is Retest:
+        # The retests of the defects this run is about to remove.
+        defects = _unreferenced(Defect.all_objects.filter(**expired), ignoring=Retest)
+        return Retest.all_objects.filter(org_id=org_id, defect__in=defects)
+    return _unreferenced(model.all_objects.filter(**expired))
 
 
 def purge_org_deleted(
@@ -68,8 +85,7 @@ def purge_org_deleted(
     removed: dict[str, int] = {}
     with transaction.atomic():
         for model in _purge_models():
-            expired = model.all_objects.filter(org_id=org_id, deleted_at__lte=cutoff)
-            deleted_count, _ = _unreferenced(expired).delete()
+            deleted_count, _ = _purgeable(model, org_id, cutoff).delete()
             if deleted_count:
                 removed[model._meta.label] = deleted_count
     return removed
