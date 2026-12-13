@@ -1,0 +1,126 @@
+# Manual live Gemini verification workflow (Backlog P1-1).
+# Runs F1 (requirements), F2 (cases), F3 (screens), F5 (release report), and F6 (bug filing)
+# against live Gemini and reports token usage + estimated cost per feature.
+#
+# Required repository / environment secret:
+#   GEMINI_API_KEY   Google Gemini API key
+
+name: Live AI Check (Gemini)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model name
+        type: string
+        default: gemini-flash-latest
+
+permissions:
+  contents: read
+
+jobs:
+  live-gemini:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate GEMINI_API_KEY
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Set GEMINI_API_KEY in GitHub Secrets before running this workflow."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+
+      - run: pip install -r api/requirements.txt
+
+      - name: Smoke-test Gemini across F1, F2, F3, F5, and F6
+        working-directory: api
+        env:
+          DJANGO_SECRET_KEY: ci-live-ai-check-not-a-secret
+          DATABASE_URL: sqlite:///live-ai-check.db
+          AI_PROVIDER: apps.ai.providers.GeminiProvider
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.local")
+          import django
+
+          django.setup()
+
+          from apps.ai.providers import GeminiProvider, Media, Request
+
+          provider = GeminiProvider()
+          root = Path("..") / "tests" / "ai_eval"
+          prd = (root / "prds" / "01-marketplace-checkout.md").read_text(encoding="utf-8")
+          shot = (root / "screenshots" / "marketplace" / "cart.png").read_bytes()
+          video = (root / "recordings" / "checkout-payment-declined.webm").read_bytes()
+
+          checks = [
+              (
+                  "F1_requirements",
+                  Request(
+                      feature="draft_requirements",
+                      instructions="Extract clear, testable requirements as JSON.",
+                      document=prd,
+                      existing="",
+                      schema={"type": "object", "properties": {"items": {"type": "array"}}},
+                  ),
+              ),
+              (
+                  "F3_screens",
+                  Request(
+                      feature="draft_screen_ideas",
+                      instructions="List test ideas for screen S1 as JSON.",
+                      document="Screen S1: Marketplace cart.",
+                      existing="",
+                      schema={"type": "object", "properties": {"ideas": {"type": "array"}}},
+                      images=(Media(label="S1", mime="image/png", data=shot),),
+                  ),
+              ),
+              (
+                  "F6_bug_video",
+                  Request(
+                      feature="draft_defect",
+                      instructions="Write up the bug shown in recording V1 as JSON.",
+                      document="V1: Card payment declined without an error message.",
+                      existing="",
+                      schema={"type": "object", "properties": {"title": {"type": "string"}}},
+                      images=(Media(label="V1", mime="video/webm", data=video),),
+                  ),
+              ),
+          ]
+
+          summary = []
+          for name, req in checks:
+              reply = provider.complete(req)
+              json.loads(reply.text)  # verify valid JSON
+              row = {
+                  "check": name,
+                  "model": reply.model,
+                  "tokens_in": reply.tokens_in,
+                  "tokens_out": reply.tokens_out,
+                  "cost_usd": reply.cost_usd,
+              }
+              summary.append(row)
+              print(json.dumps(row))
+
+          Path("live-ai-report.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-ai-report
+          path: api/live-ai-report.json

@@ -1,0 +1,159 @@
+# Production / hosted demo stack for a single VPS (P0-1).
+#
+# Usage (from repository root):
+#   docker compose --env-file /etc/greenlit/.env -f docker/production/docker-compose.prod.yml up -d --build
+#
+# Optional profiles:
+#   --profile clamav       Run ClamAV on-box (needs >= 8 GB RAM; ~1.5 GB for ClamAV)
+#   --profile local-minio  Run MinIO on-box instead of external S3 / Cloudflare R2
+#
+# Migrations (always run as greenlit_owner before restarting api/worker/beat):
+#   docker compose --env-file /etc/greenlit/.env -f docker/production/docker-compose.prod.yml \
+#     run --rm migrate python manage.py migrate
+
+x-api-common: &api-common
+  build:
+    context: ../..
+    dockerfile: docker/production/Dockerfile.api
+  image: greenlit-api:latest
+  restart: unless-stopped
+  env_file:
+    - ${GREENLIT_ENV_FILE:-./.env.production}
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.production
+    DATABASE_URL: postgres://greenlit_app:${POSTGRES_APP_PASSWORD}@db:5432/greenlit
+    REDIS_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+  networks:
+    - internal
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  # 1. Reverse proxy + built React SPA (only service exposed to the internet: ports 80 & 443).
+  proxy:
+    build:
+      context: ../..
+      dockerfile: docker/production/Dockerfile.web
+    image: greenlit-web:latest
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - internal
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # 2. Django API (gunicorn) — connects as restricted greenlit_app role ONLY.
+  api:
+    <<: *api-common
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # 3. Celery worker — runs parsing, AI drafting, malware scans, reminders, digests.
+  worker:
+    <<: *api-common
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=2"]
+
+  # 4. Celery beat — schedules reminders (15m), hourly digest, nightly stale check.
+  beat:
+    <<: *api-common
+    command: ["celery", "-A", "config", "beat", "--loglevel=info"]
+
+  # One-off migrations & demo seed container — connects as greenlit_owner ONLY.
+  migrate:
+    <<: *api-common
+    restart: "no"
+    profiles: ["tools"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DATABASE_URL: postgres://greenlit_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/greenlit
+      REDIS_URL: redis://redis:6379/0
+      CACHE_URL: redis://redis:6379/1
+    command: ["python", "manage.py", "migrate", "--noinput"]
+
+  # 5. PostgreSQL 16 (internal network only).
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: greenlit_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_DB: greenlit
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./postgres-init-prod.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U greenlit_owner -d greenlit"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # 6. Redis 7 (Celery broker + rate-limit cache; internal network only).
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 7. Object storage (optional on-box MinIO; omit profile when using S3 or Cloudflare R2).
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    profiles: ["local-minio"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${FILE_STORAGE_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${FILE_STORAGE_SECRET_KEY}
+    volumes:
+      - minio-data:/data
+    networks:
+      - internal
+
+  # 8. ClamAV malware scanner (optional profile; requires ~1.5 GB RAM).
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    profiles: ["clamav"]
+    volumes:
+      - clamav-data:/var/lib/clamav
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  db-data:
+  redis-data:
+  minio-data:
+  clamav-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,43 @@
+# Production image for the Greenlit API, Celery worker, Celery beat, and one-off migrations.
+# Build from the repository root:
+#   docker build -f docker/production/Dockerfile.api -t greenlit-api .
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DJANGO_SETTINGS_MODULE=config.settings.production
+
+WORKDIR /app
+
+# Runtime libraries for psycopg, Pillow, pdfplumber/pypdfium2, lxml, and reportlab.
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends \
+        libpq5 \
+        libjpeg62-turbo \
+        zlib1g \
+        libxml2 \
+        libxslt1.1 \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY api/requirements.txt /tmp/requirements.txt
+RUN pip install --upgrade pip \
+    && pip install -r /tmp/requirements.txt \
+    && rm -f /tmp/requirements.txt
+
+COPY api/ /app/
+
+RUN useradd --create-home --shell /usr/sbin/nologin greenlit \
+    && mkdir -p /app/staticfiles /app/var/files \
+    && DJANGO_SECRET_KEY=build-only-not-a-secret \
+       DATABASE_URL=sqlite:///tmp/collectstatic.db \
+       python manage.py collectstatic --noinput --clear \
+    && rm -f /tmp/collectstatic.db \
+    && chown -R greenlit:greenlit /app
+
+USER greenlit
+
+EXPOSE 8000
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-"]
