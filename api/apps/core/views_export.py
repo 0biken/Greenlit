@@ -14,6 +14,7 @@ from apps.core import services
 from apps.core.models import AuditEvent, Membership, Organisation, Project
 from apps.core.policy import Action, AuthenticatedOnly, requires
 from apps.core.project_settings import project_settings
+from apps.core.tenancy import scoped
 from apps.defects.models import Defect
 from apps.requirements.models import Requirement
 from apps.runs.models import Release
@@ -30,8 +31,12 @@ class ExportPayloadSerializer(serializers.Serializer):
 def export_me(request):
     """Download the signed-in user's own account data as JSON (M9-08)."""
     user = request.user
-    memberships = list(Membership.objects.filter(user_id=user.pk).order_by("created_at"))
-    orgs = {o.pk: o for o in Organisation.objects.filter(id__in=[m.org_id for m in memberships])}
+    # Outside any organisation, even if the request named one: these are all of their own.
+    with scoped(user_id=user.pk):
+        memberships = list(Membership.objects.filter(user_id=user.pk).order_by("created_at"))
+        orgs = {
+            o.pk: o for o in Organisation.objects.filter(id__in=[m.org_id for m in memberships])
+        }
     payload = {
         "exported_at": timezone.now().isoformat(),
         "records": {
