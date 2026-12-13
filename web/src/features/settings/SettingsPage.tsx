@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link, NavLink, useParams } from 'react-router'
 import {
   serverMessage,
   useChangeMemberRole,
@@ -16,16 +17,22 @@ import {
 import { useOrg } from '../../app/Gate'
 import { can, ROLE_WORD, type Role } from '../../app/roles'
 import { Button } from '../../design/Button'
+import { PageHeader } from '../../design/PageHeader'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import './settings.css'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
+type SettingsSection = 'members' | 'projects' | 'ai-usage' | 'profile'
 
 export function SettingsPage() {
+  const { section } = useParams<{ section?: string }>()
   const { me, membership } = useOrg()
   const canManageMembers = can(membership.role, 'manage_members')
   const canEditProjects = can(membership.role, 'create_project')
+  const active: SettingsSection =
+    section === 'projects' || section === 'ai-usage' || section === 'profile' ? section : 'members'
+
   const members = useMembers()
   const invites = useInvites(canManageMembers)
   const changeRole = useChangeMemberRole()
@@ -36,24 +43,49 @@ export function SettingsPage() {
   const [removing, setRemoving] = useState<Member | null>(null)
   const memberError = serverMessage(changeRole.error) ?? serverMessage(removeMember.error)
 
+  const tabs: { key: SettingsSection; label: string; to: string; visible: boolean }[] = [
+    { key: 'members', label: 'Members', to: '/settings/members', visible: true },
+    { key: 'projects', label: 'Projects', to: '/settings/projects', visible: canEditProjects },
+    { key: 'ai-usage', label: 'AI usage', to: '/settings/ai-usage', visible: true },
+    { key: 'profile', label: 'Profile', to: '/settings/profile', visible: true },
+  ]
+
   return (
     <div className="settings-page">
-      <header className="page-head">
-        <div>
-          <h1 className="page-title">Settings</h1>
-          <p className="page-sub">
+      <PageHeader
+        title="Settings"
+        subtitle={
+          <>
             {membership.organisation.name} <span className="mono faint">/{membership.organisation.slug}</span>
-          </p>
-        </div>
-        {canManageMembers ? (
-          <Button variant="primary" onClick={() => setInviting(true)}>
-            Invite member
-          </Button>
-        ) : null}
-      </header>
+          </>
+        }
+        actions={
+          canManageMembers && active === 'members' ? (
+            <Button variant="primary" onClick={() => setInviting(true)}>
+              Invite member
+            </Button>
+          ) : null
+        }
+      />
+
+      <nav className="settings-tabs" aria-label="Settings sections">
+        {tabs
+          .filter((t) => t.visible)
+          .map((t) => (
+            <NavLink
+              key={t.key}
+              to={t.to}
+              className={() => (active === t.key ? 'settings-tab is-active' : 'settings-tab')}
+            >
+              {t.label}
+            </NavLink>
+          ))}
+      </nav>
 
       <div className="settings-stack">
-        {/* 1. Members */}
+        {active === 'members' ? (
+          <>
+            {/* 1. Members */}
         <section aria-labelledby="members-h">
           <h2 id="members-h" className="overline dash-h">
             Members
@@ -158,7 +190,11 @@ export function SettingsPage() {
         ) : null}
 
         {/* 3. Project settings */}
-        {canEditProjects ? <ProjectSettingsSection /> : null}
+          </>
+        ) : null}
+        {active === 'projects' && canEditProjects ? <ProjectSettingsSection /> : null}
+        {active === 'ai-usage' ? <AiUsageSection orgName={membership.organisation.name} /> : null}
+        {active === 'profile' ? <ProfileSection /> : null}
       </div>
 
       <InviteDialog open={inviting} onOpenChange={setInviting} />
@@ -449,5 +485,80 @@ function ProjectSettingsForm({ project }: { project: ProjectDetail }) {
         ) : null}
       </div>
     </form>
+  )
+}
+
+function AiUsageSection({ orgName }: { orgName: string }) {
+  return (
+    <section aria-labelledby="ai-usage-h">
+      <h2 id="ai-usage-h" className="overline dash-h">
+        AI usage &amp; allowance
+      </h2>
+      <div className="settings-form">
+        <p>
+          <strong>{orgName}</strong> tracks every AI drafting call (requirements, test cases, screenshot ideas, bug
+          write-ups, release reports, and change plans) against its monthly credit allowance.
+        </p>
+        <dl className="settings-kv">
+          <div>
+            <dt className="overline">Default monthly allowance</dt>
+            <dd className="mono">2,000 credits</dd>
+          </div>
+          <div>
+            <dt className="overline">Rate limit</dt>
+            <dd className="mono">60 AI jobs / hour per organisation</dd>
+          </div>
+        </dl>
+        <p className="faint small">
+          Detailed per-feature usage charts and cost rollups arrive with the hourly usage rollup (M9-09).
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function ProfileSection() {
+  const { me, membership } = useOrg()
+  const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+  return (
+    <section aria-labelledby="profile-h">
+      <h2 id="profile-h" className="overline dash-h">
+        Your profile
+      </h2>
+      <div className="settings-form">
+        <dl className="settings-kv">
+          <div>
+            <dt className="overline">Name</dt>
+            <dd>{me.name || 'Not set'}</dd>
+          </div>
+          <div>
+            <dt className="overline">Email</dt>
+            <dd className="mono">{me.email}</dd>
+          </div>
+          <div>
+            <dt className="overline">Role in {membership.organisation.name}</dt>
+            <dd>{ROLE_WORD[membership.role] ?? membership.role}</dd>
+          </div>
+          <div>
+            <dt className="overline">Browser time zone</dt>
+            <dd className="mono">{detectedTz}</dd>
+          </div>
+          <div>
+            <dt className="overline">Two-step verification (TOTP)</dt>
+            <dd>
+              {me.mfa_enabled ? (
+                <span>Enabled</span>
+              ) : (
+                <Link to="/two-step/setup">Set up authenticator app</Link>
+              )}
+            </dd>
+          </div>
+        </dl>
+        <p className="faint small">
+          Daily digests are sent at 07:00 in your account time zone.
+        </p>
+      </div>
+    </section>
   )
 }

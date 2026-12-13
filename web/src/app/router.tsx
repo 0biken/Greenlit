@@ -69,6 +69,7 @@ export const router = createBrowserRouter([
       { path: 'inbox', element: <InboxPage /> },
       { path: 'projects', element: <ProjectsList /> },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'settings/:section', element: <SettingsPage /> },
       { path: ':projectKey', element: <ProjectHome /> },
       { path: ':projectKey/sources', element: <SourcesList /> },
       { path: ':projectKey/sources/:id', element: <DraftReview /> },

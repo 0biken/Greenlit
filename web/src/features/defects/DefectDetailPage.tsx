@@ -7,13 +7,15 @@ import {
   useAssignDefect,
   useDecideDefect,
   useDefect,
+  useEditDefect,
   useProjectMembers,
   useSetDefectStatus,
 } from '../../api/queries'
-import type { DefectDetail, TrackerStatus } from '../../api/records'
+import type { DefectDetail, Severity, TrackerStatus } from '../../api/records'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
+import { PageHeader } from '../../design/PageHeader'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { StatusChip } from '../../design/StatusChip'
@@ -44,6 +46,7 @@ export function DefectDetailPage() {
   const defect = useDefect(key, no)
   const [retesting, setRetesting] = useState(false)
   const [deciding, setDeciding] = useState(false)
+  const [editing, setEditing] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
 
   if (defect.error instanceof ApiError && defect.error.isNotFound) return <NotFound />
@@ -62,19 +65,24 @@ export function DefectDetailPage() {
   const d = defect.data
   return (
     <div className="defect">
-      <header className="page-head">
-        <div>
-          <p className="crumbs">
+      <PageHeader
+        crumbs={
+          <>
             <Link to={base} className="mono">
               {key}
             </Link>
             <span aria-hidden="true">/</span>
             <Link to={`${base}/bugs`}>Defects</Link>
-          </p>
-          <h1 className="page-title defect-heading">
+          </>
+        }
+        title={
+          <>
             <IdTag id={d.display_id} /> {d.title}
-          </h1>
-          <p className="page-sub defect-facts">
+          </>
+        }
+        titleClassName="defect-heading"
+        subtitle={
+          <>
             <StatusChip status={d.chip} word={d.shown_as} />
             <span>{d.severity ? `${SEVERITY_WORD[d.severity]} severity` : 'Severity not stated'}</span>
             <span>{d.owner_name ? `Owner: ${d.owner_name}` : 'No owner'}</span>
@@ -88,9 +96,17 @@ export function DefectDetailPage() {
                 </Link>
               </span>
             ) : null}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        subtitleClassName="defect-facts"
+        actions={
+          d.actions.edit ? (
+            <Button variant="quiet" onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          ) : null
+        }
+      />
       <ProjectNav projectKey={projectKey} />
 
       <div className="defect-layout">
@@ -210,6 +226,7 @@ export function DefectDetailPage() {
         onClose={() => setRetesting(false)}
       />
       <DecisionDialog projectKey={key} defect={d} open={deciding} onOpenChange={setDeciding} />
+      <EditDefectDialog projectKey={key} defect={d} open={editing} onOpenChange={setEditing} />
     </div>
   )
 }
@@ -381,6 +398,157 @@ function DecisionDialog({
           </DialogClose>
           <Button type="submit" variant="primary" disabled={!reason.trim() || decide.isPending}>
             {decide.isPending ? 'Saving…' : decision === 'deferred' ? 'Mark deferred' : "Mark won't fix"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low']
+
+function EditDefectDialog({
+  projectKey,
+  defect,
+  open,
+  onOpenChange,
+}: {
+  projectKey: string
+  defect: DefectDetail
+  open: boolean
+  onOpenChange: (o: boolean) => void
+}) {
+  const edit = useEditDefect(projectKey, defect.display_id)
+  const [title, setTitle] = useState(defect.title)
+  const [severity, setSeverity] = useState<Severity>(defect.severity || 'medium')
+  const [area, setArea] = useState(defect.area)
+  const [steps, setSteps] = useState(defect.steps)
+  const [expected, setExpected] = useState(defect.expected)
+  const [actual, setActual] = useState(defect.actual)
+
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setTitle(defect.title)
+      setSeverity(defect.severity || 'medium')
+      setArea(defect.area)
+      setSteps(defect.steps)
+      setExpected(defect.expected)
+      setActual(defect.actual)
+      edit.reset()
+    }
+    onOpenChange(next)
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    edit.mutate(
+      {
+        title: title.trim(),
+        severity,
+        area: area.trim(),
+        steps: steps.trim(),
+        expected: expected.trim(),
+        actual: actual.trim(),
+      },
+      { onSuccess: () => onOpenChange(false) },
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange} title={`Edit ${defect.display_id}`}>
+      <form className="dialog-form" onSubmit={submit}>
+        <div className="field">
+          <label className="field-label" htmlFor="edit-defect-title">
+            Title
+          </label>
+          <input
+            id="edit-defect-title"
+            className="input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            required
+          />
+        </div>
+        <div className="defect-edit-row">
+          <div className="field">
+            <label className="field-label" htmlFor="edit-defect-severity">
+              Severity
+            </label>
+            <select
+              id="edit-defect-severity"
+              className="input"
+              value={severity}
+              onChange={(e) => setSeverity(e.target.value as Severity)}
+            >
+              {SEVERITIES.map((s) => (
+                <option key={s} value={s}>
+                  {SEVERITY_WORD[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="edit-defect-area">
+              Area
+            </label>
+            <input
+              id="edit-defect-area"
+              className="input"
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              maxLength={80}
+              placeholder="Checkout, Sign-in…"
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="edit-defect-steps">
+            Steps to reproduce
+          </label>
+          <textarea
+            id="edit-defect-steps"
+            className="textarea"
+            rows={3}
+            value={steps}
+            onChange={(e) => setSteps(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="edit-defect-expected">
+            Expected
+          </label>
+          <textarea
+            id="edit-defect-expected"
+            className="textarea"
+            rows={2}
+            value={expected}
+            onChange={(e) => setExpected(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="edit-defect-actual">
+            Actual
+          </label>
+          <textarea
+            id="edit-defect-actual"
+            className="textarea"
+            rows={2}
+            value={actual}
+            onChange={(e) => setActual(e.target.value)}
+          />
+        </div>
+        {edit.isError ? (
+          <p className="field-error" role="alert">
+            {serverMessage(edit.error) ?? "Couldn't save the defect. Try again."}
+          </p>
+        ) : null}
+        <div className="dialog-actions">
+          <DialogClose asChild>
+            <Button variant="quiet">Cancel</Button>
+          </DialogClose>
+          <Button type="submit" variant="primary" disabled={!title.trim() || edit.isPending}>
+            {edit.isPending ? 'Saving…' : 'Save changes'}
           </Button>
         </div>
       </form>

@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fileDownloadUrl } from '../../api/queries'
 import type { EvidenceFile } from '../../api/records'
 import { IdTag } from '../../design/IdTag'
 
-// Evidence files with their EV numbers. Opening one asks the file service for a short-lived
-// link; a file that is still being scanned is not served yet.
+const isImage = (mime: string) => mime.startsWith('image/')
+const isVideo = (mime: string) => mime.startsWith('video/')
+
+// Evidence files with their EV numbers, plus inline thumbnails for images and first-frame
+// previews for videos. Opening one asks the file service for a short-lived link; a file that
+// is still being scanned is not served yet.
 export function EvidenceList({ files, empty = 'No evidence attached.' }: { files: EvidenceFile[]; empty?: string }) {
   const [problem, setProblem] = useState<string | null>(null)
   if (!files.length) return <p className="faint small">{empty}</p>
@@ -30,11 +34,17 @@ export function EvidenceList({ files, empty = 'No evidence attached.' }: { files
     <div>
       <ul className="evidence-list">
         {files.map((f) => (
-          <li key={f.display_id}>
-            <IdTag id={f.display_id} />
-            <button type="button" className="link-button evidence-name" onClick={() => open(f)}>
-              {f.name}
-            </button>
+          <li key={f.display_id} className="evidence-item">
+            <EvidencePreview file={f} onOpen={() => open(f)} />
+            <div className="evidence-meta">
+              <IdTag id={f.display_id} />
+              <button type="button" className="link-button evidence-name" onClick={() => open(f)}>
+                {f.name}
+              </button>
+              {f.state !== 'available' && f.state !== 'clean' ? (
+                <span className="faint small">Checking…</span>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
@@ -44,5 +54,41 @@ export function EvidenceList({ files, empty = 'No evidence attached.' }: { files
         </p>
       ) : null}
     </div>
+  )
+}
+
+function EvidencePreview({ file, onOpen }: { file: EvidenceFile; onOpen: () => void }) {
+  const previewable = (isImage(file.mime) || isVideo(file.mime)) && (file.state === 'available' || file.state === 'clean')
+  const [src, setSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!previewable) return
+    let active = true
+    fileDownloadUrl(file.file_id)
+      .then((url) => {
+        if (active) setSrc(url)
+      })
+      .catch(() => {
+        // Preview is best-effort; the filename button still opens or reports errors.
+      })
+    return () => {
+      active = false
+    }
+  }, [file.file_id, previewable])
+
+  if (!previewable || !src) return null
+
+  if (isVideo(file.mime)) {
+    return (
+      <button type="button" className="evidence-thumb-btn" onClick={onOpen} aria-label={`Open video ${file.name}`}>
+        <video className="evidence-thumb" src={`${src}#t=0.1`} preload="metadata" muted playsInline />
+      </button>
+    )
+  }
+
+  return (
+    <button type="button" className="evidence-thumb-btn" onClick={onOpen} aria-label={`Open image ${file.name}`}>
+      <img className="evidence-thumb" src={src} alt={file.name} loading="lazy" />
+    </button>
   )
 }
