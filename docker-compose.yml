@@ -3,8 +3,10 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: greenlit_owner      # migration role; may bypass RLS, never used by the running app
-      POSTGRES_PASSWORD: greenlit_owner
+      # The superuser only runs the init script, which creates greenlit_owner (migrations and
+      # tests) and greenlit_app (the running app). A superuser skips row-level security.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: greenlit
     ports: ["5432:5432"]
     volumes:

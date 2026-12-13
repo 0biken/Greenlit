@@ -18,13 +18,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          # The service user is the migration/owner role; the app role is created below.
-          POSTGRES_USER: greenlit_owner
-          POSTGRES_PASSWORD: greenlit_owner
+          # The superuser only creates the roles (below). Tests connect as greenlit_owner, which
+          # is not one: superusers skip row-level security even when it is forced.
+          POSTGRES_PASSWORD: postgres
           POSTGRES_DB: greenlit
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U greenlit_owner" --health-interval 5s
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
       DJANGO_SECRET_KEY: ci-only-not-a-secret
@@ -60,7 +60,7 @@ jobs:
       - name: Create database roles
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-          PGPASSWORD=greenlit_owner psql -h localhost -U greenlit_owner -d greenlit -v ON_ERROR_STOP=1 -f ../docker/postgres-init.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d greenlit -v ON_ERROR_STOP=1 -f ../docker/postgres-init.sql
       - name: Tests (unit, API, permissions, isolation)
         run: pytest -q
 
