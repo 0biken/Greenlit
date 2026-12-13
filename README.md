@@ -221,6 +221,8 @@ Greenlit/
 
 Run all supporting infrastructure services with Docker:
 
+The first start creates the two database roles (`docker/postgres-init.sql`): `greenlit_owner` for migrations and tests, and `greenlit_app` for the running app. Neither is a superuser, because superusers skip row-level security. A database volume from before this setup still has a superuser `greenlit_owner`, which Postgres cannot demote, so `pytest` fails on it: recreate the volumes once with `docker compose down -v` (this deletes the local database and uploaded files), then start and migrate again.
+
 ```bash
 # 1. Start Postgres, Redis, MinIO, Mailpit, and ClamAV
 docker compose up -d
