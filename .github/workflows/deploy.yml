@@ -1,0 +1,139 @@
+# Manual VPS deployment workflow (P0-1).
+# Fill the required GitHub Environment Secrets once, then run from Actions -> Deploy to VPS.
+#
+# Required secrets in the selected GitHub Environment (demo / staging / production):
+#   VPS_HOST          VPS IP address or hostname
+#   VPS_USER          SSH user with docker permissions (e.g. deploy)
+#   VPS_SSH_KEY       Private SSH key for VPS_USER
+#   APP_DOMAIN        Public domain served by Caddy (e.g. demo.your-domain.com)
+#
+# Optional variables in the selected GitHub Environment:
+#   VPS_DEPLOY_PATH   Directory on VPS containing the repo (default: /opt/greenlit)
+#   VPS_ENV_FILE      Path to root-owned env file on VPS (default: /etc/greenlit/.env)
+#   COMPOSE_PROFILES  Comma-separated profiles, e.g. "clamav" or "clamav,local-minio"
+
+name: Deploy to VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target GitHub environment
+        type: choice
+        default: demo
+        options:
+          - demo
+          - staging
+          - production
+      seed_demo:
+        description: Seed demo organisation after migrations (demo environment only)
+        type: boolean
+        default: false
+      reset_demo:
+        description: Reset and re-seed demo project (destructive for DEMO project)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Validate required secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
+        run: |
+          missing=0
+          for var in VPS_HOST VPS_USER VPS_SSH_KEY APP_DOMAIN; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Environment secret: ${var}"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy and migrate on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH || '/opt/greenlit' }}
+          VPS_ENV_FILE: ${{ vars.VPS_ENV_FILE || '/etc/greenlit/.env' }}
+          COMPOSE_PROFILES: ${{ vars.COMPOSE_PROFILES || '' }}
+          DEPLOY_REF: ${{ github.sha }}
+          SEED_DEMO: ${{ inputs.seed_demo }}
+          RESET_DEMO: ${{ inputs.reset_demo }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "${VPS_USER}@${VPS_HOST}" \
+            DEPLOY_PATH="$VPS_DEPLOY_PATH" \
+            ENV_FILE="$VPS_ENV_FILE" \
+            PROFILES="$COMPOSE_PROFILES" \
+            DEPLOY_REF="$DEPLOY_REF" \
+            SEED_DEMO="$SEED_DEMO" \
+            RESET_DEMO="$RESET_DEMO" \
+            'bash -se' <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          git fetch origin main
+          git checkout --force "$DEPLOY_REF"
+
+          COMPOSE="docker compose --env-file $ENV_FILE -f docker/production/docker-compose.prod.yml"
+          if [ -n "$PROFILES" ]; then
+            IFS=',' read -ra LIST <<< "$PROFILES"
+            for p in "${LIST[@]}"; do
+              COMPOSE="$COMPOSE --profile $p"
+            done
+          fi
+
+          # 1. Build new images
+          GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE build
+
+          # 2. Ensure Postgres & Redis are up before migrating
+          GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE up -d db redis
+
+          # 3. Run migrations as greenlit_owner (never as greenlit_app)
+          GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE run --rm migrate python manage.py migrate --noinput
+
+          # 4. Optional demo seed
+          if [ "$SEED_DEMO" = "true" ]; then
+            if [ "$RESET_DEMO" = "true" ]; then
+              GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE run --rm migrate python manage.py seed_demo --reset
+            else
+              GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE run --rm migrate python manage.py seed_demo
+            fi
+          fi
+
+          # 5. Start / restart application processes
+          GREENLIT_ENV_FILE="$ENV_FILE" $COMPOSE up -d --remove-orphans
+          REMOTE
+
+      - name: Verify live health endpoint
+        env:
+          APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "https://${APP_DOMAIN}/api/health/"; then
+              echo ""
+              echo "Health check passed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Health check failed on https://${APP_DOMAIN}/api/health/"
+          exit 1

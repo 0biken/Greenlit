@@ -1,0 +1,22 @@
+# Multi-stage production build: compiles the React SPA and serves it from Caddy with automatic TLS.
+# Build from the repository root:
+#   docker build -f docker/production/Dockerfile.web -t greenlit-web .
+FROM node:24-slim AS builder
+
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+
+RUN corepack enable && corepack prepare pnpm@11 --activate
+
+WORKDIR /src/web
+
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY web/ ./
+RUN pnpm build
+
+FROM caddy:2-alpine
+
+COPY --from=builder /src/web/dist /srv/web
+COPY docker/production/Caddyfile /etc/caddy/Caddyfile
