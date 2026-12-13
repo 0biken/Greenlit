@@ -2,15 +2,16 @@
 
 from allauth.usersessions.models import UserSession
 from django.contrib.auth import logout
-from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.changes.models import ChangeRequest
-from apps.core.models import AuditEvent, Membership, Organisation, Project, ProjectMember
+from apps.core import services
+from apps.core.models import AuditEvent, Membership, Organisation, Project
 from apps.core.policy import Action, AuthenticatedOnly, requires
 from apps.core.project_settings import project_settings
 from apps.defects.models import Defect
@@ -153,26 +154,11 @@ def export_organisation(request):
 def delete_me(request):
     """Self-serve account deletion (M9-08): end sessions, scrub PII, soft-delete memberships."""
     user = request.user
-    now = timezone.now()
-    with transaction.atomic():
-        for session in UserSession.objects.filter(user=user):
-            session.end()
-        Membership.objects.filter(user_id=user.pk).update(deleted_at=now)
-        ProjectMember.objects.filter(user_id=user.pk).update(deleted_at=now)
-        user.is_active = False
-        user.email = f"deleted-{user.pk}@deleted.greenlit.invalid"
-        user.name = ""
-        user.email_delivery_blocked_address = ""
-        user.set_unusable_password()
-        user.save(
-            update_fields=[
-                "is_active",
-                "email",
-                "name",
-                "email_delivery_blocked_address",
-                "password",
-                "updated_at",
-            ]
-        )
+    try:
+        services.delete_account(user)
+    except services.ServiceError as error:
+        raise ValidationError({"detail": error.message, "code": error.code}) from error
+    for session in UserSession.objects.filter(user=user):
+        session.end()
     logout(request._request)
     return Response(status=204)

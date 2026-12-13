@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, NavLink, useNavigate, useParams } from 'react-router'
+import { Link, NavLink, useParams } from 'react-router'
 import { api, download } from '../../api/client'
 import {
   serverMessage,
@@ -23,6 +23,7 @@ import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
+import { useForgetSession } from '../auth/session'
 import './settings.css'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
@@ -603,7 +604,7 @@ const COMMON_TIME_ZONES = [
 
 function ProfileSection() {
   const { me, membership } = useOrg()
-  const navigate = useNavigate()
+  const forgetSession = useForgetSession()
   const update = useUpdateMe()
   const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const [name, setName] = useState(me.name)
@@ -618,7 +619,7 @@ function ProfileSection() {
     setDeleteError(null)
     try {
       await api('/api/me/delete/', { method: 'POST', noOrg: true })
-      navigate('/sign-in', { replace: true })
+      forgetSession()
     } catch (err) {
       setDeleteError(serverMessage(err) ?? "Couldn't delete your account. Try again.")
       setDeleting(false)

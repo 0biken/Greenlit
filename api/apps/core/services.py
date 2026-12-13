@@ -11,6 +11,8 @@ import uuid
 from datetime import timedelta
 
 from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
+from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -258,7 +260,67 @@ def _active_member(user_id) -> Membership:
 def _leaves_no_owner(target: Membership) -> bool:
     if target.role != Role.OWNER:
         return False
-    return Membership.objects.filter(role=Role.OWNER, status=MembershipStatus.ACTIVE).count() <= 1
+    owners = Membership.objects.filter(
+        org_id=target.org_id, role=Role.OWNER, status=MembershipStatus.ACTIVE
+    )
+    return owners.count() <= 1
+
+
+def delete_account(user: User) -> None:
+    """Take a person out of every organisation and scrub what identifies them (M9-08).
+
+    Refused, with nothing changed, if any organisation would be left without an owner. Records
+    they made still point at the account, which no longer names anyone.
+    """
+    # A person can read their own memberships before an organisation is chosen (migration
+    # 0003), but every write needs that organisation's scope.
+    with scoped(user_id=user.pk):
+        memberships = list(Membership.objects.filter(user_id=user.pk))
+
+    with transaction.atomic():
+        for membership in memberships:
+            with org_scope(membership.org_id, user.pk):
+                if membership.status == MembershipStatus.ACTIVE and _leaves_no_owner(membership):
+                    name = Organisation.objects.get(pk=membership.org_id).name
+                    raise ServiceError(
+                        f"You are the only owner of {name}. Make someone else an owner first.",
+                        code="last_owner",
+                    )
+
+        for membership in memberships:
+            with org_scope(membership.org_id, user.pk):
+                before = membership.status
+                membership.status = MembershipStatus.REMOVED
+                membership.deleted_at = timezone.now()
+                membership.save(update_fields=["status", "deleted_at", "updated_at"])
+                ProjectMember.objects.filter(user_id=user.pk).delete()  # soft delete
+                audit.record(
+                    "member.removed",
+                    "membership",
+                    membership.pk,
+                    actor=user,
+                    before={"status": before},
+                    after={"status": MembershipStatus.REMOVED.value},
+                )
+
+        EmailAddress.objects.filter(user=user).delete()
+        SocialAccount.objects.filter(user=user).delete()
+        Authenticator.objects.filter(user=user).delete()
+        user.is_active = False
+        user.email = f"deleted-{user.pk}@deleted.greenlit.invalid"
+        user.name = ""
+        user.email_delivery_blocked_address = ""
+        user.set_unusable_password()
+        user.save(
+            update_fields=[
+                "is_active",
+                "email",
+                "name",
+                "email_delivery_blocked_address",
+                "password",
+                "updated_at",
+            ]
+        )
 
 
 def change_role(actor: Membership, user_id, role: str) -> Membership:

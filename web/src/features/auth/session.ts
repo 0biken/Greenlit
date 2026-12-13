@@ -13,13 +13,21 @@ export function useSession() {
   })
 }
 
-export function useSignOut() {
+/** Drop everything cached about the signed-in person and start again at sign-in. */
+export function useForgetSession() {
   const client = useQueryClient()
-  return async () => {
-    await auth('/auth/session', { method: 'DELETE' })
+  return () => {
     setCurrentOrg(null)
     client.clear()
     window.location.assign('/sign-in')
+  }
+}
+
+export function useSignOut() {
+  const forget = useForgetSession()
+  return async () => {
+    await auth('/auth/session', { method: 'DELETE' })
+    forget()
   }
 }
 
