@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 from allauth.account.models import EmailAddress
-from django.db import connection
+from django.db import DatabaseError, connection, transaction
 from django.test import Client
 from django.utils import timezone
 
@@ -21,7 +21,7 @@ from apps.core.purge import purge_org_deleted
 from apps.core.services import create_organisation
 from apps.core.tenancy import org_scope
 from apps.defects import status as defect_status
-from apps.defects.models import Defect
+from apps.defects.models import Defect, DefectReviewState, Retest, RetestOutcome
 
 pytestmark = pytest.mark.django_db
 
@@ -145,3 +145,98 @@ def test_delete_me_is_allowed_when_another_owner_remains():
     assert client.post("/api/me/delete/").status_code == 204
     with org_scope(org.pk):
         assert Membership.objects.filter(role=Role.OWNER).count() == 1
+
+
+def _purge_org(slug):
+    owner = User.objects.create_user(f"{slug}@example.test", "x" * 14, name=slug)
+    org = create_organisation(owner, slug, slug)
+    with org_scope(org.pk, owner.pk):
+        project = Project.objects.create(org_id=org.pk, key="PRG", name="Purge Project")
+    return org, owner, project
+
+
+def _expire(model, *rows):
+    long_ago = timezone.now() - timedelta(days=31)
+    model.all_objects.filter(pk__in=[row.pk for row in rows]).update(deleted_at=long_ago)
+
+
+def test_purge_works_as_the_app_role():
+    org, owner, project = _purge_org("app-role-purge")
+    with org_scope(org.pk, owner.pk):
+        bug = defect_status.create_defect(project, owner, title="Expired bug")
+        _expire(Defect, bug)
+
+        as_app_role()
+
+        assert purge_org_deleted(org.pk) == {"defects.Defect": 1}
+
+
+def _retest(org, owner, project, title):
+    bug = defect_status.create_defect(project, owner, title=title)
+    retest = Retest.objects.create(
+        org_id=org.pk, defect=bug, outcome=RetestOutcome.PASSED, tested_by=owner
+    )
+    return bug, retest
+
+
+def test_purge_erases_an_expired_defect_with_its_retests():
+    org, owner, project = _purge_org("retest-purge")
+    with org_scope(org.pk, owner.pk):
+        expired, gone = _retest(org, owner, project, "Expired retested bug")
+        recent, kept = _retest(org, owner, project, "Recently deleted retested bug")
+        live, also_kept = _retest(org, owner, project, "Live retested bug")
+        _expire(Defect, expired)
+        Defect.all_objects.filter(pk=recent.pk).update(
+            deleted_at=timezone.now() - timedelta(days=5)
+        )
+
+        as_app_role()
+
+        assert purge_org_deleted(org.pk) == {"defects.Retest": 1, "defects.Defect": 1}
+        assert not Defect.all_objects.filter(pk=expired.pk).exists()
+        assert not Retest.all_objects.filter(pk=gone.pk).exists()
+        assert Defect.all_objects.filter(pk__in=[recent.pk, live.pk]).count() == 2
+        assert Retest.all_objects.filter(pk__in=[kept.pk, also_kept.pk]).count() == 2
+
+
+def test_the_database_keeps_a_retest_until_its_defect_has_been_deleted_for_30_days():
+    org, owner, project = _purge_org("retest-guard")
+    with org_scope(org.pk, owner.pk):
+        recent, retest = _retest(org, owner, project, "Recently deleted retested bug")
+        Defect.all_objects.filter(pk=recent.pk).update(
+            deleted_at=timezone.now() - timedelta(days=29)
+        )
+
+        as_app_role()
+
+        with pytest.raises(DatabaseError), transaction.atomic():
+            Retest.all_objects.filter(pk=retest.pk).delete()
+        assert Retest.all_objects.filter(pk=retest.pk).exists()
+
+
+def test_purge_keeps_expired_rows_that_other_rows_still_point_at():
+    org, owner, project = _purge_org("referenced-purge")
+    with org_scope(org.pk, owner.pk):
+        target = defect_status.create_defect(project, owner, title="Merge target")
+        draft = defect_status.create_defect(project, owner, title="Merged draft")
+        retest = Retest.objects.create(
+            org_id=org.pk, defect=target, outcome=RetestOutcome.FAILED, tested_by=owner
+        )
+        Defect.objects.filter(pk=draft.pk).update(
+            merged_into=target, review_state=DefectReviewState.MERGED
+        )
+        _expire(Defect, target)
+        _expire(Project, project)  # its defects and counters are still there
+
+        as_app_role()
+
+        assert purge_org_deleted(org.pk) == {}
+        assert Defect.all_objects.filter(pk=target.pk).exists()
+        assert Project.all_objects.filter(pk=project.pk).exists()
+        assert Retest.all_objects.filter(pk=retest.pk).exists()  # its defect is staying
+
+        _expire(Defect, draft)
+
+        # The draft goes first; its target follows on the next night's run.
+        assert purge_org_deleted(org.pk) == {"defects.Defect": 1}
+        assert purge_org_deleted(org.pk) == {"defects.Retest": 1, "defects.Defect": 1}

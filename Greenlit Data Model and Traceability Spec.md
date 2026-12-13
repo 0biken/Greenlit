@@ -92,7 +92,7 @@ There are 37 tables: 35 listed here in seven groups, the requirement-to-case lin
 | Table | Key fields | Rules |
 | --- | --- | --- |
 | defect | project\_id, display\_no, title, steps, expected, actual, severity (enum: critical, high, medium, low), tracker\_status, qa\_status, owner\_id, assignee\_id, assigned\_at, area, fixed\_at, found\_in\_result\_id, review\_state, origin, merged\_into\_id | Two statuses kept apart (see section 7). `owner_id` is the QA person who retests it; `assignee_id` is the developer fixing it. An AI-filed bug (F6) is a defect with origin ai and review\_state draft, shown as Needs triage, until a person triages it. `merged_into_id` is set only on an imported draft merged into another defect of the same project (see "Merging an imported defect") |
-| retest | defect\_id, outcome (enum: passed, failed), tested\_by, tested\_at, build, environment | Evidence required for both outcomes; each retest is a row, never overwritten |
+| retest | defect\_id, outcome (enum: passed, failed), tested\_by, tested\_at, build, environment | Evidence required for both outcomes; each retest is a row, never overwritten. Removed only with its defect, by the nightly purge 30 days after the defect is deleted |
 
 **Reporting**
 

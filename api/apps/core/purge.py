@@ -3,11 +3,18 @@
 Tenant models soft-delete by setting `deleted_at`. After `PURGE_AFTER_DAYS` days, this job
 permanently removes expired rows for one organisation inside its RLS scope, in leaf-to-parent
 order so foreign-key constraints are respected.
+
+A row that another row still points at through a protected foreign key is kept, so one such row
+cannot roll back the whole organisation's purge. Retests are the exception: they are never
+soft-deleted and go with their defect (decision 015). The database refuses to delete one before
+its defect has been deleted for `PURGE_AFTER_DAYS` days.
 """
 
 from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.db.models import PROTECT, Exists, OuterRef
+from django.db.models.deletion import get_candidate_relations_to_delete
 from django.utils import timezone
 
 from apps.core.jobs import job_handler
@@ -43,6 +50,33 @@ def _purge_models():
     )
 
 
+def _unreferenced(rows, *, ignoring=None):
+    """`rows` without those a protected foreign key, on a live or deleted row, still points at.
+
+    References from the `ignoring` model do not count.
+    """
+    for relation in get_candidate_relations_to_delete(rows.model._meta):
+        if relation.on_delete is PROTECT and relation.related_model is not ignoring:
+            field = relation.field
+            pointing = relation.related_model._base_manager.filter(
+                **{field.attname: OuterRef(field.target_field.attname)}
+            )
+            rows = rows.exclude(Exists(pointing))
+    return rows
+
+
+def _purgeable(model, org_id, cutoff):
+    """The rows of `model` that this run may remove."""
+    from apps.defects.models import Defect, Retest
+
+    expired = {"org_id": org_id, "deleted_at__lte": cutoff}
+    if model is Retest:
+        # The retests of the defects this run is about to remove.
+        defects = _unreferenced(Defect.all_objects.filter(**expired), ignoring=Retest)
+        return Retest.all_objects.filter(org_id=org_id, defect__in=defects)
+    return _unreferenced(model.all_objects.filter(**expired))
+
+
 def purge_org_deleted(
     org_id, *, now: datetime | None = None, days: int = PURGE_AFTER_DAYS
 ) -> dict[str, int]:
@@ -51,9 +85,7 @@ def purge_org_deleted(
     removed: dict[str, int] = {}
     with transaction.atomic():
         for model in _purge_models():
-            deleted_count, _ = model.all_objects.filter(
-                org_id=org_id, deleted_at__lte=cutoff
-            ).delete()
+            deleted_count, _ = _purgeable(model, org_id, cutoff).delete()
             if deleted_count:
                 removed[model._meta.label] = deleted_count
     return removed
