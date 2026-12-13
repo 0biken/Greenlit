@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from apps.changes.models import ChangeRequest
 from apps.core.models import AuditEvent, Membership, Organisation, Project, ProjectMember
 from apps.core.policy import Action, AuthenticatedOnly, requires
+from apps.core.project_settings import project_settings
 from apps.defects.models import Defect
 from apps.requirements.models import Requirement
 from apps.runs.models import Release
@@ -86,7 +87,7 @@ def export_organisation(request):
                     "key": p.key,
                     "name": p.name,
                     "client_name": p.client_name,
-                    "stage": p.stage,
+                    "stage": project_settings(p)["stage"],
                 }
                 for p in Project.objects.order_by("key")
             ],
@@ -117,7 +118,7 @@ def export_organisation(request):
                     "project": rel.project.key,
                     "name": rel.name,
                     "state": rel.state,
-                    "deadline": rel.deadline.isoformat() if rel.deadline else None,
+                    "deadline": rel.target_date.isoformat() if rel.target_date else None,
                 }
                 for rel in Release.objects.select_related("project").order_by("-created_at")
             ],
@@ -132,12 +133,12 @@ def export_organisation(request):
             ],
             "audit_log": [
                 {
-                    "at": ev.created_at.isoformat(),
+                    "at": ev.at.isoformat(),
                     "action": ev.action,
                     "target_type": ev.target_type,
                     "target_id": str(ev.target_id) if ev.target_id else None,
                 }
-                for ev in AuditEvent.objects.filter(org_id=org.pk).order_by("-created_at")[:500]
+                for ev in AuditEvent.objects.filter(org_id=org.pk).order_by("-at")[:500]
             ],
         },
     }

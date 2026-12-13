@@ -1,5 +1,7 @@
 """Tests for Tier 2 hardening: search (M9-01), QA metrics (M6-09), and exports (M9-08)."""
 
+from datetime import date
+
 import pytest
 from django.test import Client
 
@@ -8,6 +10,7 @@ from apps.core.services import create_organisation
 from apps.core.tenancy import org_scope
 from apps.defects import status as defect_status
 from apps.requirements.services import create_requirement
+from apps.runs.models import Release
 
 pytestmark = pytest.mark.django_db
 
@@ -55,6 +58,10 @@ def test_project_metrics_and_exports(settings):
         project = Project.objects.create(org_id=org.pk, key="MET", name="Metrics Project")
         d1 = defect_status.create_defect(project, owner, title="Fixed defect")
         defect_status.set_tracker_status(d1, owner, "fixed")
+        create_requirement(project, owner, title="Exported requirement", text="Text")
+        Release.objects.create(
+            org_id=org.pk, project=project, name="1.0.0", target_date=date(2027, 1, 31)
+        )
 
     client = Client()
     client.force_login(owner)
@@ -72,4 +79,9 @@ def test_project_metrics_and_exports(settings):
 
     org_exp = client.get("/api/org/export/", headers={"X-Org": org.slug})
     assert org_exp.status_code == 200
-    assert org_exp.json()["records"]["organisation"]["slug"] == "metrics-org"
+    records = org_exp.json()["records"]
+    assert records["organisation"]["slug"] == "metrics-org"
+    assert records["projects"][0]["stage"] == "pre_launch"
+    assert records["requirements"][0]["display_id"] == "REQ-1"
+    assert records["releases"][0]["deadline"] == "2027-01-31"
+    assert records["audit_log"][0]["at"]

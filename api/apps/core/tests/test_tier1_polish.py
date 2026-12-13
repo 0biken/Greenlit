@@ -46,7 +46,7 @@ def test_ai_usage_returns_monthly_totals_and_feature_breakdown():
             model="gemini-flash-latest",
             tokens_in=600,
             tokens_out=400,
-            outcome=CallOutcome.SUCCEEDED,
+            outcome=CallOutcome.OK,
         )
         AiCall.objects.create(
             org_id=org.pk,
@@ -54,7 +54,7 @@ def test_ai_usage_returns_monthly_totals_and_feature_breakdown():
             model="gemini-flash-latest",
             tokens_in=300,
             tokens_out=200,
-            outcome=CallOutcome.SUCCEEDED,
+            outcome=CallOutcome.OK,
         )
 
     client = Client()

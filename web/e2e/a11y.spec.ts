@@ -16,6 +16,10 @@ const DEMO_ROUTES = [
 for (const route of DEMO_ROUTES) {
   test(`a11y landmarks, labels, and mobile fit: ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
+    // The sample data starts signed in, which would send /sign-in on to the Inbox mid-check.
+    if (route === '/sign-in') {
+      await page.addInitScript(() => localStorage.setItem('greenlit.mock.signedOut', '1'))
+    }
     await page.goto(route)
     await page.waitForSelector('h1', { timeout: 15_000 })
 
@@ -51,5 +55,6 @@ for (const route of DEMO_ROUTES) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(overflow, `${route}: horizontal overflow at 375px`).toBeLessThanOrEqual(2)
+    expect(new URL(page.url()).pathname, `${route}: redirected, so it was not checked`).toBe(route)
   })
 }
