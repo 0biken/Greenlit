@@ -4,6 +4,8 @@ All tenant queries execute inside explicit `org_scope(org_id)` blocks using the
 restricted `greenlit_app` role, and all mutations write to `StaffAuditEvent`.
 """
 
+import csv
+import io
 import secrets
 import uuid
 from datetime import timedelta
@@ -14,7 +16,7 @@ from uuid import UUID
 from allauth.usersessions.models import UserSession
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
 from apps.ai.models import AiCall, CallOutcome
@@ -36,11 +38,13 @@ from apps.core.models import (
     StaffAuditEvent,
     User,
 )
+from apps.core.purge import PURGE_AFTER_DAYS
 from apps.core.services import RESERVED_SLUGS, SLUG_RE, ServiceError, hash_token, slugify_name
 from apps.core.tenancy import org_scope
 from apps.files.models import StoredFile
 from apps.files.services import COUNTED_STATES
 from apps.staff.models import OrgFeatureFlag, OrgUsageRollup
+from apps.staff.policy import staff_roles_for
 
 
 def _current_month() -> str:
@@ -114,6 +118,10 @@ def _org_summary_in_scope(org: Organisation, rollup: OrgUsageRollup | None) -> d
         if org.storage_limit_bytes is not None
         else settings.ORG_STORAGE_QUOTA_BYTES
     )
+    days_until_purge: int | None = None
+    if org.deleted_at is not None:
+        elapsed_days = (timezone.now() - org.deleted_at).days
+        days_until_purge = max(0, PURGE_AFTER_DAYS - elapsed_days)
     return {
         "id": org.id,
         "name": org.name,
@@ -126,6 +134,7 @@ def _org_summary_in_scope(org: Organisation, rollup: OrgUsageRollup | None) -> d
         "is_comped": org.is_comped,
         "suspended_at": org.suspended_at,
         "deleted_at": org.deleted_at,
+        "days_until_purge": days_until_purge,
         "created_at": org.created_at,
         "member_count": member_count,
         "project_count": project_count,
@@ -189,10 +198,26 @@ def get_platform_overview() -> dict:
 
     dead_jobs = 0
     failed_jobs = 0
+    last_purge_at = None
     for org_id in OrgRegistry.objects.values_list("organisation_id", flat=True):
         with org_scope(org_id):
             dead_jobs += Job.objects.filter(org_id=org_id, state=JobState.DEAD).count()
             failed_jobs += Job.objects.filter(org_id=org_id, state=JobState.FAILED).count()
+            purged = Job.objects.filter(
+                org_id=org_id, kind="purge", state=JobState.SUCCEEDED
+            ).aggregate(latest=Max("finished_at"))["latest"]
+            if purged is not None and (last_purge_at is None or purged > last_purge_at):
+                last_purge_at = purged
+
+    now = timezone.now()
+    last_rollup_at = OrgUsageRollup.objects.aggregate(latest=Max("updated_at"))["latest"]
+    rollup_stale = bool(
+        active_orgs > 0
+        and (last_rollup_at is None or (now - last_rollup_at) > timedelta(hours=2))
+    )
+    staff_actions_24h = StaffAuditEvent.objects.filter(
+        at__gte=now - timedelta(hours=24)
+    ).count()
 
     mtd_cost = sum((o["mtd_cost_usd"] for o in orgs), Decimal("0"))
     mtd_calls = sum(o["mtd_calls"] for o in orgs)
@@ -229,6 +254,10 @@ def get_platform_overview() -> dict:
         "failed_jobs": failed_jobs,
         "mtd_ai_cost_usd": mtd_cost,
         "mtd_ai_calls": mtd_calls,
+        "last_rollup_at": last_rollup_at,
+        "rollup_stale": rollup_stale,
+        "last_purge_at": last_purge_at,
+        "staff_actions_24h": staff_actions_24h,
         "ai_cap_alerts": alerts,
     }
 
@@ -803,3 +832,259 @@ def list_staff_audit_events(
         }
         for ev in qs[:limit]
     ]
+
+
+def soft_delete_org(
+    actor: User, org_id: UUID, *, confirm_slug: str, reason: str
+) -> dict | None:
+    if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
+        return None
+    with org_scope(org_id, actor.pk):
+        org = Organisation.all_objects.filter(pk=org_id).first()
+        if org is None:
+            return None
+        if confirm_slug.strip().lower() != org.slug:
+            raise ServiceError(
+                "Organisation slug confirmation did not match.", code="slug_mismatch"
+            )
+        if org.deleted_at is not None:
+            raise ServiceError("Organisation is already soft-deleted.", code="already_deleted")
+        now = timezone.now()
+        org.deleted_at = now
+        org.save(update_fields=["deleted_at", "updated_at"])
+        audit.record(
+            "organisation.soft_deleted",
+            "organisation",
+            org_id,
+            actor=actor,
+            after={"deleted_at": now.isoformat()},
+        )
+    audit.record_staff(
+        "staff.org.soft_deleted",
+        "core.organisation",
+        org_id,
+        actor=actor,
+        reason=reason,
+        target_org_id=org_id,
+        before={"deleted_at": None},
+        after={"deleted_at": now.isoformat()},
+    )
+    return get_organisation_summary(org_id)
+
+
+def restore_org(actor: User, org_id: UUID, *, confirm_slug: str, reason: str) -> dict | None:
+    if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
+        return None
+    with org_scope(org_id, actor.pk):
+        org = Organisation.all_objects.filter(pk=org_id).first()
+        if org is None:
+            return None
+        if confirm_slug.strip().lower() != org.slug:
+            raise ServiceError(
+                "Organisation slug confirmation did not match.", code="slug_mismatch"
+            )
+        if org.deleted_at is None:
+            raise ServiceError("Organisation is not soft-deleted.", code="not_deleted")
+        if (timezone.now() - org.deleted_at) > timedelta(days=PURGE_AFTER_DAYS):
+            raise ServiceError(
+                "The 30-day recovery window has expired.", code="purge_window_expired"
+            )
+        prev_deleted = org.deleted_at.isoformat()
+        org.deleted_at = None
+        org.save(update_fields=["deleted_at", "updated_at"])
+        audit.record(
+            "organisation.restored",
+            "organisation",
+            org_id,
+            actor=actor,
+            before={"deleted_at": prev_deleted},
+            after={"deleted_at": None},
+        )
+    audit.record_staff(
+        "staff.org.restored",
+        "core.organisation",
+        org_id,
+        actor=actor,
+        reason=reason,
+        target_org_id=org_id,
+        before={"deleted_at": prev_deleted},
+        after={"deleted_at": None},
+    )
+    return get_organisation_summary(org_id)
+
+
+def grant_ai_credits(
+    actor: User, org_id: UUID, *, grant_credits: int, reason: str
+) -> dict | None:
+    if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
+        return None
+    with org_scope(org_id, actor.pk):
+        org = Organisation.all_objects.filter(pk=org_id).first()
+        if org is None:
+            return None
+        before = {"ai_allowance": org.ai_allowance}
+        base = org.ai_allowance or settings.AI_DEFAULT_ALLOWANCE
+        org.ai_allowance = base + grant_credits
+        org.save(update_fields=["ai_allowance", "updated_at"])
+        after = {"ai_allowance": org.ai_allowance, "granted": grant_credits}
+    audit.record_staff(
+        "staff.ai.credits_granted",
+        "core.organisation",
+        org_id,
+        actor=actor,
+        reason=reason,
+        target_org_id=org_id,
+        before=before,
+        after=after,
+    )
+    return get_organisation_summary(org_id)
+
+
+def notify_org_export(actor: User, org_id: UUID, *, reason: str) -> dict | None:
+    if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
+        return None
+    with org_scope(org_id, actor.pk):
+        org = Organisation.objects.filter(pk=org_id).first()
+        if org is None:
+            return None
+        owners = list(
+            Membership.objects.filter(
+                org_id=org_id, role=Role.OWNER, status=MembershipStatus.ACTIVE
+            ).select_related("user")
+        )
+        link = f"{settings.FRONTEND_URL}/settings/members"
+        subject = f"Greenlit: data export available for {org.name}"
+        body = (
+            f"Greenlit support logged a data export reminder for {org.name}.\n\n"
+            f"An organisation owner can download the full JSON export and audit log at:\n{link}"
+        )
+        emails = [m.user.email for m in owners]
+
+        def _send_all() -> None:
+            for addr in emails:
+                send_transactional_email(subject, body, addr)
+
+        if emails:
+            transaction.on_commit(_send_all)
+
+    audit.record_staff(
+        "staff.compliance.export_notified",
+        "core.organisation",
+        org_id,
+        actor=actor,
+        reason=reason,
+        target_org_id=org_id,
+        after={"notified_owners": len(emails)},
+    )
+    return {"org_id": org_id, "notified_owners": len(emails)}
+
+
+def csv_safe(value: object) -> str:
+    text = "" if value is None else str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return f"'{text}"
+    return text
+
+
+def get_access_review_rows() -> list[dict]:
+    cutoff = timezone.now() - timedelta(days=90)
+    counts = dict(
+        StaffAuditEvent.objects.filter(at__gte=cutoff, actor__isnull=False)
+        .values("actor_id")
+        .annotate(total=Count("id"))
+        .values_list("actor_id", "total")
+    )
+    rows: list[dict] = []
+    for u in User.objects.filter(is_staff=True).order_by("email"):
+        rows.append(
+            {
+                "id": u.id,
+                "email": u.email,
+                "name": u.name,
+                "is_active": u.is_active,
+                "is_superuser": u.is_superuser,
+                "staff_roles": staff_roles_for(u),
+                "mfa_enabled": user_has_mfa(u),
+                "last_login": u.last_login,
+                "actions_90d": int(counts.get(u.id, 0)),
+            }
+        )
+    return rows
+
+
+def render_access_review_csv() -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "user_id",
+            "email",
+            "name",
+            "is_active",
+            "is_superuser",
+            "staff_roles",
+            "mfa_enabled",
+            "last_login",
+            "actions_90d",
+        ]
+    )
+    for row in get_access_review_rows():
+        writer.writerow(
+            [
+                csv_safe(row["id"]),
+                csv_safe(row["email"]),
+                csv_safe(row["name"]),
+                csv_safe(row["is_active"]),
+                csv_safe(row["is_superuser"]),
+                csv_safe(";".join(row["staff_roles"])),
+                csv_safe(row["mfa_enabled"]),
+                csv_safe(row["last_login"].isoformat() if row["last_login"] else ""),
+                csv_safe(row["actions_90d"]),
+            ]
+        )
+    return buf.getvalue()
+
+
+def render_staff_audit_csv(
+    *, query: str = "", action: str = "", target_org_id: UUID | None = None
+) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        ["id", "at", "actor_email", "action", "target_type", "target_id", "target_org_id", "reason"]
+    )
+    for ev in list_staff_audit_events(
+        query=query, action=action, target_org_id=target_org_id, limit=1000
+    ):
+        writer.writerow(
+            [
+                csv_safe(ev["id"]),
+                csv_safe(ev["at"].isoformat()),
+                csv_safe(ev["actor_email"] or ""),
+                csv_safe(ev["action"]),
+                csv_safe(ev["target_type"]),
+                csv_safe(ev["target_id"]),
+                csv_safe(ev["target_org_id"] or ""),
+                csv_safe(ev["reason"]),
+            ]
+        )
+    return buf.getvalue()
+
+
+def get_compliance_summary() -> dict:
+    deleted_orgs = list_organisations(org_status="deleted")
+    inactive_users = User.objects.filter(is_active=False).count()
+    compliance_events = list_staff_audit_events(limit=100)
+    filtered = [
+        ev
+        for ev in compliance_events
+        if any(
+            token in ev["action"]
+            for token in ("soft_deleted", "restored", "compliance", "bounce", "active_changed")
+        )
+    ][:50]
+    return {
+        "soft_deleted_orgs": deleted_orgs,
+        "inactive_users": inactive_users,
+        "recent_compliance_events": filtered,
+    }

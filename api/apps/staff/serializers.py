@@ -42,6 +42,10 @@ class StaffOverviewSerializer(serializers.Serializer):
     failed_jobs = serializers.IntegerField()
     mtd_ai_cost_usd = serializers.DecimalField(max_digits=12, decimal_places=6)
     mtd_ai_calls = serializers.IntegerField()
+    last_rollup_at = serializers.DateTimeField(allow_null=True)
+    rollup_stale = serializers.BooleanField()
+    last_purge_at = serializers.DateTimeField(allow_null=True)
+    staff_actions_24h = serializers.IntegerField()
     ai_cap_alerts = StaffOrgAlertSerializer(many=True)
 
 
@@ -57,6 +61,7 @@ class StaffOrgSummarySerializer(serializers.Serializer):
     is_comped = serializers.BooleanField()
     suspended_at = serializers.DateTimeField(allow_null=True)
     deleted_at = serializers.DateTimeField(allow_null=True)
+    days_until_purge = serializers.IntegerField(allow_null=True)
     created_at = serializers.DateTimeField()
     member_count = serializers.IntegerField()
     project_count = serializers.IntegerField()
@@ -185,3 +190,34 @@ class StaffAuditEventSerializer(serializers.Serializer):
     before = serializers.JSONField()
     after = serializers.JSONField()
     at = serializers.DateTimeField()
+
+
+class StaffOrgLifecycleConfirmSerializer(ReasonSerializer):
+    confirm_slug = serializers.CharField(max_length=60)
+
+
+class StaffAiCreditGrantSerializer(ReasonSerializer):
+    grant_credits = serializers.IntegerField(min_value=1, max_value=1_000_000)
+
+
+class StaffExportNotifiedSerializer(serializers.Serializer):
+    org_id = serializers.UUIDField()
+    notified_owners = serializers.IntegerField()
+
+
+class StaffAccessReviewRowSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    email = serializers.EmailField()
+    name = serializers.CharField(allow_blank=True)
+    is_active = serializers.BooleanField()
+    is_superuser = serializers.BooleanField()
+    staff_roles = serializers.ListField(child=serializers.CharField())
+    mfa_enabled = serializers.BooleanField()
+    last_login = serializers.DateTimeField(allow_null=True)
+    actions_90d = serializers.IntegerField()
+
+
+class StaffComplianceSummarySerializer(serializers.Serializer):
+    soft_deleted_orgs = StaffOrgSummarySerializer(many=True)
+    inactive_users = serializers.IntegerField()
+    recent_compliance_events = StaffAuditEventSerializer(many=True)

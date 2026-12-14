@@ -4,8 +4,9 @@ import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { useStaff } from './StaffGate'
-import { MutationError, ReasonField, formatDate } from './staffShared'
+import { MutationError, ReasonField } from './StaffControls'
+import { useStaff } from './staffContext'
+import { formatDate } from './staffFormat'
 
 export function StaffJobsPage() {
   const { canMutate } = useStaff()
@@ -72,6 +73,7 @@ export function StaffJobsPage() {
       ) : (
         <div className="staff-table-wrap">
           <table className="staff-table">
+            <caption className="sr-only">Cross-organisation background jobs</caption>
             <thead>
               <tr>
                 <th>Kind</th>

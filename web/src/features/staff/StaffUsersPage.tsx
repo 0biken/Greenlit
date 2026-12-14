@@ -10,8 +10,9 @@ import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { useStaff } from './StaffGate'
-import { MutationError, ReasonField, formatDate } from './staffShared'
+import { MutationError, ReasonField } from './StaffControls'
+import { useStaff } from './staffContext'
+import { formatDate } from './staffFormat'
 
 export function StaffUsersPage() {
   const { canMutate } = useStaff()
@@ -56,6 +57,7 @@ export function StaffUsersPage() {
       ) : (
         <div className="staff-table-wrap">
           <table className="staff-table">
+            <caption className="sr-only">Global users directory with TOTP and bounce status</caption>
             <thead>
               <tr>
                 <th>User</th>
@@ -95,7 +97,12 @@ export function StaffUsersPage() {
                   </td>
                   <td>
                     {u.email_delivery_blocked_address ? (
-                      <span className="chip chip-hold">{u.email_delivery_issue || 'blocked'}</span>
+                      <>
+                        <span className="chip chip-hold">{u.email_delivery_issue || 'blocked'}</span>
+                        {u.email_delivery_issue_at ? (
+                          <div className="caption mono">{formatDate(u.email_delivery_issue_at)}</div>
+                        ) : null}
+                      </>
                     ) : (
                       <span className="caption">OK</span>
                     )}

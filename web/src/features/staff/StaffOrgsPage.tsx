@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import {
+  useGrantAiCredits,
+  useNotifyOrgExport,
   useOnboardBetaOrg,
+  useRestoreStaffOrg,
   useSendOwnerInvite,
+  useSoftDeleteStaffOrg,
   useStaffOrgs,
   useUpdateStaffOrg,
   type StaffOrgSummary,
@@ -10,16 +14,18 @@ import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { useStaff } from './StaffGate'
-import { MODULE_CODES, MutationError, ReasonField, formatBytes, formatDate, formatUsd } from './staffShared'
+import { MutationError, ReasonField, StatusBanner } from './StaffControls'
+import { useStaff } from './staffContext'
+import { MODULE_CODES, formatBytes, formatDate, formatUsd } from './staffFormat'
 
 export function StaffOrgsPage() {
   const { canMutate } = useStaff()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [tier, setTier] = useState('')
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<StaffOrgSummary | null>(null)
-  const orgs = useStaffOrgs(search, status)
+  const orgs = useStaffOrgs(search, status, tier)
 
   const canCreate = canMutate('orgs')
 
@@ -27,7 +33,7 @@ export function StaffOrgsPage() {
     <div>
       <PageHeader
         title="Organisations"
-        subtitle="Tenant directory, quotas, suspension lifecycle, and beta onboarding."
+        subtitle="Tenant directory, quotas, suspension, 30-day recovery lifecycle, and beta onboarding."
         actions={
           canCreate ? (
             <Button variant="primary" onClick={() => setCreating(true)}>
@@ -57,6 +63,18 @@ export function StaffOrgsPage() {
           <option value="suspended">Suspended</option>
           <option value="deleted">Soft-deleted</option>
         </select>
+        <select
+          className="staff-select"
+          aria-label="Filter by plan tier"
+          value={tier}
+          onChange={(e) => setTier(e.target.value)}
+        >
+          <option value="">All plan tiers</option>
+          <option value="design_partner">design_partner</option>
+          <option value="starter">starter</option>
+          <option value="team">team</option>
+          <option value="enterprise">enterprise</option>
+        </select>
       </div>
 
       {orgs.isPending ? (
@@ -68,6 +86,7 @@ export function StaffOrgsPage() {
       ) : (
         <div className="staff-table-wrap">
           <table className="staff-table">
+            <caption className="sr-only">Organisations directory with quotas and lifecycle state</caption>
             <thead>
               <tr>
                 <th>Organisation</th>
@@ -94,7 +113,12 @@ export function StaffOrgsPage() {
                   </td>
                   <td>
                     {org.deleted_at ? (
-                      <span className="chip chip-fail">Deleted</span>
+                      <>
+                        <span className="chip chip-fail">Deleted</span>
+                        {org.days_until_purge !== null ? (
+                          <div className="caption mono">{org.days_until_purge}d to purge</div>
+                        ) : null}
+                      </>
                     ) : org.suspended_at ? (
                       <span className="chip chip-hold">Suspended</span>
                     ) : (
@@ -278,8 +302,14 @@ function ManageOrgDialog({
   const { canMutate } = useStaff()
   const update = useUpdateStaffOrg(org.id)
   const inviteOwner = useSendOwnerInvite(org.id)
+  const grantCredits = useGrantAiCredits(org.id)
+  const notifyExport = useNotifyOrgExport(org.id)
+  const softDelete = useSoftDeleteStaffOrg(org.id)
+  const restore = useRestoreStaffOrg(org.id)
+
   const canOrg = canMutate('orgs')
   const canBilling = canMutate('billing') || canOrg
+  const canAi = canMutate('ai') || canBilling
 
   const [planTier, setPlanTier] = useState(org.plan_tier)
   const [aiAllowance, setAiAllowance] = useState(String(org.ai_allowance))
@@ -291,6 +321,12 @@ function ManageOrgDialog({
   const [reason, setReason] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteReason, setInviteReason] = useState('')
+  const [creditAmount, setCreditAmount] = useState('1000')
+  const [creditReason, setCreditReason] = useState('')
+  const [exportReason, setExportReason] = useState('')
+  const [confirmSlug, setConfirmSlug] = useState('')
+  const [lifecycleReason, setLifecycleReason] = useState('')
+  const [notice, setNotice] = useState<string | null>(null)
 
   function submitUpdate(e: FormEvent) {
     e.preventDefault()
@@ -325,17 +361,58 @@ function ManageOrgDialog({
         onSuccess: () => {
           setInviteEmail('')
           setInviteReason('')
+          setNotice('Owner invitation queued.')
+        },
+      },
+    )
+  }
+
+  function submitCreditGrant(e: FormEvent) {
+    e.preventDefault()
+    grantCredits.mutate(
+      { grant_credits: Number.parseInt(creditAmount, 10) || 1000, reason: creditReason },
+      {
+        onSuccess: (updated) => {
+          setCreditReason('')
+          setAiAllowance(String(updated.ai_allowance))
+          setNotice(`Updated AI allowance to ${updated.ai_allowance} credits.`)
+        },
+      },
+    )
+  }
+
+  function submitExportNotice(e: FormEvent) {
+    e.preventDefault()
+    notifyExport.mutate(exportReason, {
+      onSuccess: (res) => {
+        setExportReason('')
+        setNotice(`Sent self-serve export reminder to ${res.notified_owners} owner(s).`)
+      },
+    })
+  }
+
+  function submitLifecycle(e: FormEvent) {
+    e.preventDefault()
+    const mutation = org.deleted_at ? restore : softDelete
+    mutation.mutate(
+      { confirm_slug: confirmSlug, reason: lifecycleReason },
+      {
+        onSuccess: () => {
+          setConfirmSlug('')
+          setLifecycleReason('')
+          onOpenChange(false)
         },
       },
     )
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={`${org.name} (/${org.slug})`} size="md">
+    <Dialog open={open} onOpenChange={onOpenChange} title={`${org.name} (/${org.slug})`} size="lg">
       <div className="staff-form">
         <p className="caption mono">
           ID: {org.id} · Created: {formatDate(org.created_at)}
         </p>
+        <StatusBanner message={notice} />
 
         {canBilling || canOrg ? (
           <form className="staff-form" onSubmit={submitUpdate}>
@@ -406,32 +483,113 @@ function ManageOrgDialog({
           </form>
         ) : null}
 
-        {canOrg ? (
+        {canAi ? (
           <form
             className="staff-form"
             style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}
-            onSubmit={submitInvite}
+            onSubmit={submitCreditGrant}
           >
-            <div className="overline">Send owner invite</div>
-            <MutationError error={inviteOwner.error} />
+            <div className="overline">Grant bonus AI credits</div>
+            <MutationError error={grantCredits.error} />
             <div className="staff-field">
-              <label htmlFor="owner-inv-email">Owner email</label>
+              <label htmlFor="grant-credits-amt">Credits to add</label>
               <input
-                id="owner-inv-email"
-                type="email"
-                required
-                className="staff-input"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
+                id="grant-credits-amt"
+                type="number"
+                min={1}
+                className="staff-input mono"
+                value={creditAmount}
+                onChange={(e) => setCreditAmount(e.target.value)}
               />
             </div>
-            <ReasonField id="owner-inv-reason" value={inviteReason} onChange={setInviteReason} />
+            <ReasonField id="grant-credits-reason" value={creditReason} onChange={setCreditReason} />
             <div className="staff-actions-row">
-              <Button type="submit" variant="secondary" disabled={inviteOwner.isPending}>
-                {inviteOwner.isPending ? 'Sending...' : 'Send owner invite'}
+              <Button type="submit" variant="secondary" disabled={grantCredits.isPending}>
+                {grantCredits.isPending ? 'Granting...' : 'Grant AI credits'}
               </Button>
             </div>
           </form>
+        ) : null}
+
+        {canOrg ? (
+          <>
+            <form
+              className="staff-form"
+              style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}
+              onSubmit={submitInvite}
+            >
+              <div className="overline">Send owner invite</div>
+              <MutationError error={inviteOwner.error} />
+              <div className="staff-field">
+                <label htmlFor="owner-inv-email">Owner email</label>
+                <input
+                  id="owner-inv-email"
+                  type="email"
+                  required
+                  className="staff-input"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                />
+              </div>
+              <ReasonField id="owner-inv-reason" value={inviteReason} onChange={setInviteReason} />
+              <div className="staff-actions-row">
+                <Button type="submit" variant="secondary" disabled={inviteOwner.isPending}>
+                  {inviteOwner.isPending ? 'Sending...' : 'Send owner invite'}
+                </Button>
+              </div>
+            </form>
+
+            <form
+              className="staff-form"
+              style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}
+              onSubmit={submitExportNotice}
+            >
+              <div className="overline">Compliance export notice (M9-08)</div>
+              <p className="caption">
+                Emails active owners a link to download their JSON + audit export. Greenlit staff never receive customer contents.
+              </p>
+              <MutationError error={notifyExport.error} />
+              <ReasonField id="export-notice-reason" value={exportReason} onChange={setExportReason} />
+              <div className="staff-actions-row">
+                <Button type="submit" variant="secondary" disabled={notifyExport.isPending}>
+                  {notifyExport.isPending ? 'Sending...' : 'Notify owners to export'}
+                </Button>
+              </div>
+            </form>
+
+            <form
+              className="staff-form"
+              style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}
+              onSubmit={submitLifecycle}
+            >
+              <div className="overline">
+                {org.deleted_at ? 'Restore soft-deleted organisation (M9-07)' : 'Soft-delete organisation (30-day recovery)'}
+              </div>
+              <MutationError error={org.deleted_at ? restore.error : softDelete.error} />
+              <div className="staff-field">
+                <label htmlFor="confirm-org-slug">
+                  Type <span className="mono">{org.slug}</span> to confirm
+                </label>
+                <input
+                  id="confirm-org-slug"
+                  className="staff-input mono"
+                  required
+                  value={confirmSlug}
+                  onChange={(e) => setConfirmSlug(e.target.value)}
+                />
+              </div>
+              <ReasonField id="lifecycle-reason" value={lifecycleReason} onChange={setLifecycleReason} />
+              <div className="staff-actions-row">
+                <Button
+                  type="submit"
+                  variant={org.deleted_at ? 'primary' : 'danger'}
+                  disabled={softDelete.isPending || restore.isPending}
+                >
+                  {org.deleted_at ? 'Restore organisation' : 'Soft-delete organisation'}
+                </Button>
+              </div>
+            </form>
+          </>
         ) : null}
       </div>
     </Dialog>

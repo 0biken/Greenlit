@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from './client'
+import { api, ApiError } from './client'
 import type { components } from './schema'
 
 export type StaffOverview = components['schemas']['StaffOverview']
@@ -13,6 +13,9 @@ export type StaffOrgFlagsUpdate = components['schemas']['StaffOrgFlagsUpdate']
 export type StaffJob = components['schemas']['StaffJob']
 export type StaffUser = components['schemas']['StaffUser']
 export type StaffAuditEvent = components['schemas']['StaffAuditEvent']
+export type StaffAccessReviewRow = components['schemas']['StaffAccessReviewRow']
+export type StaffComplianceSummary = components['schemas']['StaffComplianceSummary']
+export type StaffExportNotified = components['schemas']['StaffExportNotified']
 
 export const staffKeys = {
   overview: ['staff', 'overview'] as const,
@@ -23,6 +26,28 @@ export const staffKeys = {
   jobs: (state = '', kind = '', orgId = '') => ['staff', 'jobs', state, kind, orgId] as const,
   users: (q = '', blocked = false) => ['staff', 'users', q, blocked] as const,
   audit: (q = '', action = '', orgId = '') => ['staff', 'audit', q, action, orgId] as const,
+  compliance: ['staff', 'compliance'] as const,
+  accessReview: ['staff', 'access-review'] as const,
+}
+
+export async function downloadStaffCsv(path: string, filename: string): Promise<void> {
+  const response = await fetch(path, {
+    method: 'GET',
+    headers: { Accept: 'text/csv' },
+    credentials: 'same-origin',
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status, await response.text())
+  }
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function useStaffOverview() {
@@ -62,6 +87,66 @@ export function useUpdateStaffOrg(orgId: string) {
       api<StaffOrgSummary>(`/api/staff/orgs/${encodeURIComponent(orgId)}/`, {
         method: 'PATCH',
         body,
+        noOrg: true,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export function useSoftDeleteStaffOrg(orgId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { confirm_slug: string; reason: string }) =>
+      api<StaffOrgSummary>(`/api/staff/orgs/${encodeURIComponent(orgId)}/soft-delete/`, {
+        method: 'POST',
+        body,
+        noOrg: true,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export function useRestoreStaffOrg(orgId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { confirm_slug: string; reason: string }) =>
+      api<StaffOrgSummary>(`/api/staff/orgs/${encodeURIComponent(orgId)}/restore/`, {
+        method: 'POST',
+        body,
+        noOrg: true,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export function useGrantAiCredits(orgId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { grant_credits: number; reason: string }) =>
+      api<StaffOrgSummary>(`/api/staff/orgs/${encodeURIComponent(orgId)}/ai-credits/`, {
+        method: 'POST',
+        body,
+        noOrg: true,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export function useNotifyOrgExport(orgId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      api<StaffExportNotified>(`/api/staff/orgs/${encodeURIComponent(orgId)}/notify-export/`, {
+        method: 'POST',
+        body: { reason },
         noOrg: true,
       }),
     onSuccess: () => {
@@ -229,5 +314,19 @@ export function useStaffAudit(q = '', action = '', orgId = '') {
     queryKey: staffKeys.audit(q, action, orgId),
     queryFn: () =>
       api<StaffAuditEvent[]>(`/api/staff/audit/${qs ? `?${qs}` : ''}`, { noOrg: true }),
+  })
+}
+
+export function useStaffCompliance() {
+  return useQuery({
+    queryKey: staffKeys.compliance,
+    queryFn: () => api<StaffComplianceSummary>('/api/staff/compliance/', { noOrg: true }),
+  })
+}
+
+export function useStaffAccessReview() {
+  return useQuery({
+    queryKey: staffKeys.accessReview,
+    queryFn: () => api<StaffAccessReviewRow[]>('/api/staff/access-review/', { noOrg: true }),
   })
 }

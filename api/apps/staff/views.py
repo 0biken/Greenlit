@@ -2,6 +2,8 @@
 
 from uuid import UUID
 
+from django.http import HttpResponse
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -14,14 +16,19 @@ from apps.staff import services
 from apps.staff.policy import StaffAction, requires_staff, staff_can
 from apps.staff.serializers import (
     ReasonSerializer,
+    StaffAccessReviewRowSerializer,
     StaffAiControlsSerializer,
     StaffAiControlsUpdateSerializer,
+    StaffAiCreditGrantSerializer,
     StaffAuditEventSerializer,
+    StaffComplianceSummarySerializer,
+    StaffExportNotifiedSerializer,
     StaffJobRerunSerializer,
     StaffJobSerializer,
     StaffOrgCreateSerializer,
     StaffOrgFlagsSerializer,
     StaffOrgFlagsUpdateSerializer,
+    StaffOrgLifecycleConfirmSerializer,
     StaffOrgSummarySerializer,
     StaffOrgUpdateSerializer,
     StaffOverviewSerializer,
@@ -34,7 +41,13 @@ from apps.staff.serializers import (
 def _error_response(exc: ServiceError) -> Response:
     code = exc.code
     http_status: int = status.HTTP_400_BAD_REQUEST
-    if code in ("slug_taken", "not_rerunnable"):
+    if code in (
+        "slug_taken",
+        "not_rerunnable",
+        "already_deleted",
+        "not_deleted",
+        "purge_window_expired",
+    ):
         http_status = status.HTTP_409_CONFLICT
     elif code == "forbidden":
         http_status = status.HTTP_403_FORBIDDEN
@@ -373,3 +386,137 @@ def audit_log(request):
         target_org_id=_parse_uuid_param(request.query_params.get("target_org_id")),
     )
     return Response(StaffAuditEventSerializer(rows, many=True).data)
+
+
+@extend_schema(request=StaffOrgLifecycleConfirmSerializer, responses=StaffOrgSummarySerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def org_soft_delete(request, org_id: UUID):
+    """Soft-delete an organisation (recoverable for 30 days before nightly purge)."""
+    body = StaffOrgLifecycleConfirmSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    try:
+        updated = services.soft_delete_org(
+            request.user,
+            org_id,
+            confirm_slug=body.validated_data["confirm_slug"],
+            reason=body.validated_data["reason"],
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    if updated is None:
+        raise NotFound()
+    return Response(StaffOrgSummarySerializer(updated).data)
+
+
+@extend_schema(request=StaffOrgLifecycleConfirmSerializer, responses=StaffOrgSummarySerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def org_restore(request, org_id: UUID):
+    """Restore a soft-deleted organisation within its 30-day recovery window."""
+    body = StaffOrgLifecycleConfirmSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    try:
+        updated = services.restore_org(
+            request.user,
+            org_id,
+            confirm_slug=body.validated_data["confirm_slug"],
+            reason=body.validated_data["reason"],
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    if updated is None:
+        raise NotFound()
+    return Response(StaffOrgSummarySerializer(updated).data)
+
+
+@extend_schema(request=StaffAiCreditGrantSerializer, responses=StaffOrgSummarySerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.VIEW_OVERVIEW))
+def org_grant_ai_credits(request, org_id: UUID):
+    """Grant additional monthly AI credits to an organisation."""
+    if not (
+        staff_can(request.user, StaffAction.MANAGE_AI)
+        or staff_can(request.user, StaffAction.MANAGE_BILLING)
+    ):
+        raise PermissionDenied()
+    body = StaffAiCreditGrantSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    updated = services.grant_ai_credits(
+        request.user,
+        org_id,
+        grant_credits=body.validated_data["grant_credits"],
+        reason=body.validated_data["reason"],
+    )
+    if updated is None:
+        raise NotFound()
+    return Response(StaffOrgSummarySerializer(updated).data)
+
+
+@extend_schema(request=ReasonSerializer, responses=StaffExportNotifiedSerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def org_notify_export(request, org_id: UUID):
+    """Email organisation owners a self-serve export reminder (zero content to staff)."""
+    body = ReasonSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    result = services.notify_org_export(
+        request.user, org_id, reason=body.validated_data["reason"]
+    )
+    if result is None:
+        raise NotFound()
+    return Response(StaffExportNotifiedSerializer(result).data)
+
+
+@extend_schema(responses=StaffComplianceSummarySerializer)
+@api_view(["GET"])
+@permission_classes(requires_staff(StaffAction.VIEW_AUDIT))
+def compliance_summary(request):
+    """Soft-deleted org purge countdowns and recent compliance events."""
+    return Response(StaffComplianceSummarySerializer(services.get_compliance_summary()).data)
+
+
+@extend_schema(
+    parameters=[
+        OpenApiParameter("q", str, required=False),
+        OpenApiParameter("action", str, required=False),
+        OpenApiParameter("target_org_id", str, required=False),
+    ],
+    responses={(200, "text/csv"): bytes},
+)
+@api_view(["GET"])
+@permission_classes(requires_staff(StaffAction.VIEW_AUDIT))
+def audit_export_csv(request):
+    """Export filtered staff audit events as CSV."""
+    csv_body = services.render_staff_audit_csv(
+        query=request.query_params.get("q", ""),
+        action=request.query_params.get("action", ""),
+        target_org_id=_parse_uuid_param(request.query_params.get("target_org_id")),
+    )
+    stamp = timezone.now().strftime("%Y-%m-%d")
+    response = HttpResponse(csv_body, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="greenlit-staff-audit-{stamp}.csv"'
+    return response
+
+
+@extend_schema(responses=StaffAccessReviewRowSerializer(many=True))
+@api_view(["GET"])
+@permission_classes(requires_staff(StaffAction.VIEW_AUDIT))
+def access_review(request):
+    """Quarterly staff access review listing roles, TOTP status, and 90-day activity."""
+    rows = services.get_access_review_rows()
+    return Response(StaffAccessReviewRowSerializer(rows, many=True).data)
+
+
+@extend_schema(responses={(200, "text/csv"): bytes})
+@api_view(["GET"])
+@permission_classes(requires_staff(StaffAction.VIEW_AUDIT))
+def access_review_export_csv(request):
+    """Download quarterly staff access review as CSV."""
+    csv_body = services.render_access_review_csv()
+    stamp = timezone.now().strftime("%Y-%m-%d")
+    response = HttpResponse(csv_body, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="greenlit-access-review-{stamp}.csv"'
+    )
+    return response

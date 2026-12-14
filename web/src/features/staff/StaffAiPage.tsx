@@ -4,8 +4,9 @@ import { useStaffAiControls, useStaffOrgs, useUpdateStaffAiControls, type StaffA
 import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { useStaff } from './StaffGate'
-import { MutationError, ReasonField, formatUsd } from './staffShared'
+import { MutationError, ReasonField } from './StaffControls'
+import { useStaff } from './staffContext'
+import { formatUsd } from './staffFormat'
 
 export function StaffAiPage() {
   const { canMutate } = useStaff()
@@ -35,6 +36,7 @@ export function StaffAiPage() {
         <div className="staff-split">
           <div className="staff-table-wrap">
             <table className="staff-table">
+              <caption className="sr-only">Organisations sorted by month-to-date AI spend</caption>
               <thead>
                 <tr>
                   <th>Organisation</th>
@@ -130,6 +132,7 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
       {data.by_feature.length > 0 ? (
         <div className="staff-table-wrap">
           <table className="staff-table">
+            <caption className="sr-only">Per-feature AI call and spend breakdown</caption>
             <thead>
               <tr>
                 <th>Feature</th>

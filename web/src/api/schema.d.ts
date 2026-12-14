@@ -1801,6 +1801,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/access-review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quarterly staff access review listing roles, TOTP status, and 90-day activity. */
+        get: operations["staff_access_review_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/access-review/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download quarterly staff access review as CSV. */
+        get: operations["staff_access_review_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/audit/": {
         parameters: {
             query?: never;
@@ -1810,6 +1844,40 @@ export interface paths {
         };
         /** @description Searchable immutable staff audit log. */
         get: operations["staff_audit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/audit/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Export filtered staff audit events as CSV. */
+        get: operations["staff_audit_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/compliance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Soft-deleted org purge countdowns and recent compliance events. */
+        get: operations["staff_compliance_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1906,6 +1974,23 @@ export interface paths {
         patch: operations["staff_orgs_ai_controls_partial_update"];
         trace?: never;
     };
+    "/api/staff/orgs/{org_id}/ai-credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Grant additional monthly AI credits to an organisation. */
+        post: operations["staff_orgs_ai_credits_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/orgs/{org_id}/flags/": {
         parameters: {
             query?: never;
@@ -1924,6 +2009,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/orgs/{org_id}/notify-export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Email organisation owners a self-serve export reminder (zero content to staff). */
+        post: operations["staff_orgs_notify_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/orgs/{org_id}/owner-invite/": {
         parameters: {
             query?: never;
@@ -1935,6 +2037,40 @@ export interface paths {
         put?: never;
         /** @description Send an initial/replacement owner invitation for an organisation. */
         post: operations["staff_orgs_owner_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Restore a soft-deleted organisation within its 30-day recovery window. */
+        post: operations["staff_orgs_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/soft-delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Soft-delete an organisation (recoverable for 30 days before nightly purge). */
+        post: operations["staff_orgs_soft_delete_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3575,6 +3711,20 @@ export interface components {
             title: string;
             state: string;
         };
+        StaffAccessReviewRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            is_active: boolean;
+            is_superuser: boolean;
+            staff_roles: string[];
+            mfa_enabled: boolean;
+            /** Format: date-time */
+            last_login: string | null;
+            actions_90d: number;
+        };
         StaffAiControls: {
             /** Format: uuid */
             org_id: string;
@@ -3586,6 +3736,10 @@ export interface components {
             /** Format: decimal */
             mtd_cost_usd: string;
             by_feature: components["schemas"]["StaffAiFeatureUsage"][];
+        };
+        StaffAiCreditGrant: {
+            reason: string;
+            grant_credits: number;
         };
         StaffAiFeatureUsage: {
             feature: string;
@@ -3611,6 +3765,16 @@ export interface components {
             after: unknown;
             /** Format: date-time */
             at: string;
+        };
+        StaffComplianceSummary: {
+            soft_deleted_orgs: components["schemas"]["StaffOrgSummary"][];
+            inactive_users: number;
+            recent_compliance_events: components["schemas"]["StaffAuditEvent"][];
+        };
+        StaffExportNotified: {
+            /** Format: uuid */
+            org_id: string;
+            notified_owners: number;
         };
         StaffJob: {
             /** Format: uuid */
@@ -3672,6 +3836,10 @@ export interface components {
                 [key: string]: boolean | null;
             };
         };
+        StaffOrgLifecycleConfirm: {
+            reason: string;
+            confirm_slug: string;
+        };
         StaffOrgSummary: {
             /** Format: uuid */
             id: string;
@@ -3687,6 +3855,7 @@ export interface components {
             suspended_at: string | null;
             /** Format: date-time */
             deleted_at: string | null;
+            days_until_purge: number | null;
             /** Format: date-time */
             created_at: string;
             member_count: number;
@@ -3710,6 +3879,12 @@ export interface components {
             /** Format: decimal */
             mtd_ai_cost_usd: string;
             mtd_ai_calls: number;
+            /** Format: date-time */
+            last_rollup_at: string | null;
+            rollup_stale: boolean;
+            /** Format: date-time */
+            last_purge_at: string | null;
+            staff_actions_24h: number;
             ai_cap_alerts: components["schemas"]["StaffOrgAlert"][];
         };
         StaffOwnerInvite: {
@@ -7078,6 +7253,44 @@ export interface operations {
             };
         };
     };
+    staff_access_review_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccessReviewRow"][];
+                };
+            };
+        };
+    };
+    staff_access_review_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
     staff_audit_list: {
         parameters: {
             query?: {
@@ -7097,6 +7310,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffAuditEvent"][];
+                };
+            };
+        };
+    };
+    staff_audit_export_retrieve: {
+        parameters: {
+            query?: {
+                action?: string;
+                q?: string;
+                target_org_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    staff_compliance_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplianceSummary"];
                 };
             };
         };
@@ -7295,6 +7550,33 @@ export interface operations {
             };
         };
     };
+    staff_orgs_ai_credits_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAiCreditGrant"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffAiCreditGrant"];
+                "multipart/form-data": components["schemas"]["StaffAiCreditGrant"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
     staff_orgs_flags_retrieve: {
         parameters: {
             query?: never;
@@ -7343,6 +7625,33 @@ export interface operations {
             };
         };
     };
+    staff_orgs_notify_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffExportNotified"];
+                };
+            };
+        };
+    };
     staff_orgs_owner_invite_create: {
         parameters: {
             query?: never;
@@ -7366,6 +7675,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    staff_orgs_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "multipart/form-data": components["schemas"]["StaffOrgLifecycleConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_soft_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "multipart/form-data": components["schemas"]["StaffOrgLifecycleConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
             };
         };
     };

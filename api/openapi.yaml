@@ -3867,6 +3867,40 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/staff/access-review/:
+    get:
+      operationId: staff_access_review_list
+      description: Quarterly staff access review listing roles, TOTP status, and 90-day
+        activity.
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffAccessReviewRow'
+          description: ''
+  /api/staff/access-review/export/:
+    get:
+      operationId: staff_access_review_export_retrieve
+      description: Download quarterly staff access review as CSV.
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/staff/audit/:
     get:
       operationId: staff_audit_list
@@ -3896,6 +3930,50 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/StaffAuditEvent'
+          description: ''
+  /api/staff/audit/export/:
+    get:
+      operationId: staff_audit_export_retrieve
+      description: Export filtered staff audit events as CSV.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: target_org_id
+        schema:
+          type: string
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/staff/compliance/:
+    get:
+      operationId: staff_compliance_retrieve
+      description: Soft-deleted org purge countdowns and recent compliance events.
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffComplianceSummary'
           description: ''
   /api/staff/jobs/:
     get:
@@ -4137,6 +4215,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaffAiControls'
           description: ''
+  /api/staff/orgs/{org_id}/ai-credits/:
+    post:
+      operationId: staff_orgs_ai_credits_create
+      description: Grant additional monthly AI credits to an organisation.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAiCreditGrant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffAiCreditGrant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffAiCreditGrant'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
   /api/staff/orgs/{org_id}/flags/:
     get:
       operationId: staff_orgs_flags_retrieve
@@ -4192,6 +4304,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaffOrgFlags'
           description: ''
+  /api/staff/orgs/{org_id}/notify-export/:
+    post:
+      operationId: staff_orgs_notify_export_create
+      description: Email organisation owners a self-serve export reminder (zero content
+        to staff).
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffExportNotified'
+          description: ''
   /api/staff/orgs/{org_id}/owner-invite/:
     post:
       operationId: staff_orgs_owner_invite_create
@@ -4222,6 +4369,76 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/staff/orgs/{org_id}/restore/:
+    post:
+      operationId: staff_orgs_restore_create
+      description: Restore a soft-deleted organisation within its 30-day recovery
+        window.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
+  /api/staff/orgs/{org_id}/soft-delete/:
+    post:
+      operationId: staff_orgs_soft_delete_create
+      description: Soft-delete an organisation (recoverable for 30 days before nightly
+        purge).
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffOrgLifecycleConfirm'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
   /api/staff/overview/:
     get:
       operationId: staff_overview_retrieve
@@ -8249,6 +8466,43 @@ components:
       - position
       - state
       - title
+    StaffAccessReviewRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        is_active:
+          type: boolean
+        is_superuser:
+          type: boolean
+        staff_roles:
+          type: array
+          items:
+            type: string
+        mfa_enabled:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+        actions_90d:
+          type: integer
+      required:
+      - actions_90d
+      - email
+      - id
+      - is_active
+      - is_superuser
+      - last_login
+      - mfa_enabled
+      - name
+      - staff_roles
     StaffAiControls:
       type: object
       properties:
@@ -8282,6 +8536,19 @@ components:
       - org_id
       - slug
       - used_credits
+    StaffAiCreditGrant:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        grant_credits:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+      required:
+      - grant_credits
+      - reason
     StaffAiFeatureUsage:
       type: object
       properties:
@@ -8344,6 +8611,34 @@ components:
       - target_id
       - target_org_id
       - target_type
+    StaffComplianceSummary:
+      type: object
+      properties:
+        soft_deleted_orgs:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffOrgSummary'
+        inactive_users:
+          type: integer
+        recent_compliance_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAuditEvent'
+      required:
+      - inactive_users
+      - recent_compliance_events
+      - soft_deleted_orgs
+    StaffExportNotified:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        notified_owners:
+          type: integer
+      required:
+      - notified_owners
+      - org_id
     StaffJob:
       type: object
       properties:
@@ -8498,6 +8793,18 @@ components:
       required:
       - overrides
       - reason
+    StaffOrgLifecycleConfirm:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        confirm_slug:
+          type: string
+          maxLength: 60
+      required:
+      - confirm_slug
+      - reason
     StaffOrgSummary:
       type: object
       properties:
@@ -8529,6 +8836,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        days_until_purge:
+          type: integer
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -8554,6 +8864,7 @@ components:
       - ai_allowance
       - ai_enabled
       - created_at
+      - days_until_purge
       - deleted_at
       - effective_storage_limit_bytes
       - id
@@ -8594,6 +8905,18 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
         mtd_ai_calls:
           type: integer
+        last_rollup_at:
+          type: string
+          format: date-time
+          nullable: true
+        rollup_stale:
+          type: boolean
+        last_purge_at:
+          type: string
+          format: date-time
+          nullable: true
+        staff_actions_24h:
+          type: integer
         ai_cap_alerts:
           type: array
           items:
@@ -8605,8 +8928,12 @@ components:
       - dead_jobs
       - deleted_orgs
       - failed_jobs
+      - last_purge_at
+      - last_rollup_at
       - mtd_ai_calls
       - mtd_ai_cost_usd
+      - rollup_stale
+      - staff_actions_24h
       - suspended_orgs
       - total_users
     StaffOwnerInvite:

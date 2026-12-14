@@ -3,8 +3,9 @@ import { useStaffOrgFlags, useStaffOrgs, useUpdateStaffOrgFlags, type StaffOrgFl
 import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { useStaff } from './StaffGate'
-import { MODULE_CODES, MutationError, ReasonField } from './staffShared'
+import { MutationError, ReasonField } from './StaffControls'
+import { useStaff } from './staffContext'
+import { MODULE_CODES } from './staffFormat'
 
 export function StaffFlagsPage() {
   const { canMutate } = useStaff()

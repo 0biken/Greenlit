@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { useStaffOverview } from '../../api/staffQueries'
 import { PageHeader } from '../../design/PageHeader'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
-import { formatUsd } from './staffShared'
+import { formatDate, formatUsd } from './staffFormat'
 
 export function StaffOverviewPage() {
   const overview = useStaffOverview()
@@ -45,6 +45,39 @@ export function StaffOverviewPage() {
             </div>
           </div>
 
+          <section aria-labelledby="health-h" style={{ marginBottom: 24 }}>
+            <h2 id="health-h" className="overline" style={{ marginBottom: 10 }}>
+              Scheduler &amp; operational health
+            </h2>
+            <div className="staff-health-grid">
+              <div className="staff-kpi">
+                <div className="overline">Hourly usage rollup</div>
+                <div style={{ margin: '6px 0' }}>
+                  <span className={overview.data.rollup_stale ? 'chip chip-hold' : 'chip chip-pass'}>
+                    {overview.data.rollup_stale ? 'Stale (> 2h)' : 'Healthy'}
+                  </span>
+                </div>
+                <div className="caption mono">{formatDate(overview.data.last_rollup_at)}</div>
+              </div>
+              <div className="staff-kpi">
+                <div className="overline">Nightly 30-day purge</div>
+                <div style={{ margin: '6px 0' }}>
+                  <span className={overview.data.last_purge_at ? 'chip chip-pass' : 'chip chip-open'}>
+                    {overview.data.last_purge_at ? 'Recorded' : 'No purge runs yet'}
+                  </span>
+                </div>
+                <div className="caption mono">{formatDate(overview.data.last_purge_at)}</div>
+              </div>
+              <div className="staff-kpi">
+                <div className="overline">Staff actions (24h)</div>
+                <div className="staff-kpi-val">{overview.data.staff_actions_24h}</div>
+                <div className="caption">
+                  <Link to="/staff/audit">Inspect StaffAuditEvent</Link>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section aria-labelledby="ai-alerts-h">
             <h2 id="ai-alerts-h" className="overline" style={{ marginBottom: 10 }}>
               AI allowance alerts (&ge; 80% used)
@@ -56,6 +89,7 @@ export function StaffOverviewPage() {
             ) : (
               <div className="staff-table-wrap">
                 <table className="staff-table">
+                  <caption className="sr-only">Organisations approaching or exceeding AI credit allowance</caption>
                   <thead>
                     <tr>
                       <th>Organisation</th>

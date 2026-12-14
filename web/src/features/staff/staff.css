@@ -202,7 +202,7 @@
 .staff-input,
 .staff-select,
 .staff-textarea {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
@@ -210,6 +210,53 @@
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: 14px;
+}
+
+.staff-pill {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.staff-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--status-pass-bg);
+  border: 1px solid var(--status-pass-line);
+  color: var(--status-pass-text);
+  font-size: 13px;
+}
+
+.staff-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.staff-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.staff-tab {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-size: 13.5px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.staff-tab.is-active {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
 }
 
 .staff-textarea {

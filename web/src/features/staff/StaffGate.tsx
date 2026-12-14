@@ -1,23 +1,10 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { useMe, type Me } from '../../api/queries'
+import { useMe } from '../../api/queries'
 import { ErrorState } from '../../design/states'
 import { useSession } from '../auth/session'
 import { NotFound } from '../NotFound'
-
-type StaffContextValue = {
-  me: Me
-  hasRole: (role: 'superadmin' | 'ops' | 'billing' | 'readonly') => boolean
-  canMutate: (area: 'orgs' | 'ai' | 'flags' | 'jobs' | 'users' | 'billing') => boolean
-}
-
-const StaffContext = createContext<StaffContextValue | null>(null)
-
-export function useStaff() {
-  const ctx = useContext(StaffContext)
-  if (!ctx) throw new Error('useStaff outside StaffGate')
-  return ctx
-}
+import { StaffContext, type StaffArea, type StaffRole } from './staffContext'
 
 export function StaffGate({ children }: { children: ReactNode }) {
   const location = useLocation()
@@ -43,9 +30,8 @@ export function StaffGate({ children }: { children: ReactNode }) {
   }
 
   const roles = new Set(me.data.staff_roles ?? [])
-  const hasRole = (role: 'superadmin' | 'ops' | 'billing' | 'readonly') =>
-    roles.has('superadmin') || roles.has(role)
-  const canMutate = (area: 'orgs' | 'ai' | 'flags' | 'jobs' | 'users' | 'billing') => {
+  const hasRole = (role: StaffRole) => roles.has('superadmin') || roles.has(role)
+  const canMutate = (area: StaffArea) => {
     if (roles.has('superadmin')) return true
     if (area === 'billing') return roles.has('billing')
     if (area === 'ai') return roles.has('ops') || roles.has('billing')

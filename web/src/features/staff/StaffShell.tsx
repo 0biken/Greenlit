@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { Logo } from '../../design/Logo'
-import { useStaff } from './StaffGate'
+import { useStaff } from './staffContext'
 import './staff.css'
 
 const STAFF_NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
