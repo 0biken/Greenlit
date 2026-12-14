@@ -726,5 +726,24 @@ def test_anonymous_callers_only_reach_public_endpoints(route, view_cls):
     elif declared(view_cls) == "token":
         # A share-link route asks for no sign-in; without a valid token there is nothing there.
         assert response.status_code == 404
+    elif declared(view_cls) == "staff":
+        # Staff routes answer 404 to non-staff callers so they stay invisible to tenants.
+        assert response.status_code == 404
     else:
         assert response.status_code in (401, 403), f"{route} answered {response.status_code}"
+
+
+@pytest.mark.parametrize(
+    "route,view_cls",
+    [(r, cls) for r, cls in api_endpoints() if cls is not None and declared(cls) == "staff"],
+    ids=lambda v: str(v),
+)
+def test_non_staff_members_get_not_found_on_staff_endpoints(route, view_cls):
+    org, users, _ = _org_with_a_member_of_each_role()
+    _as_app_role()
+    for role in ("owner", "admin", "qa_engineer"):
+        client = Client()
+        client.force_login(users[role])
+        for method in methods_of(view_cls):
+            response = getattr(client, method)(url_for(route), headers={"X-Org": org.slug})
+            assert response.status_code == 404, f"{method.upper()} {route} as {role}"

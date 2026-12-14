@@ -6,6 +6,8 @@ import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
 import { NotFound } from '../features/NotFound'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
+import { StaffGate } from '../features/staff/StaffGate'
+import { StaffShell } from '../features/staff/StaffShell'
 
 // Route-level code-splitting (M9-04): keeps the initial bundle light for Lagos/London loads.
 const InboxPage = lazy(() => import('../features/inbox/InboxPage').then((m) => ({ default: m.InboxPage })))
@@ -45,6 +47,27 @@ const ChangesPage = lazy(() => import('../features/changes/ChangesPage').then((m
 const SharedReportPage = lazy(() =>
   import('../features/shared/SharedReportPage').then((m) => ({ default: m.SharedReportPage })),
 )
+const StaffOverviewPage = lazy(() =>
+  import('../features/staff/StaffOverviewPage').then((m) => ({ default: m.StaffOverviewPage })),
+)
+const StaffOrgsPage = lazy(() =>
+  import('../features/staff/StaffOrgsPage').then((m) => ({ default: m.StaffOrgsPage })),
+)
+const StaffAiPage = lazy(() =>
+  import('../features/staff/StaffAiPage').then((m) => ({ default: m.StaffAiPage })),
+)
+const StaffFlagsPage = lazy(() =>
+  import('../features/staff/StaffFlagsPage').then((m) => ({ default: m.StaffFlagsPage })),
+)
+const StaffJobsPage = lazy(() =>
+  import('../features/staff/StaffJobsPage').then((m) => ({ default: m.StaffJobsPage })),
+)
+const StaffUsersPage = lazy(() =>
+  import('../features/staff/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })),
+)
+const StaffAuditPage = lazy(() =>
+  import('../features/staff/StaffAuditPage').then((m) => ({ default: m.StaffAuditPage })),
+)
 
 function RouteError() {
   const error = useRouteError()
@@ -75,6 +98,25 @@ export const router = createBrowserRouter([
   { path: '/two-step/setup', element: <SignedInOnly><EnrolTotp /></SignedInOnly> },
   { path: '/welcome', element: <SignedInOnly><Welcome /></SignedInOnly> },
   { path: '/invite/:token', element: <SignedInOnly><AcceptInvite /></SignedInOnly> },
+  {
+    path: '/staff',
+    element: (
+      <StaffGate>
+        <StaffShell />
+      </StaffGate>
+    ),
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: page(<StaffOverviewPage />) },
+      { path: 'orgs', element: page(<StaffOrgsPage />) },
+      { path: 'ai', element: page(<StaffAiPage />) },
+      { path: 'flags', element: page(<StaffFlagsPage />) },
+      { path: 'jobs', element: page(<StaffJobsPage />) },
+      { path: 'users', element: page(<StaffUsersPage />) },
+      { path: 'audit', element: page(<StaffAuditPage />) },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
   {
     element: (
       <Gate>

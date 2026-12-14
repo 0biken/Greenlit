@@ -23,6 +23,7 @@ from apps.requirements import views as requirement_views
 from apps.runs import views as run_views
 from apps.screens import views as screen_views
 from apps.sources import views as source_views
+from apps.staff import views as staff_views
 
 urlpatterns = [
     path("admin/", greenlit_admin_site.urls),
@@ -342,6 +343,35 @@ urlpatterns = [
         name="defect-write-up",
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
+    path("api/staff/overview/", staff_views.overview, name="staff-overview"),
+    path("api/staff/orgs/", staff_views.orgs, name="staff-orgs"),
+    path("api/staff/orgs/<uuid:org_id>/", staff_views.org_detail, name="staff-org-detail"),
+    path(
+        "api/staff/orgs/<uuid:org_id>/owner-invite/",
+        staff_views.org_owner_invite,
+        name="staff-org-owner-invite",
+    ),
+    path(
+        "api/staff/orgs/<uuid:org_id>/ai-controls/",
+        staff_views.org_ai_controls,
+        name="staff-org-ai-controls",
+    ),
+    path("api/staff/orgs/<uuid:org_id>/flags/", staff_views.org_flags, name="staff-org-flags"),
+    path("api/staff/jobs/", staff_views.jobs_list, name="staff-jobs"),
+    path("api/staff/jobs/<uuid:job_id>/rerun/", staff_views.job_rerun, name="staff-job-rerun"),
+    path("api/staff/users/", staff_views.users_list, name="staff-users"),
+    path("api/staff/users/<uuid:user_id>/", staff_views.user_detail, name="staff-user-detail"),
+    path(
+        "api/staff/users/<uuid:user_id>/end-sessions/",
+        staff_views.user_end_sessions,
+        name="staff-user-end-sessions",
+    ),
+    path(
+        "api/staff/users/<uuid:user_id>/clear-bounce/",
+        staff_views.user_clear_bounce,
+        name="staff-user-clear-bounce",
+    ),
+    path("api/staff/audit/", staff_views.audit_log, name="staff-audit"),
 ]
 
 if getattr(settings, "BREVO_WEBHOOK_SECRET", ""):

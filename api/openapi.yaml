@@ -103,8 +103,8 @@ paths:
   /api/flags/:
     get:
       operationId: flags_retrieve
-      description: Which modules are on in this deployment, so the app can hide the
-        rest.
+      description: Which modules are on in this deployment (and org overrides), so
+        the app can hide the rest.
       tags:
       - flags
       security:
@@ -3867,6 +3867,500 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/staff/audit/:
+    get:
+      operationId: staff_audit_list
+      description: Searchable immutable staff audit log.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: target_org_id
+        schema:
+          type: string
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffAuditEvent'
+          description: ''
+  /api/staff/jobs/:
+    get:
+      operationId: staff_jobs_list
+      description: Cross-organisation background jobs monitor.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: org_id
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - dead
+          - failed
+          - queued
+          - running
+          - succeeded
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffJob'
+          description: ''
+  /api/staff/jobs/{job_id}/rerun/:
+    post:
+      operationId: staff_jobs_rerun_create
+      description: Re-queue a failed or dead job inside its organisation's RLS scope.
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffJobRerun'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffJobRerun'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffJobRerun'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffJob'
+          description: ''
+  /api/staff/orgs/:
+    get:
+      operationId: staff_orgs_list
+      description: List organisations or onboard a new beta partner organisation.
+      parameters:
+      - in: query
+        name: plan_tier
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - deleted
+          - suspended
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
+    post:
+      operationId: staff_orgs_create
+      description: List organisations or onboard a new beta partner organisation.
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffOrgCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffOrgCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffOrgCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
+  /api/staff/orgs/{org_id}/:
+    get:
+      operationId: staff_orgs_retrieve
+      description: Organisation detail and lifecycle/quota updates.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
+    patch:
+      operationId: staff_orgs_partial_update
+      description: Organisation detail and lifecycle/quota updates.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffOrgUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffOrgUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffOrgUpdate'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgSummary'
+          description: ''
+  /api/staff/orgs/{org_id}/ai-controls/:
+    get:
+      operationId: staff_orgs_ai_controls_retrieve
+      description: Per-feature AI usage and kill-switch / allowance controls for an
+        organisation.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAiControls'
+          description: ''
+    patch:
+      operationId: staff_orgs_ai_controls_partial_update
+      description: Per-feature AI usage and kill-switch / allowance controls for an
+        organisation.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffAiControlsUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffAiControlsUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffAiControlsUpdate'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAiControls'
+          description: ''
+  /api/staff/orgs/{org_id}/flags/:
+    get:
+      operationId: staff_orgs_flags_retrieve
+      description: View or set per-organisation feature flag overrides.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgFlags'
+          description: ''
+    put:
+      operationId: staff_orgs_flags_update
+      description: View or set per-organisation feature flag overrides.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffOrgFlagsUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffOrgFlagsUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffOrgFlagsUpdate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrgFlags'
+          description: ''
+  /api/staff/orgs/{org_id}/owner-invite/:
+    post:
+      operationId: staff_orgs_owner_invite_create
+      description: Send an initial/replacement owner invitation for an organisation.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffOwnerInvite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffOwnerInvite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffOwnerInvite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/staff/overview/:
+    get:
+      operationId: staff_overview_retrieve
+      description: Platform-wide KPIs and alerts across organisations.
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOverview'
+          description: ''
+  /api/staff/users/:
+    get:
+      operationId: staff_users_list
+      description: Global user directory with TOTP, membership, and email bounce metadata.
+      parameters:
+      - in: query
+        name: blocked
+        schema:
+          type: boolean
+      - in: query
+        name: q
+        schema:
+          type: string
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffUser'
+          description: ''
+  /api/staff/users/{user_id}/:
+    patch:
+      operationId: staff_users_partial_update
+      description: Activate or deactivate a global user account.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffUserUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffUserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStaffUserUpdate'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffUser'
+          description: ''
+  /api/staff/users/{user_id}/clear-bounce/:
+    post:
+      operationId: staff_users_clear_bounce_create
+      description: Clear an email delivery bounce block after verifying address/DNS
+        resolution.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffUser'
+          description: ''
+  /api/staff/users/{user_id}/end-sessions/:
+    post:
+      operationId: staff_users_end_sessions_create
+      description: Force sign-out all active sessions for a user.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     AcceptInvite:
@@ -5335,6 +5829,14 @@ components:
           type: string
         mfa_enabled:
           type: boolean
+        is_staff:
+          type: boolean
+        needs_staff_mfa:
+          type: boolean
+        staff_roles:
+          type: array
+          items:
+            type: string
         memberships:
           type: array
           items:
@@ -5342,9 +5844,12 @@ components:
       required:
       - email
       - id
+      - is_staff
       - memberships
       - mfa_enabled
       - name
+      - needs_staff_mfa
+      - staff_roles
       - time_zone
     Member:
       type: object
@@ -5662,6 +6167,45 @@ components:
         name:
           type: string
           maxLength: 120
+    PatchedStaffAiControlsUpdate:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        ai_enabled:
+          type: boolean
+        ai_allowance:
+          type: integer
+          minimum: 0
+    PatchedStaffOrgUpdate:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        plan_tier:
+          type: string
+          maxLength: 30
+        ai_allowance:
+          type: integer
+          minimum: 0
+        storage_limit_bytes:
+          type: integer
+          minimum: 0
+          nullable: true
+        is_comped:
+          type: boolean
+        suspended:
+          type: boolean
+    PatchedStaffUserUpdate:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        is_active:
+          type: boolean
     PatchedTaskReview:
       type: object
       properties:
@@ -6097,6 +6641,14 @@ components:
       description: |-
         * `ready` - ready
         * `not_ready` - not_ready
+    Reason:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - reason
     Recommendation:
       type: object
       properties:
@@ -7697,6 +8249,452 @@ components:
       - position
       - state
       - title
+    StaffAiControls:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        ai_enabled:
+          type: boolean
+        ai_allowance:
+          type: integer
+        used_credits:
+          type: integer
+        mtd_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+        by_feature:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAiFeatureUsage'
+      required:
+      - ai_allowance
+      - ai_enabled
+      - by_feature
+      - mtd_cost_usd
+      - name
+      - org_id
+      - slug
+      - used_credits
+    StaffAiFeatureUsage:
+      type: object
+      properties:
+        feature:
+          type: string
+        calls:
+          type: integer
+        failed:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+      required:
+      - calls
+      - cost_usd
+      - failed
+      - feature
+      - tokens_in
+      - tokens_out
+    StaffAuditEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor_email:
+          type: string
+          format: email
+          nullable: true
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        target_org_id:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+        before: {}
+        after: {}
+        at:
+          type: string
+          format: date-time
+      required:
+      - action
+      - actor_email
+      - after
+      - at
+      - before
+      - id
+      - reason
+      - target_id
+      - target_org_id
+      - target_type
+    StaffJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        org_slug:
+          type: string
+        org_name:
+          type: string
+        kind:
+          type: string
+        state:
+          type: string
+        error:
+          type: string
+        attempts:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - attempts
+      - created_at
+      - error
+      - finished_at
+      - id
+      - kind
+      - org_id
+      - org_name
+      - org_slug
+      - started_at
+      - state
+    StaffJobRerun:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        org_id:
+          type: string
+          format: uuid
+      required:
+      - org_id
+      - reason
+    StaffOrgAlert:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        used_credits:
+          type: integer
+        allowance:
+          type: integer
+        pct_used:
+          type: integer
+      required:
+      - allowance
+      - name
+      - org_id
+      - pct_used
+      - slug
+      - used_credits
+    StaffOrgCreate:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 60
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        plan_tier:
+          type: string
+          default: design_partner
+          maxLength: 30
+        ai_allowance:
+          type: integer
+          minimum: 0
+          default: 2000
+        owner_email:
+          type: string
+          format: email
+        enabled_flags:
+          type: array
+          items:
+            type: string
+      required:
+      - name
+      - owner_email
+      - reason
+    StaffOrgFlags:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        deployment_defaults:
+          type: array
+          items:
+            type: string
+        overrides:
+          type: object
+          additionalProperties:
+            type: boolean
+        effective:
+          type: array
+          items:
+            type: string
+      required:
+      - deployment_defaults
+      - effective
+      - org_id
+      - overrides
+      - slug
+    StaffOrgFlagsUpdate:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        overrides:
+          type: object
+          additionalProperties:
+            type: boolean
+            nullable: true
+      required:
+      - overrides
+      - reason
+    StaffOrgSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        plan_tier:
+          type: string
+        ai_allowance:
+          type: integer
+        ai_enabled:
+          type: boolean
+        storage_limit_bytes:
+          type: integer
+          nullable: true
+        effective_storage_limit_bytes:
+          type: integer
+        is_comped:
+          type: boolean
+        suspended_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        member_count:
+          type: integer
+        project_count:
+          type: integer
+        mtd_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+        mtd_tokens_in:
+          type: integer
+        mtd_tokens_out:
+          type: integer
+        mtd_calls:
+          type: integer
+        mtd_failed_calls:
+          type: integer
+        storage_bytes:
+          type: integer
+      required:
+      - ai_allowance
+      - ai_enabled
+      - created_at
+      - deleted_at
+      - effective_storage_limit_bytes
+      - id
+      - is_comped
+      - member_count
+      - mtd_calls
+      - mtd_cost_usd
+      - mtd_failed_calls
+      - mtd_tokens_in
+      - mtd_tokens_out
+      - name
+      - plan_tier
+      - project_count
+      - slug
+      - storage_bytes
+      - storage_limit_bytes
+      - suspended_at
+    StaffOverview:
+      type: object
+      properties:
+        active_orgs:
+          type: integer
+        suspended_orgs:
+          type: integer
+        deleted_orgs:
+          type: integer
+        total_users:
+          type: integer
+        blocked_email_users:
+          type: integer
+        dead_jobs:
+          type: integer
+        failed_jobs:
+          type: integer
+        mtd_ai_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+        mtd_ai_calls:
+          type: integer
+        ai_cap_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffOrgAlert'
+      required:
+      - active_orgs
+      - ai_cap_alerts
+      - blocked_email_users
+      - dead_jobs
+      - deleted_orgs
+      - failed_jobs
+      - mtd_ai_calls
+      - mtd_ai_cost_usd
+      - suspended_orgs
+      - total_users
+    StaffOwnerInvite:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - reason
+    StaffUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        auth_provider:
+          type: string
+        is_active:
+          type: boolean
+        is_staff:
+          type: boolean
+        is_superuser:
+          type: boolean
+        mfa_enabled:
+          type: boolean
+        email_delivery_blocked_address:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        email_delivery_issue:
+          type: string
+        email_delivery_issue_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffUserMembership'
+      required:
+      - auth_provider
+      - created_at
+      - email
+      - email_delivery_blocked_address
+      - email_delivery_issue
+      - email_delivery_issue_at
+      - id
+      - is_active
+      - is_staff
+      - is_superuser
+      - memberships
+      - mfa_enabled
+      - name
+    StaffUserMembership:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        org_slug:
+          type: string
+        org_name:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+      required:
+      - org_id
+      - org_name
+      - org_slug
+      - role
+      - status
     State4b9Enum:
       enum:
       - active

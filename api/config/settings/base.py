@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.screens",
     "apps.changes",
     "apps.files",
+    "apps.staff",
 ]
 
 SITE_ID = 1
@@ -230,6 +231,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "greenlit.for_each_org",
         "schedule": 24 * 60 * 60,  # nightly 30-day soft-delete purge (M9-07)
         "args": ["purge"],
+    },
+    "usage_rollup": {
+        "task": "greenlit.for_each_org",
+        "schedule": 60 * 60,  # hourly AI & storage usage rollup (M9-09)
+        "args": ["usage_rollup"],
     },
 }
 

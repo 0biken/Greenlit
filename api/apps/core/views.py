@@ -10,9 +10,10 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.response import Response
 
 from apps.core.flags import enabled_flags
-from apps.core.mfa import roles_requiring_mfa, user_has_mfa
+from apps.core.mfa import needs_staff_mfa, roles_requiring_mfa, user_has_mfa
 from apps.core.models import Membership, Organisation
 from apps.core.policy import Action, AuthenticatedOnly, Public, requires
+from apps.staff.policy import staff_roles_for
 
 
 class HealthSerializer(serializers.Serializer):
@@ -36,8 +37,11 @@ class FlagsSerializer(serializers.Serializer):
 @api_view(["GET"])
 @permission_classes([AuthenticatedOnly])
 def flags(request):
-    """Which modules are on in this deployment, so the app can hide the rest."""
-    return Response(FlagsSerializer({"enabled": sorted(enabled_flags())}).data)
+    """Which modules are on in this deployment (and org overrides), so the app can hide the rest."""
+    org = getattr(request._request, "org", None)
+    return Response(
+        FlagsSerializer({"enabled": sorted(enabled_flags(org_id=org.pk if org else None))}).data
+    )
 
 
 class OrganisationSummarySerializer(serializers.Serializer):
@@ -61,6 +65,9 @@ class MeSerializer(serializers.Serializer):
     name = serializers.CharField()
     time_zone = serializers.CharField()
     mfa_enabled = serializers.BooleanField()
+    is_staff = serializers.BooleanField()
+    needs_staff_mfa = serializers.BooleanField()
+    staff_roles = serializers.ListField(child=serializers.CharField())
     memberships = MembershipSummarySerializer(many=True)
 
 
@@ -105,6 +112,9 @@ def me(request):
         "name": request.user.name,
         "time_zone": request.user.time_zone,
         "mfa_enabled": has_mfa,
+        "is_staff": bool(request.user.is_staff),
+        "needs_staff_mfa": needs_staff_mfa(request.user),
+        "staff_roles": staff_roles_for(request.user),
         "memberships": [
             {
                 "organisation": orgs[m.org_id],

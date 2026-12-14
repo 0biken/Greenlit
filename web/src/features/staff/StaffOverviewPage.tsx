@@ -1,0 +1,97 @@
+import { Link } from 'react-router'
+import { useStaffOverview } from '../../api/staffQueries'
+import { PageHeader } from '../../design/PageHeader'
+import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { formatUsd } from './staffShared'
+
+export function StaffOverviewPage() {
+  const overview = useStaffOverview()
+
+  return (
+    <div>
+      <PageHeader
+        title="Platform overview"
+        subtitle="Cross-tenant operational metrics (zero customer content exposed)."
+      />
+
+      {overview.isPending ? (
+        <SkeletonRows rows={4} />
+      ) : overview.isError ? (
+        <ErrorState message="Couldn't load platform metrics." onRetry={() => overview.refetch()} />
+      ) : (
+        <>
+          <div className="staff-kpi-grid">
+            <div className="staff-kpi">
+              <div className="overline">Active orgs</div>
+              <div className="staff-kpi-val">{overview.data.active_orgs}</div>
+              <div className="caption">
+                {overview.data.suspended_orgs} suspended · {overview.data.deleted_orgs} deleted
+              </div>
+            </div>
+            <div className="staff-kpi">
+              <div className="overline">MTD AI spend</div>
+              <div className="staff-kpi-val">{formatUsd(overview.data.mtd_ai_cost_usd)}</div>
+              <div className="caption">{overview.data.mtd_ai_calls} billable calls</div>
+            </div>
+            <div className="staff-kpi">
+              <div className="overline">Dead / failed jobs</div>
+              <div className="staff-kpi-val">{overview.data.dead_jobs}</div>
+              <div className="caption">{overview.data.failed_jobs} retrying</div>
+            </div>
+            <div className="staff-kpi">
+              <div className="overline">Global users</div>
+              <div className="staff-kpi-val">{overview.data.total_users}</div>
+              <div className="caption">{overview.data.blocked_email_users} email bounce blocks</div>
+            </div>
+          </div>
+
+          <section aria-labelledby="ai-alerts-h">
+            <h2 id="ai-alerts-h" className="overline" style={{ marginBottom: 10 }}>
+              AI allowance alerts (&ge; 80% used)
+            </h2>
+            {overview.data.ai_cap_alerts.length === 0 ? (
+              <EmptyState title="No organisations near their AI cap." art="clear">
+                Hourly rollups will flag any organisation above 80% of its monthly AI credits here.
+              </EmptyState>
+            ) : (
+              <div className="staff-table-wrap">
+                <table className="staff-table">
+                  <thead>
+                    <tr>
+                      <th>Organisation</th>
+                      <th>Used</th>
+                      <th>Allowance</th>
+                      <th>%</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.data.ai_cap_alerts.map((a) => (
+                      <tr key={a.org_id}>
+                        <td>
+                          <strong>{a.name}</strong> <span className="mono faint">/{a.slug}</span>
+                        </td>
+                        <td className="mono">{a.used_credits}</td>
+                        <td className="mono">{a.allowance}</td>
+                        <td>
+                          <span className={a.pct_used >= 100 ? 'chip chip-fail' : 'chip chip-hold'}>
+                            {a.pct_used}%
+                          </span>
+                        </td>
+                        <td>
+                          <Link className="btn btn-quiet btn-sm" to={`/staff/ai?org=${a.org_id}`}>
+                            Inspect AI controls
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
