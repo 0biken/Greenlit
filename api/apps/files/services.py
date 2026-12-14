@@ -15,7 +15,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.core.jobs import JobFailure, enqueue, job_handler
-from apps.core.models import Membership, Project
+from apps.core.models import Membership, Organisation, Project
 from apps.core.services import ServiceError
 from apps.files import scanner
 from apps.files.models import FileState, StoredFile
@@ -46,13 +46,24 @@ def request_upload(
         raise ServiceError(
             f"The file is too large. The limit is {limit // (1024 * 1024)} MB.", code="too_large"
         )
+    org = Organisation.objects.get(pk=membership.org_id)
+    if org.suspended_at is not None:
+        raise ServiceError(
+            "This organisation is suspended. Contact Greenlit support.",
+            code="org_suspended",
+        )
+    quota = (
+        org.storage_limit_bytes
+        if org.storage_limit_bytes is not None
+        else settings.ORG_STORAGE_QUOTA_BYTES
+    )
     used = (
         StoredFile.objects.filter(state__in=COUNTED_STATES).aggregate(total=Sum("size_bytes"))[
             "total"
         ]
         or 0
     )
-    if used + size > settings.ORG_STORAGE_QUOTA_BYTES:
+    if used + size > quota:
         raise ServiceError(
             "Your organisation's file storage is full. Delete files or ask an owner to upgrade.",
             code="quota",

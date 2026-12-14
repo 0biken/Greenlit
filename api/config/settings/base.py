@@ -281,6 +281,8 @@ MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Greenlit"
 # Roles that must set up an authenticator app before using an organisation (SEC §3).
 ENFORCE_MFA_ROLES = env.list("ENFORCE_MFA_ROLES", default=["owner", "admin"])
+# Internal staff (is_staff) must enrol TOTP before accessing /admin/ or staff tools (AP-03).
+ENFORCE_STAFF_MFA = env.bool("ENFORCE_STAFF_MFA", default=True)
 # Keys that encrypt TOTP secrets at rest; the first encrypts, all decrypt (so keys can rotate).
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
 

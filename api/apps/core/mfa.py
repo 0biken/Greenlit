@@ -31,3 +31,14 @@ def user_has_mfa(user) -> bool:
 def needs_mfa_enrolment(user, role: str) -> bool:
     """True when `role` must use two-step verification and `user` has not set it up."""
     return role in roles_requiring_mfa() and not user_has_mfa(user)
+
+
+def needs_staff_mfa(user) -> bool:
+    """True when staff MFA is enforced and this staff user has not enrolled TOTP."""
+    return bool(
+        settings.ENFORCE_STAFF_MFA
+        and user
+        and user.is_authenticated
+        and user.is_staff
+        and not user_has_mfa(user)
+    )

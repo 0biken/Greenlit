@@ -92,6 +92,14 @@ def usage_breakdown(org_id, now: datetime | None = None) -> list[dict]:
     return out
 
 
+class AiDisabled(ServiceError):
+    def __init__(self):
+        super().__init__(
+            "AI drafting is currently disabled for this organisation. Contact Greenlit support.",
+            code="ai_disabled",
+        )
+
+
 class AllowanceUsedUp(ServiceError):
     def __init__(self, resets_on: datetime):
         day = f"{resets_on.day} {resets_on:%B}"
@@ -103,7 +111,10 @@ class AllowanceUsedUp(ServiceError):
 
 
 def ensure_allowance(org_id, now: datetime | None = None) -> Usage:
-    """Raise `AllowanceUsedUp` if this organisation may not start more AI work this period."""
+    """Raise `AiDisabled` or `AllowanceUsedUp` if this org may not start more AI work."""
+    organisation = Organisation.objects.get(pk=org_id)
+    if not organisation.ai_enabled:
+        raise AiDisabled()
     current = usage(org_id, now)
     if current.used >= current.allowance:
         raise AllowanceUsedUp(current.resets_on)

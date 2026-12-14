@@ -247,3 +247,35 @@ def test_sign_in_with_the_wrong_password_never_reaches_the_second_step():
 def test_owners_and_admins_are_required_to_enrol_by_default(module):
     settings_module = importlib.import_module(f"config.settings.{module}")
     assert list(settings_module.ENFORCE_MFA_ROLES) == ["owner", "admin"]
+    assert settings_module.ENFORCE_STAFF_MFA is True
+
+
+# --- Staff MFA enforcement for /admin/ (AP-03, AP-05) -----------------------------------------
+
+
+def test_staff_without_totp_are_blocked_from_admin_until_enrolled(settings):
+    settings.ENFORCE_STAFF_MFA = True
+    staff = Browser()
+    staff.sign_up_and_in("staffmfa@example.com")
+    user = User.objects.get(email="staffmfa@example.com")
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+
+    blocked = staff.client.get("/admin/")
+    assert blocked.status_code == 403
+    assert b"/two-step/setup" in blocked.content
+
+    staff.enrol_totp()
+    allowed = staff.client.get("/admin/")
+    assert allowed.status_code == 200
+
+
+def test_non_staff_users_cannot_reach_admin_even_with_totp(settings):
+    settings.ENFORCE_STAFF_MFA = True
+    regular = Browser()
+    regular.sign_up_and_in("regularmfa@example.com")
+    regular.enrol_totp()
+
+    res = regular.client.get("/admin/")
+    assert res.status_code == 302
+    assert "/admin/login/" in res["Location"]

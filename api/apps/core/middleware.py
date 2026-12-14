@@ -62,6 +62,14 @@ class TenancyMiddleware:
                 security_log.warning("org lookup refused", extra={"user_id": str(user.pk)})
                 return JsonResponse(NOT_FOUND, status=404)
             request.org, request.membership = found  # type: ignore[attr-defined]
+            if request.org.suspended_at is not None:  # type: ignore[attr-defined]
+                return JsonResponse(
+                    {
+                        "detail": "This organisation is suspended. Contact Greenlit support.",
+                        "code": "org_suspended",
+                    },
+                    status=403,
+                )
             set_scope(request.org.pk, user.pk)  # type: ignore[attr-defined]
 
         return self.get_response(request)

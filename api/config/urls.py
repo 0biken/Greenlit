@@ -1,10 +1,10 @@
 from django.conf import settings
-from django.contrib import admin
 from django.urls import include, path
 
 from apps.ai import views as ai_views
 from apps.changes import views as change_views
 from apps.core import views_export, views_jobs, views_orgs, views_search
+from apps.core.admin_site import greenlit_admin_site
 from apps.core.views import (
     PublicSchemaView,
     csrf,
@@ -25,7 +25,7 @@ from apps.screens import views as screen_views
 from apps.sources import views as source_views
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("admin/", greenlit_admin_site.urls),
     # Sign-in for the single-page app (decision 012). `accounts/` stays only for the
     # social provider callbacks; allauth's own pages are switched off (HEADLESS_ONLY).
     path("_allauth/", include("allauth.headless.urls")),
