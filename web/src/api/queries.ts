@@ -359,9 +359,26 @@ export function useRetest() {
 
 /** The server's own words for a refused request, when it gave any. */
 export function serverMessage(error: unknown): string | null {
-  if (!(error instanceof ApiError) || !error.body || typeof error.body !== 'object') return null
-  const detail = (error.body as { detail?: unknown }).detail
-  return typeof detail === 'string' ? detail : null
+  if (!(error instanceof ApiError) || !error.body) return null
+  if (typeof error.body === 'string') return error.body.trim() || null
+  if (typeof error.body !== 'object') return null
+  const body = error.body as Record<string, unknown>
+  if (typeof body.detail === 'string') return body.detail
+  const parts: string[] = []
+  for (const [key, val] of Object.entries(body)) {
+    if (key === 'code') continue
+    if (typeof val === 'string' && val.trim()) {
+      parts.push(`${key}: ${val.trim()}`)
+    } else if (Array.isArray(val)) {
+      const msgs = val.filter((v): v is string => typeof v === 'string' && Boolean(v.trim()))
+      if (msgs.length) parts.push(`${key}: ${msgs.join(', ')}`)
+    }
+  }
+  if (parts.length === 1) {
+    const idx = parts[0].indexOf(': ')
+    return idx >= 0 ? parts[0].slice(idx + 2) : parts[0]
+  }
+  return parts.length ? parts.join(' · ') : null
 }
 
 export function useSignOff(key: string, version: string) {

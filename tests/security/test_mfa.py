@@ -279,3 +279,26 @@ def test_non_staff_users_cannot_reach_admin_even_with_totp(settings):
     res = regular.client.get("/admin/")
     assert res.status_code == 302
     assert "/admin/login/" in res["Location"]
+
+
+def test_admin_login_post_is_blocked_when_staff_mfa_enforced(settings):
+    settings.ENFORCE_STAFF_MFA = True
+    staff = Browser()
+    staff.sign_up_and_in("adm-login-staff@example.com")
+    user = User.objects.get(email="adm-login-staff@example.com")
+    user.is_staff = True
+    user.is_superuser = True
+    user.save(update_fields=["is_staff", "is_superuser"])
+    staff.enrol_totp()
+
+    fresh = Browser()
+    get_res = fresh.client.get("/admin/login/?next=/admin/")
+    assert get_res.status_code == 302
+    assert "/sign-in?" in get_res["Location"]
+
+    post_res = fresh.client.post(
+        "/admin/login/",
+        {"username": "adm-login-staff@example.com", "password": "correct horse battery staple"},
+    )
+    assert post_res.status_code == 403
+    assert not fresh.is_signed_in()

@@ -7,6 +7,7 @@ import {
   ORG,
   PROJECTS,
   SUMMARIES,
+  daysAgo,
   hubeRelease,
   inboxFrom,
   newProjectSummary,
@@ -19,7 +20,9 @@ let blockers = structuredClone(HUBE_BLOCKERS)
 let signOff: ReleaseDetail['sign_off'] = null
 
 const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
+const STAFF_MOCK_KEY = 'greenlit.mock.staff'
 const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
+const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
 
@@ -197,7 +200,13 @@ export const backendHandlers = [
     localStorage.setItem(SIGNED_OUT_KEY, '1')
     return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
   }),
-  http.get('/api/me/', () => HttpResponse.json(ME)),
+  http.get('/api/me/', () =>
+    HttpResponse.json(
+      mockIsStaff()
+        ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: ['superadmin'] }
+        : ME,
+    ),
+  ),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
   ...(() => {
@@ -334,4 +343,223 @@ export const workHandlers = [
     await wait()
     return HttpResponse.json(sharedReport())
   }),
+  ...(() => {
+    const staffOrgs = [
+      {
+        id: ORG.id,
+        name: ORG.name,
+        slug: ORG.slug,
+        plan_tier: 'design_partner',
+        ai_allowance: 2000,
+        ai_enabled: true,
+        storage_limit_bytes: null,
+        effective_storage_limit_bytes: 10 * 1024 ** 3,
+        is_comped: true,
+        suspended_at: null,
+        deleted_at: null,
+        days_until_purge: null,
+        created_at: daysAgo(45),
+        member_count: 6,
+        project_count: 3,
+        mtd_cost_usd: '0.420000',
+        mtd_tokens_in: 120000,
+        mtd_tokens_out: 22000,
+        mtd_calls: 7,
+        mtd_failed_calls: 0,
+        storage_bytes: 48 * 1024 ** 2,
+      },
+    ]
+    const staffJobs = [
+      {
+        id: '00000000-0000-4000-8000-00000000j001',
+        org_id: ORG.id,
+        org_slug: ORG.slug,
+        org_name: ORG.name,
+        kind: 'draft_requirements',
+        state: 'dead',
+        error: 'ProviderUnavailable',
+        attempts: 3,
+        created_at: daysAgo(1),
+        started_at: daysAgo(1),
+        finished_at: daysAgo(1),
+      },
+    ]
+    const staffUsers = [
+      {
+        id: ME.id,
+        email: ME.email,
+        name: ME.name,
+        auth_provider: 'email',
+        is_active: true,
+        is_staff: true,
+        is_superuser: true,
+        mfa_enabled: true,
+        email_delivery_blocked_address: '',
+        email_delivery_issue: '',
+        email_delivery_issue_at: null,
+        created_at: daysAgo(60),
+        memberships: [{ org_id: ORG.id, org_slug: ORG.slug, org_name: ORG.name, role: 'owner', status: 'active' }],
+      },
+    ]
+    const staffAudit = [
+      {
+        id: '00000000-0000-4000-8000-00000000a001',
+        actor_email: ME.email,
+        action: 'staff.org.onboarded',
+        target_type: 'core.organisation',
+        target_id: ORG.id,
+        target_org_id: ORG.id,
+        reason: 'Design partner onboarding DPA-2026-01',
+        before: {},
+        after: { plan_tier: 'design_partner' },
+        at: daysAgo(2),
+      },
+    ]
+    const staffOnly = () => (!mockIsStaff() ? notFound() : null)
+    return [
+      http.get('/api/staff/overview/', () => {
+        const denied = staffOnly()
+        if (denied) return denied
+        return HttpResponse.json({
+          active_orgs: 1,
+          suspended_orgs: 0,
+          deleted_orgs: 0,
+          total_users: 1,
+          blocked_email_users: 0,
+          dead_jobs: staffJobs.filter((j) => j.state === 'dead').length,
+          failed_jobs: 0,
+          mtd_ai_cost_usd: '0.420000',
+          mtd_ai_calls: 7,
+          last_rollup_at: new Date().toISOString(),
+          rollup_stale: false,
+          last_purge_at: daysAgo(1),
+          last_backup_restore_at: daysAgo(5),
+          staff_actions_24h: 1,
+          cross_org_404_probes_24h: 0,
+          login_lockouts_24h: 0,
+          rls_errors_24h: 0,
+          ai_cap_alerts: [],
+          operational_alerts: [],
+        })
+      }),
+      http.get('/api/staff/orgs/', () => staffOnly() ?? HttpResponse.json(staffOrgs)),
+      http.post('/api/staff/orgs/', async ({ request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const body = (await request.json()) as Record<string, any>
+        const created = { ...staffOrgs[0], id: crypto.randomUUID(), name: body.name, slug: body.slug || 'beta-org' }
+        staffOrgs.unshift(created)
+        return HttpResponse.json(created, { status: 201 })
+      }),
+      http.patch('/api/staff/orgs/:id/', ({ params }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = staffOrgs.find((o) => o.id === params.id)
+        return found ? HttpResponse.json(found) : notFound()
+      }),
+      http.get('/api/staff/orgs/:id/ai-controls/', ({ params }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = staffOrgs.find((o) => o.id === params.id) ?? staffOrgs[0]
+        return HttpResponse.json({
+          org_id: found.id,
+          slug: found.slug,
+          name: found.name,
+          ai_enabled: found.ai_enabled,
+          ai_allowance: found.ai_allowance,
+          used_credits: 142,
+          mtd_cost_usd: found.mtd_cost_usd,
+          by_feature: [
+            { feature: 'draft_requirements', calls: 4, failed: 0, tokens_in: 68000, tokens_out: 14000, cost_usd: '0.250000' },
+          ],
+        })
+      }),
+      http.patch('/api/staff/orgs/:id/ai-controls/', async ({ params, request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = staffOrgs.find((o) => o.id === params.id) ?? staffOrgs[0]
+        const body = (await request.json()) as { ai_enabled?: boolean; ai_allowance?: number }
+        if (typeof body.ai_enabled === 'boolean') found.ai_enabled = body.ai_enabled
+        if (typeof body.ai_allowance === 'number') found.ai_allowance = body.ai_allowance
+        return HttpResponse.json({
+          org_id: found.id,
+          slug: found.slug,
+          name: found.name,
+          ai_enabled: found.ai_enabled,
+          ai_allowance: found.ai_allowance,
+          used_credits: 142,
+          mtd_cost_usd: found.mtd_cost_usd,
+          by_feature: [],
+        })
+      }),
+      http.get('/api/staff/orgs/:id/flags/', ({ params }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = staffOrgs.find((o) => o.id === params.id) ?? staffOrgs[0]
+        return HttpResponse.json({
+          org_id: found.id,
+          slug: found.slug,
+          deployment_defaults: ['plan', 'tc', 'run', 'def', 'inb', 'rpt'],
+          overrides: {},
+          effective: ['plan', 'tc', 'run', 'def', 'inb', 'rpt'],
+        })
+      }),
+      http.put('/api/staff/orgs/:id/flags/', async ({ params, request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = staffOrgs.find((o) => o.id === params.id) ?? staffOrgs[0]
+        const body = (await request.json()) as { overrides: Record<string, boolean | null> }
+        return HttpResponse.json({
+          org_id: found.id,
+          slug: found.slug,
+          deployment_defaults: ['plan', 'tc', 'run', 'def', 'inb', 'rpt'],
+          overrides: body.overrides ?? {},
+          effective: ['plan', 'tc', 'run', 'def', 'inb', 'rpt'],
+        })
+      }),
+      http.get('/api/staff/jobs/', () => staffOnly() ?? HttpResponse.json(staffJobs)),
+      http.post('/api/staff/jobs/:id/rerun/', ({ params }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const job = staffJobs.find((j) => j.id === params.id)
+        if (!job) return notFound()
+        job.state = 'queued'
+        job.attempts = 0
+        job.error = ''
+        return HttpResponse.json(job, { status: 202 })
+      }),
+      http.get('/api/staff/users/', () => staffOnly() ?? HttpResponse.json(staffUsers)),
+      http.get('/api/staff/audit/', () => staffOnly() ?? HttpResponse.json(staffAudit)),
+      http.get('/api/staff/access-review/', () =>
+        staffOnly() ??
+        HttpResponse.json([
+          {
+            id: ME.id,
+            email: ME.email,
+            name: ME.name,
+            is_active: true,
+            is_superuser: true,
+            staff_roles: ['superadmin'],
+            mfa_enabled: true,
+            last_login: daysAgo(0),
+            actions_90d: 1,
+          },
+        ]),
+      ),
+      http.get('/api/staff/compliance/', () =>
+        staffOnly() ??
+        HttpResponse.json({
+          soft_deleted_orgs: [],
+          inactive_users: 0,
+          deleted_accounts: 0,
+          org_exports_30d: 0,
+          recent_org_exports: [],
+          recent_compliance_events: staffAudit,
+        }),
+      ),
+      http.post('/api/staff/ops/backup-drill/', () =>
+        staffOnly() ?? HttpResponse.json(staffAudit[0], { status: 201 }),
+      ),
+    ]
+  })(),
 ]

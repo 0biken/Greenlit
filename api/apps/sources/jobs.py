@@ -100,7 +100,7 @@ def draft_requirements(job, source_id: str) -> None:
                 source_id=document.pk,
                 job_id=job.pk,
             )
-        except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+        except (usage.AiBlocked, client.AiUnavailable) as error:
             raise JobFailure(error.message) from error
         checked = checks.check_requirements(
             result.reply["requirements"], text, section=(start, end), existing=existing

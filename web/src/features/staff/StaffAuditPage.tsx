@@ -4,6 +4,7 @@ import {
   useStaffAccessReview,
   useStaffAudit,
   useStaffCompliance,
+  useStaffOrgs,
 } from '../../api/staffQueries'
 import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
@@ -17,9 +18,11 @@ export function StaffAuditPage() {
   const [tab, setTab] = useState<AuditTab>('audit')
   const [query, setQuery] = useState('')
   const [action, setAction] = useState('')
+  const [orgId, setOrgId] = useState('')
   const [csvError, setCsvError] = useState<unknown>(null)
 
-  const events = useStaffAudit(query, action)
+  const orgs = useStaffOrgs()
+  const events = useStaffAudit(query, action, orgId)
   const accessReview = useStaffAccessReview()
   const compliance = useStaffCompliance()
 
@@ -28,6 +31,7 @@ export function StaffAuditPage() {
     const params = new URLSearchParams()
     if (query.trim()) params.set('q', query.trim())
     if (action.trim()) params.set('action', action.trim())
+    if (orgId) params.set('target_org_id', orgId)
     const qs = params.toString()
     try {
       await downloadStaffCsv(
@@ -116,6 +120,19 @@ export function StaffAuditPage() {
               value={action}
               onChange={(e) => setAction(e.target.value)}
             />
+            <select
+              className="staff-select"
+              aria-label="Filter audit by organisation"
+              value={orgId}
+              onChange={(e) => setOrgId(e.target.value)}
+            >
+              <option value="">All organisations</option>
+              {(orgs.data ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} (/{o.slug})
+                </option>
+              ))}
+            </select>
           </div>
 
           {events.isPending ? (
@@ -233,11 +250,45 @@ export function StaffAuditPage() {
               <div className="caption">Recoverable within 30 days</div>
             </div>
             <div className="staff-kpi">
+              <div className="overline">Deleted accounts</div>
+              <div className="staff-kpi-val">{compliance.data.deleted_accounts}</div>
+              <div className="caption">Anonymized via self-serve deletion (M9-08)</div>
+            </div>
+            <div className="staff-kpi">
+              <div className="overline">Owner exports (30d)</div>
+              <div className="staff-kpi-val">{compliance.data.org_exports_30d}</div>
+              <div className="caption">Delivered to owners only (zero staff download)</div>
+            </div>
+            <div className="staff-kpi">
               <div className="overline">Inactive user accounts</div>
               <div className="staff-kpi-val">{compliance.data.inactive_users}</div>
               <div className="caption">Deactivated global accounts</div>
             </div>
           </div>
+
+          {compliance.data.recent_org_exports.length > 0 ? (
+            <div className="staff-table-wrap">
+              <table className="staff-table">
+                <caption className="sr-only">Recent owner self-serve organisation exports</caption>
+                <thead>
+                  <tr>
+                    <th>Organisation</th>
+                    <th>Exported at</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compliance.data.recent_org_exports.map((ex) => (
+                    <tr key={`${ex.org_id}-${ex.exported_at}`}>
+                      <td>
+                        <strong>{ex.org_name}</strong> <span className="mono caption">/{ex.org_slug}</span>
+                      </td>
+                      <td className="mono caption">{formatDate(ex.exported_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
 
           {compliance.data.soft_deleted_orgs.length === 0 ? (
             <EmptyState title="No organisations queued for 30-day purge." art="clear" />

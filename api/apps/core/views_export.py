@@ -10,7 +10,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.changes.models import ChangeRequest
-from apps.core import services
+from apps.core import audit, services
 from apps.core.models import AuditEvent, Membership, Organisation, Project
 from apps.core.policy import Action, AuthenticatedOnly, requires
 from apps.core.project_settings import project_settings
@@ -65,6 +65,7 @@ def export_me(request):
 def export_organisation(request):
     """Download the current organisation's records and audit log as JSON (M9-08)."""
     org = request._request.org
+    audit.record("organisation.exported", "organisation", org.pk, actor=request.user)
     payload = {
         "exported_at": timezone.now().isoformat(),
         "records": {

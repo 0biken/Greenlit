@@ -11,6 +11,7 @@ export function ReasonField({
   onChange: (next: string) => void
   placeholder?: string
 }) {
+  const trimmedLen = value.trim().length
   return (
     <div className="staff-field">
       <label htmlFor={id}>Reason (logged in immutable StaffAuditEvent)</label>
@@ -23,6 +24,11 @@ export function ReasonField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
       />
+      {trimmedLen > 0 && trimmedLen < 10 ? (
+        <span className="caption">
+          {10 - trimmedLen} more non-space character{10 - trimmedLen === 1 ? '' : 's'} required.
+        </span>
+      ) : null}
     </div>
   )
 }

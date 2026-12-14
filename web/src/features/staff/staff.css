@@ -356,13 +356,17 @@
 
 .staff-split {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
+}
+
+.staff-split > * {
+  min-width: 0;
 }
 
 @media (min-width: 1000px) {
   .staff-split {
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -375,4 +379,21 @@
   word-break: break-word;
   margin: 0;
   color: var(--fg-2);
+}
+
+.staff-shell .btn,
+.staff-shell button {
+  min-height: 44px;
+}
+
+.staff-shell a.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.staff-shell input[type='checkbox'] {
+  min-width: 24px;
+  min-height: 24px;
+  accent-color: var(--fg);
 }

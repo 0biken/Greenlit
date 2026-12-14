@@ -26,6 +26,7 @@ from apps.core.email import send_transactional_email
 from apps.core.flags import MODULE_FLAGS, deployment_flags, enabled_flags
 from apps.core.mfa import user_has_mfa
 from apps.core.models import (
+    AuditEvent,
     Invitation,
     Job,
     JobState,
@@ -38,6 +39,7 @@ from apps.core.models import (
     StaffAuditEvent,
     User,
 )
+from apps.core.ops_metrics import count_security_events_24h
 from apps.core.purge import PURGE_AFTER_DAYS
 from apps.core.services import RESERVED_SLUGS, SLUG_RE, ServiceError, hash_token, slugify_name
 from apps.core.tenancy import org_scope
@@ -218,6 +220,74 @@ def get_platform_overview() -> dict:
     staff_actions_24h = StaffAuditEvent.objects.filter(
         at__gte=now - timedelta(hours=24)
     ).count()
+    last_backup_restore_at = StaffAuditEvent.objects.filter(
+        action="staff.ops.backup_restore_verified"
+    ).aggregate(latest=Max("at"))["latest"]
+    cross_org_404_probes_24h = count_security_events_24h("cross_org_404", now=now)
+    login_lockouts_24h = count_security_events_24h("login_lockout", now=now)
+    rls_errors_24h = count_security_events_24h("rls_error", now=now)
+
+    operational_alerts: list[dict] = []
+    if rls_errors_24h > 0:
+        operational_alerts.append(
+            {
+                "code": "rls_error",
+                "severity": "critical",
+                "title": "PostgreSQL RLS scope errors detected",
+                "count": rls_errors_24h,
+                "detail": "Inspect Sentry and worker logs for missing org_scope wrappers.",
+            }
+        )
+    if cross_org_404_probes_24h >= 10:
+        operational_alerts.append(
+            {
+                "code": "cross_org_probing",
+                "severity": "warn",
+                "title": "Elevated cross-organisation 404 lookups",
+                "count": cross_org_404_probes_24h,
+                "detail": "Multiple refused X-Org requests recorded in the past 24 hours.",
+            }
+        )
+    if login_lockouts_24h >= 10:
+        operational_alerts.append(
+            {
+                "code": "login_lockouts",
+                "severity": "warn",
+                "title": "Elevated sign-in lockout alerts",
+                "count": login_lockouts_24h,
+                "detail": "Repeated failed sign-in thresholds triggered in the past 24 hours.",
+            }
+        )
+    if rollup_stale:
+        operational_alerts.append(
+            {
+                "code": "rollup_stale",
+                "severity": "warn",
+                "title": "Hourly AI & storage rollup is stale",
+                "count": 1,
+                "detail": "Check Celery Beat and worker health for usage_rollup.",
+            }
+        )
+    if dead_jobs > 0:
+        operational_alerts.append(
+            {
+                "code": "dead_jobs",
+                "severity": "warn",
+                "title": "Dead background jobs awaiting triage",
+                "count": dead_jobs,
+                "detail": "Review and safely re-queue transient failures in /staff/jobs.",
+            }
+        )
+    if last_backup_restore_at is None or (now - last_backup_restore_at) > timedelta(days=30):
+        operational_alerts.append(
+            {
+                "code": "backup_drill_due",
+                "severity": "info" if last_backup_restore_at is None else "warn",
+                "title": "Backup restore verification overdue",
+                "count": 1,
+                "detail": "Log a PostgreSQL backup restore test in the past 30 days.",
+            }
+        )
 
     mtd_cost = sum((o["mtd_cost_usd"] for o in orgs), Decimal("0"))
     mtd_calls = sum(o["mtd_calls"] for o in orgs)
@@ -257,8 +327,13 @@ def get_platform_overview() -> dict:
         "last_rollup_at": last_rollup_at,
         "rollup_stale": rollup_stale,
         "last_purge_at": last_purge_at,
+        "last_backup_restore_at": last_backup_restore_at,
         "staff_actions_24h": staff_actions_24h,
+        "cross_org_404_probes_24h": cross_org_404_probes_24h,
+        "login_lockouts_24h": login_lockouts_24h,
+        "rls_errors_24h": rls_errors_24h,
         "ai_cap_alerts": alerts,
+        "operational_alerts": operational_alerts,
     }
 
 
@@ -1071,20 +1146,79 @@ def render_staff_audit_csv(
     return buf.getvalue()
 
 
+def record_backup_drill(actor: User, *, reason: str) -> dict:
+    ev = audit.record_staff(
+        "staff.ops.backup_restore_verified",
+        "platform.backup",
+        "postgres",
+        actor=actor,
+        reason=reason,
+        after={"verified": True},
+    )
+    return {
+        "id": ev.id,
+        "actor_email": actor.email,
+        "action": ev.action,
+        "target_type": ev.target_type,
+        "target_id": ev.target_id,
+        "target_org_id": ev.target_org_id,
+        "reason": ev.reason,
+        "before": ev.before,
+        "after": ev.after,
+        "at": ev.at,
+    }
+
+
 def get_compliance_summary() -> dict:
+    now = timezone.now()
+    cutoff = now - timedelta(days=30)
     deleted_orgs = list_organisations(org_status="deleted")
     inactive_users = User.objects.filter(is_active=False).count()
+    deleted_accounts = User.objects.filter(email__endswith="@deleted.greenlit.invalid").count()
+
+    recent_org_exports: list[dict] = []
+    org_exports_30d = 0
+    for oid in OrgRegistry.objects.values_list("organisation_id", flat=True):
+        with org_scope(oid):
+            org = Organisation.all_objects.filter(pk=oid).first()
+            if org is None:
+                continue
+            qs = AuditEvent.objects.filter(
+                org_id=oid, action="organisation.exported", at__gte=cutoff
+            ).order_by("-at")
+            org_exports_30d += qs.count()
+            for ev in qs[:5]:
+                recent_org_exports.append(
+                    {
+                        "org_id": org.id,
+                        "org_slug": org.slug,
+                        "org_name": org.name,
+                        "exported_at": ev.at,
+                    }
+                )
+    recent_org_exports.sort(key=lambda r: r["exported_at"], reverse=True)
+
     compliance_events = list_staff_audit_events(limit=100)
     filtered = [
         ev
         for ev in compliance_events
         if any(
             token in ev["action"]
-            for token in ("soft_deleted", "restored", "compliance", "bounce", "active_changed")
+            for token in (
+                "soft_deleted",
+                "restored",
+                "compliance",
+                "bounce",
+                "active_changed",
+                "backup_restore_verified",
+            )
         )
     ][:50]
     return {
         "soft_deleted_orgs": deleted_orgs,
         "inactive_users": inactive_users,
+        "deleted_accounts": deleted_accounts,
+        "org_exports_30d": org_exports_30d,
+        "recent_org_exports": recent_org_exports[:25],
         "recent_compliance_events": filtered,
     }

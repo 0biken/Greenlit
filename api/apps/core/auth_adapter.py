@@ -12,6 +12,7 @@ from django.core.cache import cache
 
 from apps.core.email import send_transactional_email
 from apps.core.models import User
+from apps.core.ops_metrics import record_security_event
 
 LOCKOUT_WINDOW_SECONDS = 15 * 60
 LOCKOUT_THRESHOLD = 5
@@ -43,6 +44,7 @@ class AccountAdapter(DefaultAccountAdapter):
         if count >= LOCKOUT_THRESHOLD and cache.add(
             f"login-alert:{key}", 1, LOCKOUT_WINDOW_SECONDS
         ):
+            record_security_event("login_lockout")
             if User.objects.filter(email__iexact=email, is_active=True).exists():
                 send_transactional_email(
                     "Someone is trying to sign in to your Greenlit account",

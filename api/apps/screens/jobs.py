@@ -79,9 +79,9 @@ def read_screens(job, source_id: str) -> None:
             _read_batch(document, job, batch)
         job.set_progress(len(batches), total, "Working out the user flows")
         _draft_flows(document, job, screens)
-    except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+    except (usage.AiBlocked, client.AiUnavailable) as error:
         _ready(document)  # the screens themselves are fine
-        message = error.message if isinstance(error, usage.AllowanceUsedUp) else AI_UNAVAILABLE
+        message = error.message if isinstance(error, usage.AiBlocked) else AI_UNAVAILABLE
         raise JobFailure(message) from error
     _ready(document)
     ideas = ScreenIdea.objects.filter(screen__source=document).count()

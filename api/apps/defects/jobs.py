@@ -113,9 +113,9 @@ def draft_defect(job, defect_id: str) -> None:
             job_id=job.pk,
             images=tuple(_media(label, stored) for label, (_, stored) in by_label.items()),
         )
-    except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+    except (usage.AiBlocked, client.AiUnavailable) as error:
         _failed(defect)
-        message = error.message if isinstance(error, usage.AllowanceUsedUp) else AI_UNAVAILABLE
+        message = error.message if isinstance(error, usage.AiBlocked) else AI_UNAVAILABLE
         raise JobFailure(message) from error
     job.set_progress(1, 2, "Checking the report")
     open_ids = {bug["display_id"] for bug in open_bugs}

@@ -14,6 +14,7 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.views.main import ChangeList
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
@@ -29,6 +30,23 @@ class GreenlitAdminSite(admin.AdminSite):
     site_header = "Greenlit Ops Admin"
     site_title = "Greenlit Admin"
     index_title = "Platform Operations"
+    index_template = "greenlit_admin/index.html"
+
+    def login(
+        self, request: HttpRequest, extra_context: dict[str, Any] | None = None
+    ) -> HttpResponse:
+        if settings.ENFORCE_STAFF_MFA:
+            if request.method != "GET":
+                return HttpResponseForbidden(
+                    "Staff sign-in via /admin/login/ is disabled when MFA is enforced. "
+                    "Sign in at /sign-in with two-step verification."
+                )
+            next_url = request.GET.get("next") or "/admin/"
+            if not next_url.startswith("/") or next_url.startswith("//"):
+                next_url = "/admin/"
+            base = settings.FRONTEND_URL.rstrip("/")
+            return HttpResponseRedirect(f"{base}/sign-in?{urlencode({'next': next_url})}")
+        return super().login(request, extra_context=extra_context)
 
     def has_permission(self, request: HttpRequest) -> bool:
         user = getattr(request, "user", None)
@@ -196,6 +214,14 @@ class ScopedTenantAdmin(AuditedModelAdmin):
             return nullcontext()
         return org_scope(selected, getattr(request.user, "pk", None))
 
+    def _render_in_scope(self, response: HttpResponse) -> HttpResponse:
+        # Render TemplateResponse while org_scope is still active so admin list filters
+        # and form querysets do not evaluate after Middleware/with-block clears app.org_id.
+        render = getattr(response, "render", None)
+        if callable(render):
+            return render()
+        return response
+
     def changelist_view(
         self, request: HttpRequest, extra_context: dict[str, Any] | None = None
     ) -> HttpResponse:
@@ -206,7 +232,9 @@ class ScopedTenantAdmin(AuditedModelAdmin):
                     "Select an organisation with ?org_id=<uuid> (from Core > Org registries) "
                     "to view tenant records under row-level security.",
                 )
-            return super().changelist_view(request, extra_context=extra_context)
+            return self._render_in_scope(
+                super().changelist_view(request, extra_context=extra_context)
+            )
 
     def change_view(
         self,
@@ -216,8 +244,10 @@ class ScopedTenantAdmin(AuditedModelAdmin):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         with self._with_scope(request, object_id=object_id):
-            return super().change_view(
-                request, object_id, form_url=form_url, extra_context=extra_context
+            return self._render_in_scope(
+                super().change_view(
+                    request, object_id, form_url=form_url, extra_context=extra_context
+                )
             )
 
     def add_view(
@@ -227,7 +257,9 @@ class ScopedTenantAdmin(AuditedModelAdmin):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         with self._with_scope(request):
-            return super().add_view(request, form_url=form_url, extra_context=extra_context)
+            return self._render_in_scope(
+                super().add_view(request, form_url=form_url, extra_context=extra_context)
+            )
 
     def delete_view(
         self,
@@ -236,7 +268,9 @@ class ScopedTenantAdmin(AuditedModelAdmin):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         with self._with_scope(request, object_id=object_id):
-            return super().delete_view(request, object_id, extra_context=extra_context)
+            return self._render_in_scope(
+                super().delete_view(request, object_id, extra_context=extra_context)
+            )
 
     def _preserve_org_redirect(self, request: HttpRequest, response: HttpResponse) -> HttpResponse:
         org_id = getattr(request, "_scoped_org_id", None)

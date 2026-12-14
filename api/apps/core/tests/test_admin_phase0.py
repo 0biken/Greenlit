@@ -9,8 +9,10 @@ from django.test import Client
 from django.utils import timezone
 from tests.support import Browser
 
+from apps.ai import client as ai_client
+from apps.ai.features import DRAFT_REQUIREMENTS
 from apps.ai.models import AiCall, CallOutcome
-from apps.ai.usage import AiDisabled, ensure_allowance
+from apps.ai.usage import AiBlocked, AiDisabled, OrgSuspended, ensure_allowance
 from apps.core.admin_site import greenlit_admin_site
 from apps.core.audit import record_staff
 from apps.core.management.commands.seed_staff_roles import STAFF_GROUPS
@@ -209,6 +211,35 @@ def test_ai_enabled_false_blocks_ensure_allowance():
         with pytest.raises(AiDisabled) as exc:
             ensure_allowance(org.id)
         assert exc.value.code == "ai_disabled"
+
+
+def test_suspended_org_and_cached_reused_ai_calls_are_blocked():
+    suspended = make_org("Suspended AI", "suspended-ai", suspended_at=timezone.now())
+    with org_scope(suspended.id):
+        with pytest.raises(OrgSuspended) as exc:
+            ensure_allowance(suspended.id)
+        assert isinstance(exc.value, AiBlocked)
+        assert exc.value.code == "org_suspended"
+
+    killed = make_org("Killed Cached AI", "killed-cached-ai")
+    with org_scope(killed.id):
+        # Prime cache with an OK call, then flip ai_enabled=False and verify client.run refuses.
+        res = ai_client.run(
+            DRAFT_REQUIREMENTS,
+            org_id=killed.id,
+            document="Users must be able to pay by card.",
+            existing=[],
+        )
+        assert res.call.outcome == CallOutcome.OK
+        killed.ai_enabled = False
+        killed.save(update_fields=["ai_enabled", "updated_at"])
+        with pytest.raises(AiDisabled):
+            ai_client.run(
+                DRAFT_REQUIREMENTS,
+                org_id=killed.id,
+                document="Users must be able to pay by card.",
+                existing=[],
+            )
 
 
 def test_storage_limit_bytes_overrides_default_quota():

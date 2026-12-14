@@ -77,8 +77,9 @@ def run(
     """One call for one organisation. `existing` are that organisation's own records the model
     should know about (`[{display_id, title, ...}]`); nothing else of anyone's is sent.
 
-    Raises `usage.AllowanceUsedUp`, or `AiUnavailable` when the provider cannot be reached or
-    answers outside the schema twice."""
+    Raises `usage.AiBlocked` (disabled, suspended, or allowance used up), or `AiUnavailable`
+    when the provider cannot be reached or answers outside the schema twice."""
+    usage.ensure_ai_allowed(org_id)
     existing_text = _existing_text(existing)
     input_hash = _hash(feature, document, existing_text, images)
     common = {

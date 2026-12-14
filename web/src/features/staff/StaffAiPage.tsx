@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useStaffAiControls, useStaffOrgs, useUpdateStaffAiControls, type StaffAiControls } from '../../api/staffQueries'
 import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
+import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField } from './StaffControls'
 import { useStaff } from './staffContext'
@@ -104,17 +105,32 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
   const [aiEnabled, setAiEnabled] = useState(data.ai_enabled)
   const [allowance, setAllowance] = useState(String(data.ai_allowance))
   const [reason, setReason] = useState('')
+  const [confirmKillOpen, setConfirmKillOpen] = useState(false)
 
-  function submit(e: FormEvent) {
-    e.preventDefault()
+  function applyUpdate(closeDialog = false) {
+    const parsedAllowance = Number.parseInt(allowance, 10)
     update.mutate(
       {
         ai_enabled: aiEnabled,
-        ai_allowance: Number.parseInt(allowance, 10) || 0,
+        ai_allowance: Number.isNaN(parsedAllowance) ? 0 : parsedAllowance,
         reason,
       },
-      { onSuccess: () => setReason('') },
+      {
+        onSuccess: () => {
+          setReason('')
+          if (closeDialog) setConfirmKillOpen(false)
+        },
+      },
     )
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (data.ai_enabled && !aiEnabled) {
+      setConfirmKillOpen(true)
+      return
+    }
+    applyUpdate(false)
   }
 
   return (
@@ -187,6 +203,34 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
           </div>
         </form>
       ) : null}
+
+      <Dialog
+        open={confirmKillOpen}
+        onOpenChange={setConfirmKillOpen}
+        title={`Confirm AI kill switch for /${data.slug}`}
+        size="sm"
+      >
+        <div className="staff-form">
+          <MutationError error={update.error} />
+          <p>
+            Disabling AI will immediately block all new and cached AI drafting jobs for{' '}
+            <strong>{data.name}</strong>. Existing manual QA workflows continue normally.
+          </p>
+          <p className="caption mono">Reason: {reason.trim()}</p>
+          <div className="staff-actions-row">
+            <Button variant="quiet" onClick={() => setConfirmKillOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={update.isPending}
+              onClick={() => applyUpdate(true)}
+            >
+              {update.isPending ? 'Disabling...' : 'Confirm kill switch'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   )
 }

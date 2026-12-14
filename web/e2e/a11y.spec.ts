@@ -58,3 +58,82 @@ for (const route of DEMO_ROUTES) {
     expect(new URL(page.url()).pathname, `${route}: redirected, so it was not checked`).toBe(route)
   })
 }
+
+const STAFF_ROUTES = [
+  '/staff',
+  '/staff/orgs',
+  '/staff/ai',
+  '/staff/flags',
+  '/staff/jobs',
+  '/staff/users',
+  '/staff/audit',
+]
+
+test('non-staff user visiting /staff sees 404 NotFound', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/staff')
+  await expect(page.getByText("This page isn't here.")).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Platform overview')).toHaveCount(0)
+})
+
+for (const route of STAFF_ROUTES) {
+  test(`staff a11y landmarks, labels, touch targets, and mobile fit: ${route}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.addInitScript(() => localStorage.setItem('greenlit.mock.staff', '1'))
+    await page.goto(route)
+    await page.waitForSelector('h1', { timeout: 15_000 })
+    await page.waitForTimeout(350)
+
+    const report = await page.evaluate(() => {
+      const h1Count = document.querySelectorAll('h1').length
+      const hasMain = Boolean(document.querySelector('main#staff-main'))
+      const unlabeledButtons: string[] = []
+      const smallTargets: string[] = []
+      for (const btn of document.querySelectorAll('.staff-main button, .staff-main a.btn')) {
+        const style = window.getComputedStyle(btn)
+        if (style.display === 'none' || style.visibility === 'hidden') continue
+        const label =
+          btn.getAttribute('aria-label')?.trim() ||
+          btn.getAttribute('aria-labelledby')?.trim() ||
+          btn.textContent?.trim() ||
+          ''
+        if (!label) unlabeledButtons.push(btn.outerHTML.slice(0, 80))
+        const rect = btn.getBoundingClientRect()
+        if (rect.height > 0 && rect.height < 44) {
+          smallTargets.push(`${label || btn.tagName}:${Math.round(rect.height)}px`)
+        }
+      }
+      const unlabeledInputs: string[] = []
+      for (const el of document.querySelectorAll('.staff-main input, .staff-main select, .staff-main textarea')) {
+        const style = window.getComputedStyle(el)
+        if (style.display === 'none' || style.visibility === 'hidden') continue
+        const id = el.getAttribute('id')
+        const hasForLabel = id ? Boolean(document.querySelector(`label[for="${id}"]`)) : false
+        const hasParentLabel = Boolean(el.closest('label'))
+        const hasAria = Boolean(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby')?.trim())
+        if (!hasForLabel && !hasParentLabel && !hasAria) {
+          unlabeledInputs.push(el.outerHTML.slice(0, 80))
+        }
+      }
+      return { h1Count, hasMain, unlabeledButtons, smallTargets, unlabeledInputs }
+    })
+
+    expect(report.h1Count, `${route}: expected >= 1 <h1>`).toBeGreaterThanOrEqual(1)
+    expect(report.hasMain, `${route}: expected <main id="staff-main">`).toBe(true)
+    expect(report.unlabeledButtons, `${route}: unlabeled buttons`).toEqual([])
+    expect(report.unlabeledInputs, `${route}: unlabeled form controls`).toEqual([])
+    expect(report.smallTargets, `${route}: interactive buttons < 44px`).toEqual([])
+
+    // Keyboard focus check
+    await page.keyboard.press('Tab')
+    const focused = await page.evaluate(() => document.activeElement?.tagName ?? '')
+    expect(focused).not.toBe('BODY')
+
+    await page.setViewportSize({ width: 375, height: 812 })
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow, `${route}: horizontal overflow at 375px`).toBeLessThanOrEqual(2)
+    expect(new URL(page.url()).pathname, `${route}: redirected`).toBe(route)
+  })
+}

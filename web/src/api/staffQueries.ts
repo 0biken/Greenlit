@@ -230,6 +230,8 @@ export function useStaffJobs(state = '', kind = '', orgId = '') {
   return useQuery({
     queryKey: staffKeys.jobs(state, kind, orgId),
     queryFn: () => api<StaffJob[]>(`/api/staff/jobs/${qs ? `?${qs}` : ''}`, { noOrg: true }),
+    refetchInterval: (query) =>
+      query.state.data?.some((j) => j.state === 'queued' || j.state === 'running') ? 4_000 : 15_000,
   })
 }
 
@@ -242,6 +244,38 @@ export function useRerunStaffJob() {
         body: { org_id: orgId, reason },
         noOrg: true,
       }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export function useBulkRerunStaffJobs() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      jobs,
+      reason,
+    }: {
+      jobs: { jobId: string; orgId: string }[]
+      reason: string
+    }) => {
+      const results = await Promise.allSettled(
+        jobs.map(({ jobId, orgId }) =>
+          api<StaffJob>(`/api/staff/jobs/${encodeURIComponent(jobId)}/rerun/`, {
+            method: 'POST',
+            body: { org_id: orgId, reason },
+            noOrg: true,
+          }),
+        ),
+      )
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length
+      const firstRejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+      if (succeeded === 0 && firstRejected) {
+        throw firstRejected.reason
+      }
+      return { succeeded, failed: results.length - succeeded }
+    },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['staff'] })
     },
@@ -321,6 +355,21 @@ export function useStaffCompliance() {
   return useQuery({
     queryKey: staffKeys.compliance,
     queryFn: () => api<StaffComplianceSummary>('/api/staff/compliance/', { noOrg: true }),
+  })
+}
+
+export function useRecordBackupDrill() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      api<StaffAuditEvent>('/api/staff/ops/backup-drill/', {
+        method: 'POST',
+        body: { reason },
+        noOrg: true,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
   })
 }
 

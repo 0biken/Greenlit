@@ -138,7 +138,7 @@ def draft_cases(job, plan_id: str, requirement_ids: list[str]) -> None:
                 source_id=plan.pk,
                 job_id=job.pk,
             )
-        except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+        except (usage.AiBlocked, client.AiUnavailable) as error:
             raise JobFailure(error.message) from error
         checked = checks.check_cases(result.reply["cases"], asked=set(by_id), existing=existing)
         client.record_drops(result.call, checked.dropped)

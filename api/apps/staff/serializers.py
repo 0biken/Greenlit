@@ -32,6 +32,14 @@ class StaffOrgAlertSerializer(serializers.Serializer):
     pct_used = serializers.IntegerField()
 
 
+class StaffOperationalAlertSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    severity = serializers.ChoiceField(choices=["info", "warn", "critical"])
+    title = serializers.CharField()
+    count = serializers.IntegerField()
+    detail = serializers.CharField()
+
+
 class StaffOverviewSerializer(serializers.Serializer):
     active_orgs = serializers.IntegerField()
     suspended_orgs = serializers.IntegerField()
@@ -45,8 +53,13 @@ class StaffOverviewSerializer(serializers.Serializer):
     last_rollup_at = serializers.DateTimeField(allow_null=True)
     rollup_stale = serializers.BooleanField()
     last_purge_at = serializers.DateTimeField(allow_null=True)
+    last_backup_restore_at = serializers.DateTimeField(allow_null=True)
     staff_actions_24h = serializers.IntegerField()
+    cross_org_404_probes_24h = serializers.IntegerField()
+    login_lockouts_24h = serializers.IntegerField()
+    rls_errors_24h = serializers.IntegerField()
     ai_cap_alerts = StaffOrgAlertSerializer(many=True)
+    operational_alerts = StaffOperationalAlertSerializer(many=True)
 
 
 class StaffOrgSummarySerializer(serializers.Serializer):
@@ -217,7 +230,17 @@ class StaffAccessReviewRowSerializer(serializers.Serializer):
     actions_90d = serializers.IntegerField()
 
 
+class StaffOrgExportEventSerializer(serializers.Serializer):
+    org_id = serializers.UUIDField()
+    org_slug = serializers.CharField()
+    org_name = serializers.CharField()
+    exported_at = serializers.DateTimeField()
+
+
 class StaffComplianceSummarySerializer(serializers.Serializer):
     soft_deleted_orgs = StaffOrgSummarySerializer(many=True)
     inactive_users = serializers.IntegerField()
+    deleted_accounts = serializers.IntegerField()
+    org_exports_30d = serializers.IntegerField()
+    recent_org_exports = StaffOrgExportEventSerializer(many=True)
     recent_compliance_events = StaffAuditEventSerializer(many=True)

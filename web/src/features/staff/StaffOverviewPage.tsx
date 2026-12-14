@@ -1,18 +1,50 @@
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useStaffOverview } from '../../api/staffQueries'
+import { useRecordBackupDrill, useStaffOverview } from '../../api/staffQueries'
+import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
+import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { MutationError, ReasonField, StatusBanner } from './StaffControls'
+import { useStaff } from './staffContext'
 import { formatDate, formatUsd } from './staffFormat'
 
 export function StaffOverviewPage() {
+  const { canMutate } = useStaff()
   const overview = useStaffOverview()
+  const recordDrill = useRecordBackupDrill()
+  const [drillOpen, setDrillOpen] = useState(false)
+  const [drillReason, setDrillReason] = useState('')
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const canOps = canMutate('orgs')
+
+  function submitDrill(e: FormEvent) {
+    e.preventDefault()
+    recordDrill.mutate(drillReason, {
+      onSuccess: () => {
+        setDrillReason('')
+        setDrillOpen(false)
+        setNotice('Backup restore drill recorded in StaffAuditEvent.')
+      },
+    })
+  }
 
   return (
     <div>
       <PageHeader
         title="Platform overview"
         subtitle="Cross-tenant operational metrics (zero customer content exposed)."
+        actions={
+          canOps ? (
+            <Button variant="secondary" onClick={() => setDrillOpen(true)}>
+              Log backup drill
+            </Button>
+          ) : null
+        }
       />
+
+      <StatusBanner message={notice} />
 
       {overview.isPending ? (
         <SkeletonRows rows={4} />
@@ -69,6 +101,25 @@ export function StaffOverviewPage() {
                 <div className="caption mono">{formatDate(overview.data.last_purge_at)}</div>
               </div>
               <div className="staff-kpi">
+                <div className="overline">Backup restore drill</div>
+                <div style={{ margin: '6px 0' }}>
+                  <span className={overview.data.last_backup_restore_at ? 'chip chip-pass' : 'chip chip-hold'}>
+                    {overview.data.last_backup_restore_at ? 'Verified' : 'Due'}
+                  </span>
+                </div>
+                <div className="caption mono">{formatDate(overview.data.last_backup_restore_at)}</div>
+              </div>
+              <div className="staff-kpi">
+                <div className="overline">Security signals (24h)</div>
+                <div className="staff-kpi-val">
+                  {overview.data.cross_org_404_probes_24h + overview.data.login_lockouts_24h}
+                </div>
+                <div className="caption">
+                  {overview.data.cross_org_404_probes_24h} 404 probes · {overview.data.login_lockouts_24h} lockouts ·{' '}
+                  {overview.data.rls_errors_24h} RLS errors
+                </div>
+              </div>
+              <div className="staff-kpi">
                 <div className="overline">Staff actions (24h)</div>
                 <div className="staff-kpi-val">{overview.data.staff_actions_24h}</div>
                 <div className="caption">
@@ -76,6 +127,55 @@ export function StaffOverviewPage() {
                 </div>
               </div>
             </div>
+          </section>
+
+          <section aria-labelledby="ops-alerts-h" style={{ marginBottom: 24 }}>
+            <h2 id="ops-alerts-h" className="overline" style={{ marginBottom: 10 }}>
+              Operational &amp; security alerts
+            </h2>
+            {overview.data.operational_alerts.length === 0 ? (
+              <EmptyState title="All operational checks clear." art="clear">
+                No RLS errors, probe spikes, stale schedulers, or overdue backup checks.
+              </EmptyState>
+            ) : (
+              <div className="staff-table-wrap">
+                <table className="staff-table">
+                  <caption className="sr-only">Live platform operational and security alerts</caption>
+                  <thead>
+                    <tr>
+                      <th>Severity</th>
+                      <th>Signal</th>
+                      <th>Count</th>
+                      <th>Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.data.operational_alerts.map((al) => (
+                      <tr key={al.code}>
+                        <td>
+                          <span
+                            className={
+                              al.severity === 'critical'
+                                ? 'chip chip-fail'
+                                : al.severity === 'warn'
+                                  ? 'chip chip-hold'
+                                  : 'chip chip-open'
+                            }
+                          >
+                            {al.severity}
+                          </span>
+                        </td>
+                        <td>
+                          <strong>{al.title}</strong>
+                        </td>
+                        <td className="mono">{al.count}</td>
+                        <td className="caption">{al.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           <section aria-labelledby="ai-alerts-h">
@@ -126,6 +226,23 @@ export function StaffOverviewPage() {
           </section>
         </>
       )}
+      <Dialog open={drillOpen} onOpenChange={setDrillOpen} title="Log PostgreSQL backup restore drill" size="sm">
+        <form className="staff-form" onSubmit={submitDrill}>
+          <MutationError error={recordDrill.error} />
+          <p className="caption">
+            Record the snapshot timestamp, target verification environment, and row-count parity outcome.
+          </p>
+          <ReasonField id="backup-drill-reason" value={drillReason} onChange={setDrillReason} />
+          <div className="staff-actions-row">
+            <Button variant="quiet" onClick={() => setDrillOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={recordDrill.isPending}>
+              {recordDrill.isPending ? 'Recording...' : 'Record verified drill'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   )
 }

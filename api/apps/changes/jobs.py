@@ -36,8 +36,8 @@ def plan_change(job, change_id: str) -> None:
             existing=records,
             job_id=job.pk,
         )
-    except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
-        message = error.message if isinstance(error, usage.AllowanceUsedUp) else AI_UNAVAILABLE
+    except (usage.AiBlocked, client.AiUnavailable) as error:
+        message = error.message if isinstance(error, usage.AiBlocked) else AI_UNAVAILABLE
         raise JobFailure(message) from error
     job.set_progress(1, 2, "Checking the tasks")
     kept, dropped = checks.check_change_plan(result.reply, {r["display_id"] for r in records})

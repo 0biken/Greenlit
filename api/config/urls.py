@@ -394,6 +394,11 @@ urlpatterns = [
     path("api/staff/audit/", staff_views.audit_log, name="staff-audit"),
     path("api/staff/audit/export/", staff_views.audit_export_csv, name="staff-audit-export"),
     path("api/staff/compliance/", staff_views.compliance_summary, name="staff-compliance"),
+    path(
+        "api/staff/ops/backup-drill/",
+        staff_views.ops_backup_drill,
+        name="staff-ops-backup-drill",
+    ),
     path("api/staff/access-review/", staff_views.access_review, name="staff-access-review"),
     path(
         "api/staff/access-review/export/",

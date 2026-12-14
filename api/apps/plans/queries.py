@@ -295,7 +295,7 @@ def case_drafts(plan: TestPlan, membership: Membership) -> dict:
     try:
         usage.ensure_allowance(plan.org_id)
         allowance_message = ""
-    except usage.AllowanceUsedUp as error:
+    except usage.AiBlocked as error:
         allowance_message = error.message
     states = [r.review_state for r in revisions]
     role = membership.role

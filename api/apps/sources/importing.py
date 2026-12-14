@@ -95,7 +95,7 @@ def import_report(job, source_id: str) -> None:
                 source_id=document.pk,
                 job_id=job.pk,
             )
-        except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+        except (usage.AiBlocked, client.AiUnavailable) as error:
             raise JobFailure(error.message) from error
         kept, dropped = checks.check_imported_defects(
             result.reply,

@@ -5,11 +5,12 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.core.management import call_command
 from django.db import connection
 from django.test import Client
 from django.utils import timezone
-from tests.support import Browser
+from tests.support import Browser, latest_link_key
 
 from apps.ai.models import AiCall, CallOutcome
 from apps.core.flags import is_enabled
@@ -24,10 +25,15 @@ from apps.core.models import (
     StaffAuditEvent,
     User,
 )
+from apps.core.services import accept_invitation
 from apps.core.tenancy import org_scope
+from apps.defects import status as defect_status
 from apps.files.models import FileState, StoredFile
+from apps.inbox.models import Notification, NotificationLevel
+from apps.plans import services as plans
+from apps.sources import services as sources
 from apps.staff.models import OrgUsageRollup
-from apps.staff.tasks import rollup_org_usage
+from apps.staff.tasks import rollup_org_usage, run_usage_rollup
 
 pytestmark = pytest.mark.django_db
 
@@ -321,3 +327,243 @@ def test_staff_user_bounce_clear_and_session_end(settings):
         ).status_code
         == 204
     )
+
+
+def test_usage_rollup_is_idempotent_and_triggers_80_and_100_alerts(settings):
+    settings.ENFORCE_STAFF_MFA = False
+    settings.AI_TOKENS_PER_CREDIT = 1000
+    owner = User.objects.create_user("rollup-owner@example.com", "x" * 14)
+    org = make_org("Alert Org", "alert-org", ai_allowance=10)
+    with org_scope(org.id, owner.pk):
+        Membership.objects.create(
+            org_id=org.id, user=owner, role=Role.OWNER, status=MembershipStatus.ACTIVE
+        )
+        AiCall.objects.create(
+            org_id=org.id,
+            feature="draft_requirements",
+            model="stub",
+            prompt_version="v1",
+            input_hash="h-80",
+            outcome=CallOutcome.OK,
+            tokens_in=5000,
+            tokens_out=3000,  # 8 credits = 80%
+            cost_usd=Decimal("0.010000"),
+        )
+        job = Job.objects.create(org_id=org.id, kind="usage_rollup", state=JobState.RUNNING)
+        run_usage_rollup(job)
+        run_usage_rollup(job)
+
+        assert OrgUsageRollup.objects.filter(target_org_id=org.id).count() == 1
+        assert Notification.objects.filter(level=NotificationLevel.AI_80).count() == 1
+        assert not Notification.objects.filter(level=NotificationLevel.AI_100).exists()
+        assert len(mail.outbox) == 1
+
+        # Push usage to 100%
+        AiCall.objects.create(
+            org_id=org.id,
+            feature="draft_requirements",
+            model="stub",
+            prompt_version="v1",
+            input_hash="h-100",
+            outcome=CallOutcome.OK,
+            tokens_in=1500,
+            tokens_out=500,  # +2 credits => 10 credits = 100%
+            cost_usd=Decimal("0.005000"),
+        )
+        rollup_org_usage(org.id)
+        rollup_org_usage(org.id)
+
+        rollup = OrgUsageRollup.objects.get(target_org_id=org.id)
+        assert rollup.tokens_in == 6500
+        assert rollup.tokens_out == 3500
+        assert rollup.call_count == 2
+        assert Notification.objects.filter(level=NotificationLevel.AI_80).count() == 1
+        assert Notification.objects.filter(level=NotificationLevel.AI_100).count() == 1
+        assert len(mail.outbox) == 2
+
+
+def test_onboarding_owner_invite_and_acceptance_as_app_role(
+    settings, django_capture_on_commit_callbacks
+):
+    settings.ENFORCE_STAFF_MFA = False
+    ops = make_staff_user("invite-ops@example.com", group="ops")
+    invitee = Browser()
+    invitee.sign_up_and_in("new-founder@example.com")
+    invitee_user = User.objects.get(email="new-founder@example.com")
+
+    as_app_role()
+    client = Client()
+    client.force_login(ops)
+    with django_capture_on_commit_callbacks(execute=True):
+        created = client.post(
+            "/api/staff/orgs/",
+            data={
+                "name": "Partner Beta",
+                "slug": "partner-beta",
+                "owner_email": "initial@example.com",
+                "reason": "Provision design partner workspace",
+            },
+            content_type="application/json",
+        )
+    assert created.status_code == 201
+    org_id = created.json()["id"]
+
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        reinvited = client.post(
+            f"/api/staff/orgs/{org_id}/owner-invite/",
+            data={"email": "new-founder@example.com", "reason": "Owner email updated by partner"},
+            content_type="application/json",
+        )
+    assert reinvited.status_code == 204
+    token = latest_link_key("invite/")
+    membership = accept_invitation(invitee_user, token)
+    assert membership.role == Role.OWNER
+    assert membership.status == MembershipStatus.ACTIVE
+
+
+def test_kill_switch_blocks_ai_without_500_on_tenant_reads_and_job_reruns(settings):
+    settings.ENFORCE_STAFF_MFA = False
+    settings.FEATURE_FLAGS = ["all"]
+    ops = make_staff_user("kill-ops@example.com", group="ops")
+    owner = User.objects.create_user("kill-owner@example.com", "x" * 14)
+    org = make_org("Kill Org", "kill-org", ai_allowance=2000)
+    with org_scope(org.id, owner.pk):
+        Membership.objects.create(
+            org_id=org.id, user=owner, role=Role.OWNER, status=MembershipStatus.ACTIVE
+        )
+        project = Project.objects.create(org_id=org.id, name="Kill Proj", key="KILL")
+        source = sources.create_from_text(
+            project, owner, title="Spec", text="TOP_SECRET_PRD_BODY must be verified."
+        )
+        plan = plans.create_plan(project, owner, title="Kill Plan")
+        dead_job = Job.objects.create(
+            org_id=org.id,
+            kind="draft_requirements",
+            state=JobState.DEAD,
+            error="ProviderUnavailable",
+        )
+        defect_status.create_defect(
+            project,
+            owner,
+            title="TOP_SECRET_DEFECT_BODY",
+            steps="1. Open page",
+            expected="Works",
+            actual="Fails",
+        )
+
+    as_app_role()
+    ops_client = Client()
+    ops_client.force_login(ops)
+
+    killed = ops_client.patch(
+        f"/api/staff/orgs/{org.id}/ai-controls/",
+        data={"ai_enabled": False, "reason": "Emergency kill switch for runaway loop"},
+        content_type="application/json",
+    )
+    assert killed.status_code == 200
+    assert killed.json()["ai_enabled"] is False
+
+    owner_client = Client()
+    owner_client.force_login(owner)
+    src_res = owner_client.get(
+        f"/api/projects/KILL/sources/{source.pk}/", headers={"X-Org": org.slug}
+    )
+    assert src_res.status_code == 200
+    assert "disabled" in src_res.json()["allowance_message"].lower()
+
+    draft_res = owner_client.get(
+        f"/api/projects/KILL/plans/{plan.display_no}/case-drafts/", headers={"X-Org": org.slug}
+    )
+    assert draft_res.status_code == 200
+    assert "disabled" in draft_res.json()["allowance_message"].lower()
+
+    rerun_res = ops_client.post(
+        f"/api/staff/jobs/{dead_job.id}/rerun/",
+        data={"org_id": str(org.id), "reason": "Vendor incident resolved, safe retry"},
+        content_type="application/json",
+    )
+    assert rerun_res.status_code == 202
+    assert rerun_res.json()["state"] == JobState.QUEUED
+    assert rerun_res.json()["attempts"] == 0
+    assert StaffAuditEvent.objects.filter(
+        action="staff.job.rerun", target_id=str(dead_job.id)
+    ).exists()
+
+    # Zero-content & zero-secret check across all staff endpoints
+    for path in (
+        "/api/staff/overview/",
+        "/api/staff/orgs/",
+        f"/api/staff/orgs/{org.id}/",
+        f"/api/staff/orgs/{org.id}/ai-controls/",
+        "/api/staff/jobs/",
+        "/api/staff/users/",
+        "/api/staff/audit/",
+    ):
+        resp = ops_client.get(path)
+        assert resp.status_code == 200, path
+        raw = resp.content.decode()
+        assert "TOP_SECRET_DEFECT_BODY" not in raw
+        assert "TOP_SECRET_PRD_BODY" not in raw
+    for user_row in ops_client.get("/api/staff/users/").json():
+        assert "password" not in user_row
+        assert "secret" not in user_row
+
+
+def test_staff_role_matrix_across_endpoints(settings):
+    settings.ENFORCE_STAFF_MFA = False
+    org = make_org("Matrix Org", "matrix-org")
+    with org_scope(org.id):
+        job = Job.objects.create(org_id=org.id, kind="scan_file", state=JobState.DEAD)
+    target = User.objects.create_user("matrix-target@example.com", "x" * 14)
+
+    readonly = make_staff_user("matrix-ro@example.com", group="readonly")
+    billing = make_staff_user("matrix-bill@example.com", group="billing")
+    ops = make_staff_user("matrix-ops@example.com", group="ops")
+    superadmin = make_staff_user("matrix-sa@example.com", superuser=True)
+
+    as_app_role()
+    ro_c, bill_c, ops_c, sa_c = Client(), Client(), Client(), Client()
+    ro_c.force_login(readonly)
+    bill_c.force_login(billing)
+    ops_c.force_login(ops)
+    sa_c.force_login(superadmin)
+
+    # Readonly & Billing cannot mutate flags, jobs, users, or onboard orgs
+    for c in (ro_c, bill_c):
+        assert (
+            c.put(
+                f"/api/staff/orgs/{org.id}/flags/",
+                data={"overrides": {"plan": True}, "reason": "Should be forbidden for role"},
+                content_type="application/json",
+            ).status_code
+            == 403
+        )
+        assert (
+            c.post(
+                f"/api/staff/jobs/{job.id}/rerun/",
+                data={"org_id": str(org.id), "reason": "Should be forbidden for role"},
+                content_type="application/json",
+            ).status_code
+            == 403
+        )
+        assert (
+            c.patch(
+                f"/api/staff/users/{target.id}/",
+                data={"is_active": False, "reason": "Should be forbidden for role"},
+                content_type="application/json",
+            ).status_code
+            == 403
+        )
+
+    # Ops and superadmin can inspect audit and deactivate users
+    assert ops_c.get("/api/staff/audit/").status_code == 200
+    assert (
+        ops_c.patch(
+            f"/api/staff/users/{target.id}/",
+            data={"is_active": False, "reason": "Account deactivated during test"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
+    assert sa_c.get("/api/staff/overview/").status_code == 200

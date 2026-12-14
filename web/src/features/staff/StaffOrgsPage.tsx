@@ -177,12 +177,13 @@ function OnboardOrgDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    const parsedAllowance = Number.parseInt(aiAllowance, 10)
     onboard.mutate(
       {
         name,
         slug: slug.trim() || undefined,
         plan_tier: planTier,
-        ai_allowance: Number.parseInt(aiAllowance, 10) || 2000,
+        ai_allowance: Number.isNaN(parsedAllowance) ? 2000 : parsedAllowance,
         owner_email: ownerEmail,
         enabled_flags: flags,
         reason,
@@ -308,13 +309,13 @@ function ManageOrgDialog({
   const restore = useRestoreStaffOrg(org.id)
 
   const canOrg = canMutate('orgs')
-  const canBilling = canMutate('billing') || canOrg
-  const canAi = canMutate('ai') || canBilling
+  const canBilling = canMutate('billing')
+  const canAi = canMutate('billing')
 
   const [planTier, setPlanTier] = useState(org.plan_tier)
   const [aiAllowance, setAiAllowance] = useState(String(org.ai_allowance))
   const [storageGb, setStorageGb] = useState(
-    org.storage_limit_bytes ? String(Math.round(org.storage_limit_bytes / 1024 ** 3)) : '',
+    org.storage_limit_bytes ? String(Number((org.storage_limit_bytes / 1024 ** 3).toFixed(2))) : '',
   )
   const [isComped, setIsComped] = useState(org.is_comped)
   const [suspended, setSuspended] = useState(Boolean(org.suspended_at))
@@ -330,13 +331,16 @@ function ManageOrgDialog({
 
   function submitUpdate(e: FormEvent) {
     e.preventDefault()
-    const storageBytes = storageGb.trim() ? Number.parseInt(storageGb, 10) * 1024 ** 3 : null
+    const parsedGb = Number.parseFloat(storageGb)
+    const storageBytes =
+      storageGb.trim() && Number.isFinite(parsedGb) ? Math.round(parsedGb * 1024 ** 3) : null
+    const parsedAllowance = Number.parseInt(aiAllowance, 10)
     update.mutate(
       {
         ...(canBilling
           ? {
               plan_tier: planTier,
-              ai_allowance: Number.parseInt(aiAllowance, 10) || 0,
+              ai_allowance: Number.isNaN(parsedAllowance) ? 0 : parsedAllowance,
               storage_limit_bytes: storageBytes,
               is_comped: isComped,
             }
@@ -445,7 +449,8 @@ function ManageOrgDialog({
                     <input
                       id="edit-org-storage"
                       type="number"
-                      min={1}
+                      step="0.1"
+                      min={0.1}
                       className="staff-input mono"
                       value={storageGb}
                       onChange={(e) => setStorageGb(e.target.value)}

@@ -43,7 +43,7 @@ from apps.runs.models import CaseResult
 from apps.runs.services import create_release, start_run
 from apps.sources import parsing as source_parsing
 from apps.sources import services as sources
-from tests.support import HANDLED, api_endpoints, declared, stored_file, url_for
+from tests.support import HANDLED, api_endpoints, declared, methods_of, stored_file, url_for
 
 pytestmark = pytest.mark.django_db
 
@@ -741,7 +741,7 @@ def test_anonymous_callers_only_reach_public_endpoints(route, view_cls):
 def test_non_staff_members_get_not_found_on_staff_endpoints(route, view_cls):
     org, users, _ = _org_with_a_member_of_each_role()
     _as_app_role()
-    for role in ("owner", "admin", "qa_engineer"):
+    for role in ROLES:
         client = Client()
         client.force_login(users[role])
         for method in methods_of(view_cls):

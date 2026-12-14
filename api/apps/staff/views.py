@@ -142,19 +142,25 @@ def org_detail(request, org_id: UUID):
     body.is_valid(raise_exception=True)
     data = body.validated_data
 
-    # Enforce granular ops vs billing permissions on specific fields.
-    billing_fields = {"plan_tier", "ai_allowance", "storage_limit_bytes", "is_comped"}
+    # Enforce granular ops vs billing permissions on specific fields (AP-21).
+    billing_fields = {"plan_tier", "storage_limit_bytes", "is_comped"}
     touched_billing = any(f in data for f in billing_fields)
+    touched_allowance = "ai_allowance" in data
     touched_lifecycle = "suspended" in data
     if touched_lifecycle and not staff_can(request.user, StaffAction.MANAGE_ORGS):
         raise PermissionDenied()
-    if touched_billing and not (
+    if touched_billing and not staff_can(request.user, StaffAction.MANAGE_BILLING):
+        raise PermissionDenied()
+    if touched_allowance and not (
         staff_can(request.user, StaffAction.MANAGE_BILLING)
-        or staff_can(request.user, StaffAction.MANAGE_ORGS)
+        or staff_can(request.user, StaffAction.MANAGE_AI)
     ):
         raise PermissionDenied()
-    if not touched_billing and not touched_lifecycle and not staff_can(
-        request.user, StaffAction.MANAGE_ORGS
+    if (
+        not touched_billing
+        and not touched_allowance
+        and not touched_lifecycle
+        and not staff_can(request.user, StaffAction.MANAGE_ORGS)
     ):
         raise PermissionDenied()
 
@@ -432,14 +438,9 @@ def org_restore(request, org_id: UUID):
 
 @extend_schema(request=StaffAiCreditGrantSerializer, responses=StaffOrgSummarySerializer)
 @api_view(["POST"])
-@permission_classes(requires_staff(StaffAction.VIEW_OVERVIEW))
+@permission_classes(requires_staff(StaffAction.MANAGE_BILLING))
 def org_grant_ai_credits(request, org_id: UUID):
-    """Grant additional monthly AI credits to an organisation."""
-    if not (
-        staff_can(request.user, StaffAction.MANAGE_AI)
-        or staff_can(request.user, StaffAction.MANAGE_BILLING)
-    ):
-        raise PermissionDenied()
+    """Grant additional monthly AI credits to an organisation (billing/superadmin only)."""
     body = StaffAiCreditGrantSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     updated = services.grant_ai_credits(
@@ -520,3 +521,14 @@ def access_review_export_csv(request):
         f'attachment; filename="greenlit-access-review-{stamp}.csv"'
     )
     return response
+
+
+@extend_schema(request=ReasonSerializer, responses={201: StaffAuditEventSerializer})
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def ops_backup_drill(request):
+    """Record a verified PostgreSQL backup restore drill in StaffAuditEvent (AP-23)."""
+    body = ReasonSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    event = services.record_backup_drill(request.user, reason=body.validated_data["reason"])
+    return Response(StaffAuditEventSerializer(event).data, status=status.HTTP_201_CREATED)

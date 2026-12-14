@@ -1920,6 +1920,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/ops/backup-drill/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record a verified PostgreSQL backup restore drill in StaffAuditEvent (AP-23). */
+        post: operations["staff_ops_backup_drill_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/orgs/": {
         parameters: {
             query?: never;
@@ -1983,7 +2000,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Grant additional monthly AI credits to an organisation. */
+        /** @description Grant additional monthly AI credits to an organisation (billing/superadmin only). */
         post: operations["staff_orgs_ai_credits_create"];
         delete?: never;
         options?: never;
@@ -3769,6 +3786,9 @@ export interface components {
         StaffComplianceSummary: {
             soft_deleted_orgs: components["schemas"]["StaffOrgSummary"][];
             inactive_users: number;
+            deleted_accounts: number;
+            org_exports_30d: number;
+            recent_org_exports: components["schemas"]["StaffOrgExportEvent"][];
             recent_compliance_events: components["schemas"]["StaffAuditEvent"][];
         };
         StaffExportNotified: {
@@ -3799,6 +3819,20 @@ export interface components {
             /** Format: uuid */
             org_id: string;
         };
+        StaffOperationalAlert: {
+            code: string;
+            severity: components["schemas"]["StaffOperationalAlertSeverityEnum"];
+            title: string;
+            count: number;
+            detail: string;
+        };
+        /**
+         * @description * `info` - info
+         *     * `warn` - warn
+         *     * `critical` - critical
+         * @enum {string}
+         */
+        StaffOperationalAlertSeverityEnum: "info" | "warn" | "critical";
         StaffOrgAlert: {
             /** Format: uuid */
             org_id: string;
@@ -3819,6 +3853,14 @@ export interface components {
             /** Format: email */
             owner_email: string;
             enabled_flags?: string[];
+        };
+        StaffOrgExportEvent: {
+            /** Format: uuid */
+            org_id: string;
+            org_slug: string;
+            org_name: string;
+            /** Format: date-time */
+            exported_at: string;
         };
         StaffOrgFlags: {
             /** Format: uuid */
@@ -3884,8 +3926,14 @@ export interface components {
             rollup_stale: boolean;
             /** Format: date-time */
             last_purge_at: string | null;
+            /** Format: date-time */
+            last_backup_restore_at: string | null;
             staff_actions_24h: number;
+            cross_org_404_probes_24h: number;
+            login_lockouts_24h: number;
+            rls_errors_24h: number;
             ai_cap_alerts: components["schemas"]["StaffOrgAlert"][];
+            operational_alerts: components["schemas"]["StaffOperationalAlert"][];
         };
         StaffOwnerInvite: {
             reason: string;
@@ -7402,6 +7450,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffJob"];
+                };
+            };
+        };
+    };
+    staff_ops_backup_drill_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAuditEvent"];
                 };
             };
         };
