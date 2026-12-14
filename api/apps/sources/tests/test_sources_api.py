@@ -581,3 +581,71 @@ def test_a_refused_file_or_an_unreadable_one_fails_the_source_with_a_reason(lab)
     body = source(lab, made.json()["id"])
     assert body["state"] == "failed" and "could not be read" in body["failure"]
     assert body["job"]["error"] == body["failure"]
+
+
+def test_importing_a_qa_report_attaches_embedded_page_images_as_evidence(lab):
+    from io import BytesIO
+
+    from docx import Document
+    from PIL import Image
+
+    from apps.runs.models import EvidenceLink, EvidenceTarget
+    from apps.sources.models import SourceExtraction
+
+    png_buf = BytesIO()
+    Image.new("RGB", (24, 24), (200, 30, 30)).save(png_buf, format="PNG")
+    report = "Payment confirmation modal remained blank on submit."
+
+    word = Document()
+    word.add_paragraph(report)
+    word.add_picture(BytesIO(png_buf.getvalue()))
+    contents = BytesIO()
+    word.save(contents)
+
+    stored = upload(
+        lab, "report-with-shot.docx", contents.getvalue(), detected="docx", kind="qa_report"
+    )
+    with lab.commits(execute=True):
+        made = lab.call(lab.tester, "post", f"{P}/sources/", {"qa_report_file_id": str(stored.pk)})
+    assert made.status_code == 201
+    source_id = made.json()["id"]
+
+    with lab.scope():
+        extraction = SourceExtraction.objects.get(document_id=source_id)
+        image_file_ids = extraction.pages[0].get("image_file_ids", [])
+        assert len(image_file_ids) == 1
+        evidence_file = StoredFile.objects.get(pk=image_file_ids[0])
+        assert evidence_file.kind == "evidence"
+        assert evidence_file.state == FileState.AVAILABLE
+
+    Scripted.script(
+        {
+            "defects": [
+                {
+                    "title": "Payment confirmation modal blank",
+                    "reported_text": report,
+                    "reported_text_quote": report,
+                    "steps": ["1. Submit checkout payment"],
+                    "expected": "Confirmation modal renders",
+                    "actual": "Modal remained blank",
+                    "severity": "",
+                    "severity_text": "",
+                    "duplicates": [],
+                }
+            ],
+            "gaps": [],
+        }
+    )
+    with lab.commits(execute=True):
+        response = lab.call(lab.tester, "post", f"{P}/sources/{source_id}/import-report/", {})
+    assert response.status_code == 200, response.content
+
+    with lab.scope():
+        defect = Defect.objects.get(triage__source_document_id=source_id)
+        links = list(
+            EvidenceLink.objects.filter(
+                target_type=EvidenceTarget.DEFECT, target_id=defect.pk
+            ).select_related("evidence__file")
+        )
+        assert len(links) == 1
+        assert str(links[0].evidence.file_id) == str(evidence_file.pk)

@@ -110,7 +110,7 @@ def search(request):
         .distinct()
         .prefetch_related("revisions")[:6]
     ):
-        rev = c.revisions.order_by("-revision_no").first()
+        rev = c.revisions.order_by("-rev_no").first()
         key = key_by_id[c.project_id]
         results.append(
             {

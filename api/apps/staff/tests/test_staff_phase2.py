@@ -100,9 +100,7 @@ def test_soft_delete_and_restore_within_30_days_writes_dual_audit(settings):
     assert restored.json()["days_until_purge"] is None
 
     with org_scope(org.id):
-        assert AuditEvent.objects.filter(
-            org_id=org.id, action="organisation.restored"
-        ).exists()
+        assert AuditEvent.objects.filter(org_id=org.id, action="organisation.restored").exists()
     assert StaffAuditEvent.objects.filter(
         action="staff.org.restored", target_id=str(org.id)
     ).exists()
@@ -130,9 +128,7 @@ def test_restore_fails_when_30_day_purge_window_expired(settings):
     assert res.json()["code"] == "purge_window_expired"
 
 
-def test_grant_ai_credits_and_notify_org_export(
-    settings, django_capture_on_commit_callbacks
-):
+def test_grant_ai_credits_and_notify_org_export(settings, django_capture_on_commit_callbacks):
     settings.ENFORCE_STAFF_MFA = False
     billing = make_staff_user("credits-bill@example.com", group="billing")
     ops = make_staff_user("export-ops@example.com", group="ops")

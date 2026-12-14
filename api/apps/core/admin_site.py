@@ -51,10 +51,7 @@ class GreenlitAdminSite(admin.AdminSite):
     def has_permission(self, request: HttpRequest) -> bool:
         user = getattr(request, "user", None)
         return bool(
-            user is not None
-            and user.is_active
-            and user.is_staff
-            and not needs_staff_mfa(user)
+            user is not None and user.is_active and user.is_staff and not needs_staff_mfa(user)
         )
 
     def admin_view(self, view, cacheable=False):
@@ -183,9 +180,7 @@ class ScopedTenantAdmin(AuditedModelAdmin):
     def get_changelist(self, request: HttpRequest, **kwargs):
         return ScopedChangeList
 
-    def _selected_org_id(
-        self, request: HttpRequest, object_id: str | None = None
-    ) -> UUID | None:
+    def _selected_org_id(self, request: HttpRequest, object_id: str | None = None) -> UUID | None:
         raw = request.GET.get("org_id", "").strip()
         if not raw and object_id and self.model._meta.model_name == "organisation":
             raw = object_id

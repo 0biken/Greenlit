@@ -47,6 +47,9 @@ const ChangesPage = lazy(() => import('../features/changes/ChangesPage').then((m
 const SharedReportPage = lazy(() =>
   import('../features/shared/SharedReportPage').then((m) => ({ default: m.SharedReportPage })),
 )
+const SecurityPage = lazy(() =>
+  import('../features/public/SecurityPage').then((m) => ({ default: m.SecurityPage })),
+)
 const StaffOverviewPage = lazy(() =>
   import('../features/staff/StaffOverviewPage').then((m) => ({ default: m.StaffOverviewPage })),
 )
@@ -89,6 +92,7 @@ function page(node: ReactNode) {
 export const router = createBrowserRouter([
   // A share link: no sign-in, the token in the address is the credential.
   { path: '/shared/:token', element: page(<SharedReportPage />) },
+  { path: '/security', element: page(<SecurityPage />) },
   { path: '/sign-in', element: <SignIn /> },
   { path: '/sign-up', element: <SignUp /> },
   { path: '/two-step', element: <TwoStep /> },

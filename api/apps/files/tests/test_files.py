@@ -409,3 +409,48 @@ def test_the_stub_also_recognises_the_standard_eicar_test_file():
     """Kept in memory: written to disk, desktop antivirus would quarantine it."""
     assert is_infected(io.BytesIO(b"prefix " + EICAR)) is True
     assert is_infected(io.BytesIO(b"an ordinary log line")) is False
+
+
+def test_ingest_internal_bytes_validates_scans_and_enforces_quota(team, settings):
+    from PIL import Image
+
+    from apps.core.services import ServiceError
+    from apps.files.models import FileState
+    from apps.files.services import ingest_internal_bytes
+
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (220, 40, 40)).save(buf, format="PNG")
+    valid_png = buf.getvalue()
+
+    with org_scope(team.org_id):
+        project = Project.objects.get(pk=team.project.pk)
+        user = Membership.objects.get(org_id=team.org_id).user
+
+        stored = ingest_internal_bytes(
+            project, user, kind="evidence", name="extracted.png", data=valid_png
+        )
+        assert stored.state == FileState.AVAILABLE
+        assert stored.detected_type == "png"
+        assert stored.size_bytes == len(valid_png)
+
+        with pytest.raises(ServiceError, match="supported"):
+            ingest_internal_bytes(
+                project,
+                user,
+                kind="evidence",
+                name="evil.png",
+                data=b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+            )
+
+        with pytest.raises(ServiceError, match="malware"):
+            ingest_internal_bytes(
+                project,
+                user,
+                kind="evidence",
+                name="infected.png",
+                data=valid_png + TEST_MARKER,
+            )
+
+        settings.ORG_STORAGE_QUOTA_BYTES = len(valid_png) + 10
+        with pytest.raises(ServiceError, match="storage is full"):
+            ingest_internal_bytes(project, user, kind="evidence", name="second.png", data=valid_png)

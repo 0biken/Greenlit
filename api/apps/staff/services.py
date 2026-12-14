@@ -60,9 +60,7 @@ def _month_start():
 
 def _rollup_map() -> dict[UUID, OrgUsageRollup]:
     month = _current_month()
-    return {
-        r.target_org_id: r for r in OrgUsageRollup.objects.filter(period_month=month)
-    }
+    return {r.target_org_id: r for r in OrgUsageRollup.objects.filter(period_month=month)}
 
 
 def _live_usage_for(org_id: UUID) -> tuple[int, int, Decimal, int, int, int]:
@@ -107,13 +105,11 @@ def _org_summary_in_scope(org: Organisation, rollup: OrgUsageRollup | None) -> d
         failed_count = rollup.failed_count
         storage_bytes = rollup.storage_bytes
     else:
-        tokens_in, tokens_out, cost_usd, call_count, failed_count, storage_bytes = (
-            _live_usage_for(org.id)
+        tokens_in, tokens_out, cost_usd, call_count, failed_count, storage_bytes = _live_usage_for(
+            org.id
         )
 
-    member_count = Membership.objects.filter(
-        org_id=org.id, status=MembershipStatus.ACTIVE
-    ).count()
+    member_count = Membership.objects.filter(org_id=org.id, status=MembershipStatus.ACTIVE).count()
     project_count = Project.objects.filter(org_id=org.id).count()
     effective_quota = (
         org.storage_limit_bytes
@@ -214,12 +210,9 @@ def get_platform_overview() -> dict:
     now = timezone.now()
     last_rollup_at = OrgUsageRollup.objects.aggregate(latest=Max("updated_at"))["latest"]
     rollup_stale = bool(
-        active_orgs > 0
-        and (last_rollup_at is None or (now - last_rollup_at) > timedelta(hours=2))
+        active_orgs > 0 and (last_rollup_at is None or (now - last_rollup_at) > timedelta(hours=2))
     )
-    staff_actions_24h = StaffAuditEvent.objects.filter(
-        at__gte=now - timedelta(hours=24)
-    ).count()
+    staff_actions_24h = StaffAuditEvent.objects.filter(at__gte=now - timedelta(hours=24)).count()
     last_backup_restore_at = StaffAuditEvent.objects.filter(
         action="staff.ops.backup_restore_verified"
     ).aggregate(latest=Max("at"))["latest"]
@@ -337,9 +330,7 @@ def get_platform_overview() -> dict:
     }
 
 
-def _send_owner_invite_in_scope(
-    actor: User, org: Organisation, email: str
-) -> Invitation:
+def _send_owner_invite_in_scope(actor: User, org: Organisation, email: str) -> Invitation:
     cleaned_email = email.strip().lower()
     token = secrets.token_urlsafe(32)
     Invitation.objects.filter(
@@ -909,9 +900,7 @@ def list_staff_audit_events(
     ]
 
 
-def soft_delete_org(
-    actor: User, org_id: UUID, *, confirm_slug: str, reason: str
-) -> dict | None:
+def soft_delete_org(actor: User, org_id: UUID, *, confirm_slug: str, reason: str) -> dict | None:
     if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
         return None
     with org_scope(org_id, actor.pk):
@@ -988,9 +977,7 @@ def restore_org(actor: User, org_id: UUID, *, confirm_slug: str, reason: str) ->
     return get_organisation_summary(org_id)
 
 
-def grant_ai_credits(
-    actor: User, org_id: UUID, *, grant_credits: int, reason: str
-) -> dict | None:
+def grant_ai_credits(actor: User, org_id: UUID, *, grant_credits: int, reason: str) -> dict | None:
     if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
         return None
     with org_scope(org_id, actor.pk):

@@ -165,9 +165,7 @@ def org_detail(request, org_id: UUID):
         raise PermissionDenied()
 
     changes = {k: v for k, v in data.items() if k != "reason"}
-    updated = services.update_org_controls(
-        request.user, org_id, reason=data["reason"], **changes
-    )
+    updated = services.update_org_controls(request.user, org_id, reason=data["reason"], **changes)
     if updated is None:
         raise NotFound()
     return Response(StaffOrgSummarySerializer(updated).data)
@@ -368,9 +366,7 @@ def user_clear_bounce(request, user_id: UUID):
         raise NotFound()
     body = ReasonSerializer(data=request.data)
     body.is_valid(raise_exception=True)
-    updated = services.clear_user_bounce(
-        request.user, target, reason=body.validated_data["reason"]
-    )
+    updated = services.clear_user_bounce(request.user, target, reason=body.validated_data["reason"])
     return Response(StaffUserSerializer(updated).data)
 
 
@@ -461,9 +457,7 @@ def org_notify_export(request, org_id: UUID):
     """Email organisation owners a self-serve export reminder (zero content to staff)."""
     body = ReasonSerializer(data=request.data)
     body.is_valid(raise_exception=True)
-    result = services.notify_org_export(
-        request.user, org_id, reason=body.validated_data["reason"]
-    )
+    result = services.notify_org_export(request.user, org_id, reason=body.validated_data["reason"])
     if result is None:
         raise NotFound()
     return Response(StaffExportNotifiedSerializer(result).data)
@@ -517,9 +511,7 @@ def access_review_export_csv(request):
     csv_body = services.render_access_review_csv()
     stamp = timezone.now().strftime("%Y-%m-%d")
     response = HttpResponse(csv_body, content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = (
-        f'attachment; filename="greenlit-access-review-{stamp}.csv"'
-    )
+    response["Content-Disposition"] = f'attachment; filename="greenlit-access-review-{stamp}.csv"'
     return response
 
 
