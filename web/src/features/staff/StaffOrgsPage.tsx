@@ -319,6 +319,8 @@ function ManageOrgDialog({
   )
   const [isComped, setIsComped] = useState(org.is_comped)
   const [suspended, setSuspended] = useState(Boolean(org.suspended_at))
+  const [suspendSlug, setSuspendSlug] = useState('')
+  const suspensionChanging = suspended !== Boolean(org.suspended_at)
   const [reason, setReason] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteReason, setInviteReason] = useState('')
@@ -340,17 +342,18 @@ function ManageOrgDialog({
         ...(canBilling
           ? {
               plan_tier: planTier,
-              ai_allowance: Number.isNaN(parsedAllowance) ? 0 : parsedAllowance,
+              ...(Number.isNaN(parsedAllowance) ? {} : { ai_allowance: parsedAllowance }),
               storage_limit_bytes: storageBytes,
               is_comped: isComped,
             }
           : {}),
-        ...(canOrg ? { suspended } : {}),
+        ...(canOrg ? { suspended, ...(suspensionChanging ? { confirm_slug: suspendSlug } : {}) } : {}),
         reason,
       },
       {
         onSuccess: () => {
           setReason('')
+          setSuspendSlug('')
           onOpenChange(false)
         },
       },
@@ -478,10 +481,28 @@ function ManageOrgDialog({
                 <span>Suspend organisation access (blocks X-Org API requests)</span>
               </label>
             ) : null}
+            {canOrg && suspensionChanging ? (
+              <div className="staff-field">
+                <label htmlFor="edit-org-suspend-slug">
+                  Type <span className="mono">{org.slug}</span> to {suspended ? 'suspend' : 'lift the suspension'}
+                </label>
+                <input
+                  id="edit-org-suspend-slug"
+                  className="staff-input mono"
+                  autoComplete="off"
+                  value={suspendSlug}
+                  onChange={(e) => setSuspendSlug(e.target.value)}
+                />
+              </div>
+            ) : null}
 
             <ReasonField id="edit-org-reason" value={reason} onChange={setReason} />
             <div className="staff-actions-row">
-              <Button type="submit" variant="primary" disabled={update.isPending}>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={update.isPending || (suspensionChanging && suspendSlug.trim().toLowerCase() !== org.slug)}
+              >
                 {update.isPending ? 'Saving...' : 'Save org controls'}
               </Button>
             </div>

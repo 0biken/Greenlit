@@ -159,10 +159,72 @@ def test_staff_role_groups_enforce_matrix(settings):
 
     ops_client = Client()
     ops_client.force_login(ops)
+    # Suspension is typed-slug confirmed, like soft-delete (FR-AP-02).
+    unconfirmed = ops_client.patch(
+        f"/api/staff/orgs/{org.id}/",
+        data='{"suspended": true, "reason": "Abuse investigation hold"}',
+        content_type="application/json",
+    )
+    assert unconfirmed.status_code == 400
+    assert unconfirmed.json()["code"] == "slug_mismatch"
+    confirmed = ops_client.patch(
+        f"/api/staff/orgs/{org.id}/",
+        data='{"suspended": true, "confirm_slug": "role-test-org", '
+        '"reason": "Abuse investigation hold"}',
+        content_type="application/json",
+    )
+    assert confirmed.status_code == 200
+    suspended_at = confirmed.json()["suspended_at"]
+    # Sending the same state again changes nothing and needs no confirmation.
+    again = ops_client.patch(
+        f"/api/staff/orgs/{org.id}/",
+        data='{"suspended": true, "reason": "Abuse investigation hold"}',
+        content_type="application/json",
+    )
+    assert again.status_code == 200
+    assert again.json()["suspended_at"] == suspended_at
+
+
+def test_ops_cannot_lock_out_or_sign_out_another_operator(settings):
+    settings.ENFORCE_STAFF_MFA = False
+    ops = make_staff_user("ops-lockout@example.com", group="ops")
+    admin = make_staff_user("admin-lockout@example.com", superuser=True)
+    peer = make_staff_user("peer-lockout@example.com", group="readonly")
+    customer = User.objects.create_user("customer-lockout@example.com", "x" * 14)
+
+    as_app_role()
+    client = Client()
+    client.force_login(ops)
+    for target in (admin, peer):
+        deactivate = client.patch(
+            f"/api/staff/users/{target.id}/",
+            data={"is_active": False, "reason": "Trying to lock out an operator"},
+            content_type="application/json",
+        )
+        assert deactivate.status_code == 403
+        sign_out = client.post(
+            f"/api/staff/users/{target.id}/end-sessions/",
+            data={"reason": "Trying to sign out an operator"},
+            content_type="application/json",
+        )
+        assert sign_out.status_code == 403
+        target.refresh_from_db()
+        assert target.is_active
     assert (
-        ops_client.patch(
-            f"/api/staff/orgs/{org.id}/",
-            data='{"suspended": true, "reason": "Abuse investigation hold"}',
+        client.patch(
+            f"/api/staff/users/{customer.id}/",
+            data={"is_active": False, "reason": "Abusive customer account"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
+
+    admin_client = Client()
+    admin_client.force_login(admin)
+    assert (
+        admin_client.patch(
+            f"/api/staff/users/{peer.id}/",
+            data={"is_active": False, "reason": "Operator left the company"},
             content_type="application/json",
         ).status_code
         == 200

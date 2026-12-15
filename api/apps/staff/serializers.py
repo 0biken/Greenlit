@@ -103,6 +103,7 @@ class StaffOrgUpdateSerializer(ReasonSerializer):
     storage_limit_bytes = serializers.IntegerField(min_value=0, required=False, allow_null=True)
     is_comped = serializers.BooleanField(required=False)
     suspended = serializers.BooleanField(required=False)
+    confirm_slug = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
 
 class StaffOwnerInviteSerializer(ReasonSerializer):

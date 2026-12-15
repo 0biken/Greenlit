@@ -190,6 +190,8 @@ def test_access_review_compliance_overview_and_csv_exports(settings):
 
     assert csv_safe("=SUM(A1)") == "'=SUM(A1)"
     assert csv_safe("normal") == "normal"
+    for risky in (" =cmd", "|calc", "\n=1+1", "  @SUM(A1)"):
+        assert csv_safe(risky).startswith("'")
 
     as_app_role()
     client = Client()

@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeft,
   Building2,
+  Database,
   Cpu,
   FileSearch,
   Flag,
@@ -27,6 +28,9 @@ const STAFF_NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[
 export function StaffShell() {
   const { me } = useStaff()
   const roleLabel = me.staff_roles?.length ? me.staff_roles.join(', ') : 'staff'
+  // Django's model admin is effectively superadmin-only: the ops, billing and readonly groups
+  // carry no model permissions there (docs/staff-access.md).
+  const showDjangoAdmin = me.staff_roles?.includes('superadmin') ?? false
 
   return (
     <div className="staff-shell">
@@ -66,6 +70,13 @@ export function StaffShell() {
           </nav>
 
           <div className="staff-sidebar-foot">
+            {showDjangoAdmin ? (
+              // A server page, not a SPA route: a full navigation, not a router link.
+              <a href="/admin/" className="staff-back-link">
+                <Database size={15} aria-hidden="true" />
+                <span>Django admin</span>
+              </a>
+            ) : null}
             <Link to="/inbox" className="staff-back-link">
               <ArrowLeft size={15} aria-hidden="true" />
               <span>Back to workspace</span>

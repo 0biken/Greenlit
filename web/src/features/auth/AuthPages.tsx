@@ -6,7 +6,7 @@ import { auth, authError, type AuthResult } from '../../api/client'
 import { keys } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { AuthLayout, Field, FormError } from './AuthLayout'
-import { safeNext, sessionKey, useSession } from './session'
+import { safeNext, sessionKey, useGoNext, useSession } from './session'
 
 // Sign-in screens over allauth's headless API (docs/sign-in.md). allauth answers 401 for a
 // step that is still pending (verify email, second step); those move the person on, not back.
@@ -38,13 +38,14 @@ export function SignIn() {
   const client = useQueryClient()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
+  const goNext = useGoNext()
   const { busy, result, run, formError } = useAuthForm()
   const session = useSession()
 
   // Already signed in (a bookmark, or the back button): go straight on.
   useEffect(() => {
-    if (session.data?.authenticated) navigate(next, { replace: true })
-  }, [session.data?.authenticated, navigate, next])
+    if (session.data?.authenticated) goNext(next)
+  }, [session.data?.authenticated, goNext, next])
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -53,7 +54,7 @@ export function SignIn() {
     if (!r) return
     if (r.authenticated) {
       await client.invalidateQueries({ queryKey: sessionKey })
-      navigate(next, { replace: true })
+      goNext(next)
     } else if (r.pending === 'mfa_authenticate') {
       navigate(`/two-step?next=${encodeURIComponent(next)}`)
     }
@@ -101,7 +102,7 @@ export function SignIn() {
 }
 
 export function TwoStep() {
-  const navigate = useNavigate()
+  const goNext = useGoNext()
   const client = useQueryClient()
   const [params] = useSearchParams()
   const { busy, result, run, formError } = useAuthForm()
@@ -112,7 +113,7 @@ export function TwoStep() {
     const r = await run('/auth/2fa/authenticate', { code })
     if (r?.authenticated) {
       await client.invalidateQueries({ queryKey: sessionKey })
-      navigate(safeNext(params.get('next')), { replace: true })
+      goNext(safeNext(params.get('next')))
     }
   }
 
@@ -322,6 +323,7 @@ export function ResetPassword() {
 export function EnrolTotp() {
   const client = useQueryClient()
   const navigate = useNavigate()
+  const goNext = useGoNext()
   const [params] = useSearchParams()
   const [setup, setSetup] = useState<{ secret: string; url: string } | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -369,7 +371,7 @@ export function EnrolTotp() {
           <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(codes.join('\n'))}>
             Copy codes
           </Button>
-          <Button variant="primary" onClick={() => navigate(safeNext(params.get('next')), { replace: true })}>
+          <Button variant="primary" onClick={() => goNext(safeNext(params.get('next')))}>
             I've saved them, continue
           </Button>
         </div>
@@ -380,7 +382,7 @@ export function EnrolTotp() {
   return (
     <AuthLayout
       title="Set up two-step verification"
-      lead="Owners and admins need an authenticator app before they can use an organisation. Scan the code, then enter the 6 digits it shows."
+      lead="Owners, admins and Greenlit staff need an authenticator app before they can carry on. Scan the code, then enter the 6 digits it shows."
     >
       {loadFailed ? (
         <FormError message="Couldn't start the setup. Sign in again and retry." />

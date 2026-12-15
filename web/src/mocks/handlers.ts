@@ -451,11 +451,22 @@ export const workHandlers = [
         staffOrgs.unshift(created)
         return HttpResponse.json(created, { status: 201 })
       }),
-      http.patch('/api/staff/orgs/:id/', ({ params }) => {
+      http.patch('/api/staff/orgs/:id/', async ({ params, request }) => {
         const denied = staffOnly()
         if (denied) return denied
         const found = staffOrgs.find((o) => o.id === params.id)
-        return found ? HttpResponse.json(found) : notFound()
+        if (!found) return notFound()
+        const body = (await request.json()) as { suspended?: boolean; confirm_slug?: string }
+        if (typeof body.suspended === 'boolean' && body.suspended !== Boolean(found.suspended_at)) {
+          if ((body.confirm_slug ?? '').trim().toLowerCase() !== found.slug) {
+            return HttpResponse.json(
+              { detail: 'Organisation slug confirmation did not match.', code: 'slug_mismatch' },
+              { status: 400 },
+            )
+          }
+          ;(found as { suspended_at: string | null }).suspended_at = body.suspended ? new Date().toISOString() : null
+        }
+        return HttpResponse.json(found)
       }),
       http.get('/api/staff/orgs/:id/ai-controls/', ({ params }) => {
         const denied = staffOnly()

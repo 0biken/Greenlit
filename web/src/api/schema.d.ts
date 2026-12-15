@@ -2907,6 +2907,7 @@ export interface components {
             storage_limit_bytes?: number | null;
             is_comped?: boolean;
             suspended?: boolean;
+            confirm_slug?: string;
         };
         PatchedStaffUserUpdate: {
             reason?: string;

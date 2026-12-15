@@ -279,6 +279,9 @@ def test_non_staff_users_cannot_reach_admin_even_with_totp(settings):
     res = regular.client.get("/admin/")
     assert res.status_code == 302
     assert "/admin/login/" in res["Location"]
+    # Signed in already, so the login page must not send them to /sign-in, which would bounce
+    # straight back to /admin/ in a loop.
+    assert regular.client.get(res["Location"]).status_code == 404
 
 
 def test_admin_login_post_is_blocked_when_staff_mfa_enforced(settings):

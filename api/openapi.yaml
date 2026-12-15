@@ -6444,6 +6444,9 @@ components:
           type: boolean
         suspended:
           type: boolean
+        confirm_slug:
+          type: string
+          maxLength: 100
     PatchedStaffUserUpdate:
       type: object
       properties:

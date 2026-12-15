@@ -286,6 +286,21 @@ All must be true before the private beta (PRD §10).
 
 ---
 
+## Admin Portal follow-ups (from the 2026-12-15 review; `Greenlit_Admin_Portal_PRD.html`)
+
+Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherwise built.
+
+- [ ] **AP-F1** Overview and org list: avoid per-organisation queries and add pagination, to meet the <1.5 s p95 target at scale (AP-14).
+- [ ] **AP-F2** Active-users card (7 and 30 days) on the overview (AP-14).
+- [ ] **AP-F3** A global AI circuit breaker across all organisations (FR-AP-03, AP-10).
+- [ ] **AP-F4** Org detail shows the owner's email (AP-09).
+- [ ] **AP-F5** Staff can start and follow an organisation export, not only remind owners; deletion tracking lists the requests, not only a count (AP-19).
+- [ ] **AP-F6** Audit and access-review CSVs are signed, not only dated (AP-22).
+- [ ] **AP-F7** Alert on a missed Celery Beat heartbeat, beyond the stale-rollup alert (AP-23).
+- [ ] **AP-F8** Date-range filter on the staff audit viewer (FR-AP-07).
+- [ ] **AP-F9** AI credit grants expire with the month, as the PRD says, instead of raising the allowance for good.
+- [ ] **AP-F10** Retry or list storage blobs whose delete failed after a purge (now logged by key).
+
 ## Later (not v1)
 
 - **Phase 2:** Jira sync (read-only first, then two-way, with the conflict rules in DATA §7 and "Reopen in tracker"); Figma import; CSV and JSON result import; weighted QA debt score; organisation-wide two-step policy; field-level encryption for integration tokens; automatic blurring of personal data in screenshots; external penetration test.

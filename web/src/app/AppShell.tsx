@@ -10,6 +10,7 @@ import {
   Moon,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   UserRound,
   type LucideIcon,
@@ -311,6 +312,12 @@ function UserMenu({ themePref, onThemeChange }: { themePref: ThemePref; onThemeC
         <Settings size={15} aria-hidden="true" />
         Settings
       </MenuItem>
+      {me.is_staff ? (
+        <MenuItem onSelect={() => navigate('/staff')}>
+          <ShieldCheck size={15} aria-hidden="true" />
+          Staff portal
+        </MenuItem>
+      ) : null}
       <MenuSeparator />
       <MenuLabel>Appearance</MenuLabel>
       {(['light', 'dark', 'system'] as const).map((mode) => {
@@ -444,6 +451,15 @@ function AccountSheet({
             <ChevronRight size={18} aria-hidden="true" className="acct-chevron" />
           </Link>
         </li>
+        {me.is_staff ? (
+          <li>
+            <Link to="/staff" className="acct-row" onClick={close}>
+              <ShieldCheck size={18} aria-hidden="true" />
+              <span className="acct-row-title">Staff portal</span>
+              <ChevronRight size={18} aria-hidden="true" className="acct-chevron" />
+            </Link>
+          </li>
+        ) : null}
         <li>
           <button type="button" className="acct-row" onClick={onOpenHelp}>
             <Keyboard size={18} aria-hidden="true" />

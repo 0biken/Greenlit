@@ -17,7 +17,13 @@ from uuid import UUID
 from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.views.main import ChangeList
-from django.http import HttpRequest, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+)
 from django.urls import reverse
 
 from apps.core import audit
@@ -41,6 +47,10 @@ class GreenlitAdminSite(admin.AdminSite):
                     "Staff sign-in via /admin/login/ is disabled when MFA is enforced. "
                     "Sign in at /sign-in with two-step verification."
                 )
+            if request.user.is_authenticated:
+                # Signed in but not an operator: sending them to /sign-in would bounce straight
+                # back here, so the admin stays invisible instead (404, like /api/staff/).
+                raise Http404()
             next_url = request.GET.get("next") or "/admin/"
             if not next_url.startswith("/") or next_url.startswith("//"):
                 next_url = "/admin/"

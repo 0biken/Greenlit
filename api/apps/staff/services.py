@@ -459,7 +459,9 @@ def send_owner_invite(actor: User, org_id: UUID, *, email: str, reason: str) -> 
     )
 
 
-def update_org_controls(actor: User, org_id: UUID, *, reason: str, **changes) -> dict | None:
+def update_org_controls(
+    actor: User, org_id: UUID, *, reason: str, confirm_slug: str = "", **changes
+) -> dict | None:
     if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
         return None
     with org_scope(org_id, actor.pk):
@@ -478,7 +480,12 @@ def update_org_controls(actor: User, org_id: UUID, *, reason: str, **changes) ->
             if field in changes:
                 setattr(org, field, changes[field])
                 update_fields.append(field)
-        if "suspended" in changes:
+        if "suspended" in changes and changes["suspended"] != (org.suspended_at is not None):
+            # Suspending or lifting a suspension needs the typed slug, like soft-delete (FR-AP-02).
+            if (confirm_slug or "").strip().lower() != org.slug:
+                raise ServiceError(
+                    "Organisation slug confirmation did not match.", code="slug_mismatch"
+                )
             org.suspended_at = timezone.now() if changes["suspended"] else None
             update_fields.append("suspended_at")
         if update_fields:
@@ -803,9 +810,16 @@ def serialize_user_detail(u: User) -> dict:
     }
 
 
+def _refuse_unless_superadmin_for_staff(actor: User, target: User) -> None:
+    """Only a superadmin may lock out or sign out another operator (ops cannot lock out admins)."""
+    if target.pk != actor.pk and target.is_staff and not actor.is_superuser:
+        raise ServiceError("Only a superadmin can change another staff account.", code="forbidden")
+
+
 def set_user_active(actor: User, target: User, *, is_active: bool, reason: str) -> dict:
     if target.pk == actor.pk and not is_active:
         raise ServiceError("You cannot deactivate your own staff account.")
+    _refuse_unless_superadmin_for_staff(actor, target)
     before = {"is_active": target.is_active}
     target.is_active = is_active
     target.save(update_fields=["is_active", "updated_at"])
@@ -825,6 +839,7 @@ def set_user_active(actor: User, target: User, *, is_active: bool, reason: str) 
 
 
 def end_user_sessions(actor: User, target: User, *, reason: str) -> None:
+    _refuse_unless_superadmin_for_staff(actor, target)
     ended = 0
     for session in UserSession.objects.filter(user=target):
         session.end()
@@ -1041,9 +1056,13 @@ def notify_org_export(actor: User, org_id: UUID, *, reason: str) -> dict | None:
     return {"org_id": org_id, "notified_owners": len(emails)}
 
 
+_FORMULA_STARTS = ("=", "+", "-", "@", "|", "\t", "\r", "\n")
+
+
 def csv_safe(value: object) -> str:
+    """Neutralise a cell a spreadsheet would run as a formula (also after leading spaces)."""
     text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+    if text.startswith(_FORMULA_STARTS) or text.lstrip(" ").startswith(_FORMULA_STARTS):
         return f"'{text}"
     return text
 
@@ -1107,6 +1126,9 @@ def render_access_review_csv() -> str:
     return buf.getvalue()
 
 
+AUDIT_CSV_LIMIT = 1000
+
+
 def render_staff_audit_csv(
     *, query: str = "", action: str = "", target_org_id: UUID | None = None
 ) -> str:
@@ -1115,9 +1137,10 @@ def render_staff_audit_csv(
     writer.writerow(
         ["id", "at", "actor_email", "action", "target_type", "target_id", "target_org_id", "reason"]
     )
-    for ev in list_staff_audit_events(
-        query=query, action=action, target_org_id=target_org_id, limit=1000
-    ):
+    events = list_staff_audit_events(
+        query=query, action=action, target_org_id=target_org_id, limit=AUDIT_CSV_LIMIT + 1
+    )
+    for ev in events[:AUDIT_CSV_LIMIT]:
         writer.writerow(
             [
                 csv_safe(ev["id"]),
@@ -1129,6 +1152,11 @@ def render_staff_audit_csv(
                 csv_safe(ev["target_org_id"] or ""),
                 csv_safe(ev["reason"]),
             ]
+        )
+    if len(events) > AUDIT_CSV_LIMIT:
+        # Say so in the file, so a reviewer never mistakes a cut-off export for the whole log.
+        writer.writerow(
+            ["", "", "", "export.truncated", "", "", "", f"Only the newest {AUDIT_CSV_LIMIT} rows"]
         )
     return buf.getvalue()
 

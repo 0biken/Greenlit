@@ -164,8 +164,17 @@ def org_detail(request, org_id: UUID):
     ):
         raise PermissionDenied()
 
-    changes = {k: v for k, v in data.items() if k != "reason"}
-    updated = services.update_org_controls(request.user, org_id, reason=data["reason"], **changes)
+    changes = {k: v for k, v in data.items() if k not in ("reason", "confirm_slug")}
+    try:
+        updated = services.update_org_controls(
+            request.user,
+            org_id,
+            reason=data["reason"],
+            confirm_slug=data.get("confirm_slug", ""),
+            **changes,
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
     if updated is None:
         raise NotFound()
     return Response(StaffOrgSummarySerializer(updated).data)
@@ -352,7 +361,10 @@ def user_end_sessions(request, user_id: UUID):
         raise NotFound()
     body = ReasonSerializer(data=request.data)
     body.is_valid(raise_exception=True)
-    services.end_user_sessions(request.user, target, reason=body.validated_data["reason"])
+    try:
+        services.end_user_sessions(request.user, target, reason=body.validated_data["reason"])
+    except ServiceError as exc:
+        return _error_response(exc)
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
