@@ -99,7 +99,8 @@ class RetestOutcome(models.TextChoices):
 
 
 class Retest(TenantModel):
-    """One row per retest, never overwritten (the table is append-only). Evidence is linked
+    """One row per retest, never overwritten: the app role cannot update the table, and can only
+    delete from it when the nightly purge removes a defect (decision 015). Evidence is linked
     through `runs.EvidenceLink` and is required for both outcomes."""
 
     defect = models.ForeignKey(Defect, on_delete=models.PROTECT, related_name="retests")

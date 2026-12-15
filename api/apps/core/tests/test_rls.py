@@ -49,6 +49,13 @@ def two_orgs():
     return org_a, project_a, org_b, project_b
 
 
+def test_the_suite_connects_as_a_role_that_row_level_security_applies_to():
+    """A superuser skips row-level security, so code that forgets its scope would pass here."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user")
+        assert cursor.fetchone() == (False, False)
+
+
 def test_app_role_cannot_bypass_rls():
     with connection.cursor() as cursor:
         cursor.execute("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'greenlit_app'")

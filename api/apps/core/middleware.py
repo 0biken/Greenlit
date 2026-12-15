@@ -58,7 +58,7 @@ class TenancyMiddleware:
             return self.get_response(request)
 
         # Memberships and organisations are readable by their own user before an organisation
-        # is chosen (see the policies in migration 0003).
+        # is chosen, and only then for memberships elsewhere (migrations 0003 and 0017).
         set_scope(None, user.pk)
 
         slug = request.headers.get(ORG_HEADER, "").strip()
