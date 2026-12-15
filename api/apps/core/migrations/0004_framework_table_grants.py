@@ -4,7 +4,7 @@ from apps.core.rls import APP_ROLE
 
 # The running app connects as a restricted role (SEC §5), so every table it touches needs an
 # explicit grant. Relying on default privileges would work on one database and fail on the next.
-# Not granted on purpose: django_migrations and django_admin_log.
+# Not granted on purpose: django_admin_log (core 0020 later allows reading django_migrations).
 READ_WRITE = [
     "django_session",
     "account_emailaddress",
