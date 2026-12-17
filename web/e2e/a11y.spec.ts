@@ -14,6 +14,8 @@ const DEMO_ROUTES = [
   '/hube/releases/2.4.1',
   '/settings/members',
   '/settings/profile',
+  '/staff',
+  '/staff/orgs',
 ]
 
 for (const route of DEMO_ROUTES) {
@@ -22,6 +24,9 @@ for (const route of DEMO_ROUTES) {
     // The sample data starts signed in, which would send /sign-in on to the Inbox mid-check.
     if (route === '/sign-in') {
       await page.addInitScript(() => localStorage.setItem('greenlit.mock.signedOut', '1'))
+    }
+    if (route.startsWith('/staff')) {
+      await page.addInitScript(() => localStorage.setItem('greenlit.mock.staff', '1'))
     }
     await page.goto(route)
     await page.waitForSelector('h1', { timeout: 15_000 })
