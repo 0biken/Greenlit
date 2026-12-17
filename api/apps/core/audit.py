@@ -10,7 +10,7 @@ from uuid import UUID
 
 from django.db import transaction
 
-from apps.core.models import AuditEvent
+from apps.core.models import AuditEvent, StaffAuditEvent
 from apps.core.tenancy import get_scope
 
 
@@ -47,6 +47,33 @@ def record(
             action=action,
             target_type=target_type,
             target_id=str(target_id),
+            before=old,
+            after=new,
+        )
+
+
+def record_staff(
+    action: str,
+    target_type: str,
+    target_id: Any,
+    *,
+    actor: Any = None,
+    reason: str = "",
+    target_org_id: UUID | str | None = None,
+    before: Mapping[str, Any] | None = None,
+    after: Mapping[str, Any] | None = None,
+) -> StaffAuditEvent:
+    """Append one global staff/operator audit event outside tenant org scope."""
+    old, new = changed_fields(before or {}, after or {})
+    parsed_org_id = UUID(str(target_org_id)) if target_org_id else None
+    with transaction.atomic():
+        return StaffAuditEvent.objects.create(
+            actor=actor if getattr(actor, "pk", None) else None,
+            action=action,
+            target_type=target_type,
+            target_id=str(target_id),
+            target_org_id=parsed_org_id,
+            reason=reason[:500],
             before=old,
             after=new,
         )

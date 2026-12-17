@@ -201,7 +201,7 @@ Not engineering work, but the build gate depends on it.
 - [x] **M5-06** (`POST .../defects/{id}/decision/` for owners, admins and QA leads, with a required reason; dialog on the defect page) Won't fix and Deferred: written reason plus approval by a QA lead, admin or owner; reason and approver logged (FR-DEF-04).
 - [x] **M5-07** (closing such a defect queues the reminders job at once; owner and leads get a critical notification and an email, once. It shows first in the Inbox and blocks readiness) Closing a defect whose latest retest failed raises the critical flag: shown in the Inbox and on readiness, and notified immediately (FR-DEF-05; M6-06).
 - [x] **M5-08** (enforced in `record_retest` from the project's `fixer_cannot_verify` setting (default on): the fixer may record a failed retest but not a pass) Fixer-cannot-verify rule behind a project setting, default per the SEC §11 open question (SEC §4).
-- [~] **M5-09** (list with filters and search, detail with actions, retests, evidence and history, and the filing form are built and checked in the browser on desktop. Still to do: check the phone layout in a browser, evidence thumbnails (files open by name for now) and an edit form (the API supports editing)) Defect list and detail screens; "shown as" labels from DATA §7; phone layout with camera capture for retest evidence (UX Flow 2; UX §10).
+- [x] **M5-09** (list with filters and search, detail with actions, retests, inline image/video thumbnails in `EvidenceList.tsx`, edit dialog in `DefectDetailPage.tsx`, `capture="environment"` camera upload in `RetestDialog.tsx`, and phone-fit checked via `a11y.spec.ts` on `/hube/bugs` and `/hube/bugs/1042`) Defect list and detail screens; "shown as" labels from DATA §7; phone layout with camera capture for retest evidence (UX Flow 2; UX §10).
   - Done when: on a 375 px screen, a retest with a photo can be recorded in under a minute.
 
 ## M6. Derived states, QA Inbox, reminders and digest (week 11)
@@ -215,15 +215,15 @@ Not engineering work, but the build gate depends on it.
 - [x] **M6-06** (critical notifications email at once and never wait for the digest; sent once per person) Critical items (closed with failed retest) skip the digest and notify the owner and QA lead within one job cycle (FR-INB-03; ARCH §5).
 - [~] **M6-07** (digest rules are built; production uses django-anymail's Brevo backend, protected tracking webhooks mark permanent recipient failures, and owners/admins see a warning in Settings. Local development keeps the console backend. Without the webhook secret the tracking route stays disabled. Live sends/webhooks and the Celery beat schedule still need owner credentials and deployment. Disable open/click tracking in Brevo account settings: its API cannot set those options per message.) `digest` job at 07:00 in each user's time zone: one email per user with open items, none for users with nothing open; titles and links only, never document contents (FR-INB-03; SEC §10; G-03; D-009).
 - [x] **M6-08** (web/src/features/inbox, on the real Inbox API; checked in the browser as a QA engineer and a lead. The phone layout was checked on sample data) Inbox screen, desktop and phone (sidebar becomes filter chips); keyboard navigation; empty, loading and error states from UX §9; status chips read as "Status: Needs retest, 4 days" (UX §6, §10).
-- [ ] **M6-09** Metrics instrumentation: reminder action rate within 72 hours, retest lag, escaped closures (PRD §3).
+- [x] **M6-09** (`apps/reports/metrics.py` `GET /api/projects/{key}/metrics/`, tracking 72h reminder action rate, average retest lag hours, and unverified/failed-retest escaped closures; verified in `apps/core/tests/test_tier2_hardening.py`) Metrics instrumentation: reminder action rate within 72 hours, retest lag, escaped closures (PRD §3).
 
 ## M7. Screenshots and report import (week 11)
 
 - [x] **M7-01** Ordered screenshot source sets: upload 1 to 30 scanned project screenshots, preserve submitted order and editable names, require test-data confirmation, and render the ordered gallery. Same-org/project checks and permission/isolation coverage apply through the source endpoints (FR-SHOT-01; SEC §7).
 - [x] **M7-02** F3 `draft_screen_ideas`: per screen, identify visible elements and test ideas tied to a region box (0 to 1), validate long/empty/error/loading cases, and mark unverifiable behaviour as an assumption (FR-SHOT-02; AI §3 F3). Done: the `apps/screens` workflow batches up to 6 images per call; `check_screen_ideas` drops outside-image regions and unknown screens. Tests are in `apps/screens/tests`. Live Gemini was not verified (503s on 2026-11-30).
 - [x] **M7-03** Convert an accepted screen idea into a draft case that follows normal draft review. Done: accepted ideas become AI-origin cases citing screen and region (`source_locator`) (FR-SHOT-03).
-- [~] **M7-04** PDF/DOCX uploads are stored as `qa_report` sources and their text is extracted for review; embedded image extraction and evidence linking remain (FR-IMP-01).
-- [~] **M7-05** F4 imports text-anchored defect drafts for human triage; severity stays empty without a report quote, duplicate suggestions never merge automatically, and people can merge drafts into open defects without overwriting existing facts. Adjacent embedded images and evidence linking remain (FR-IMP-02; AI §3 F4; G-09).
+- [x] **M7-04** (PDF/DOCX text + embedded image extraction in `apps/sources/parsing.py` & `jobs.py` stored via `apps.files.services.ingest_internal_bytes`; verified in `test_parsing.py` and `test_sources_api.py`) PDF/DOCX uploads are stored as `qa_report` sources and their text and embedded images are extracted for review and evidence linking (FR-IMP-01).
+- [x] **M7-05** (`apps/sources/importing.py` imports text-anchored defect drafts for human triage, refuses severity guessing without a quote, keeps duplicate suggestions unmerged, and auto-attaches extracted page images via `status.create_defect(..., evidence_file_ids=...)`; verified in `test_sources_api.py`) F4 imports text-anchored defect drafts with attached page evidence for human triage; merge into open defects preserves existing facts (FR-IMP-02; AI §3 F4; G-09).
 
 ## M8. Release readiness, report and sign-off (weeks 12 to 13)
 
@@ -244,16 +244,16 @@ Not engineering work, but the build gate depends on it.
 
 ## M9. Cross-cutting work (runs alongside, finished by week 14)
 
-- [ ] **M9-01** Search: PostgreSQL full-text search over display IDs and titles, scoped by organisation, covered by the isolation suite (ARCH §3; SEC §5).
-- [ ] **M9-02** Empty, loading and error states for every screen in UX §9.
-- [ ] **M9-03** Accessibility, WCAG 2.2 AA: automated checks (axe) in CI; a manual keyboard and screen-reader pass on the Inbox, draft review, run and sign-off screens; reduced motion respected; touch targets at least 44 × 44 px (PRD §9; UX §10).
-- [ ] **M9-04** Performance: 95% of page loads under 2.5 seconds, measured from Lagos and London (PRD §9).
-- [ ] **M9-05** Monitoring and alerts from ARCH §8: uptime, errors, speed, jobs (reminders not run for 1 hour, any failed digest), AI failure rate and cost, security (row-level security errors, cross-organisation lookups, sign-in spikes), backups.
-- [ ] **M9-06** Backups: daily, kept 30 days; file storage versioned; monthly restore test timed against the 8-hour target; written runbook (SEC §6).
-- [ ] **M9-07** Deletion and recovery: deleted items recoverable for 30 days with a restore action; nightly `purge` job hard-deletes after that (PRD §9; ARCH §6).
-- [ ] **M9-08** Exports: full organisation export as JSON plus files (including the audit log); users can download or delete their own account data (SEC §7).
-- [ ] **M9-09** `usage_rollup` hourly; AI usage page in Settings for owners and admins (AI §8).
-- [ ] **M9-10** Compliance paperwork for beta: data processing agreement, sub-processor list, security page, incident response runbook (SEC §9, §10).
+- [x] **M9-01** (`apps/core/views_search.py` `GET /api/search/`, org- and project-scoped via `visible_projects`, verified in `test_tier2_hardening.py` and `tests/isolation/test_cross_tenant.py`) Search: PostgreSQL search over display IDs and titles, scoped by organisation, covered by the isolation suite (ARCH §3; SEC §5).
+- [~] **M9-02** (`web/src/design/states.tsx` Empty/Error/Skeleton components wired across main and `/staff/*` routes; full per-screen edge audit ongoing) Empty, loading and error states for every screen in UX §9.
+- [~] **M9-03** (`web/e2e/a11y.spec.ts` covers `/security`, `/sign-in`, `/inbox`, `/projects`, `/hube/*`, `/settings/*`, and all `/staff/*` routes for landmarks, labels, 44px touch targets, and 375px mobile fit; manual screen-reader pass remains pre-gate) Accessibility, WCAG 2.2 AA: automated checks (axe) in CI; a manual keyboard and screen-reader pass on the Inbox, draft review, run and sign-off screens; reduced motion respected; touch targets at least 44 × 44 px (PRD §9; UX §10).
+- [ ] **M9-04** Performance: 95% of page loads under 2.5 seconds, measured from Lagos and London (PRD §9; blocked on D-007 staging host).
+- [~] **M9-05** (Sentry PII/text scrubbing in `config/observability.py`, 24h RLS/cross-org/lockout security signals + operational alerts in `apps/core/ops_metrics.py` and `/staff`, and `docker/production/check-beat.sh`; live uptime/webhook destination configured during C1/C5 deploy) Monitoring and alerts from ARCH §8: uptime, errors, speed, jobs (reminders not run for 1 hour, any failed digest), AI failure rate and cost, security (row-level security errors, cross-organisation lookups, sign-in spikes), backups.
+- [~] **M9-06** (`docker/production/backup.sh`, `docs/compliance/backup-restore-runbook.md`, and `POST /api/staff/ops/backup-drill/` ready; monthly timed restore drill runs once staging/prod DB is provisioned under D-007) Backups: daily, kept 30 days; file storage versioned; monthly restore test timed against the 8-hour target; written runbook (SEC §6).
+- [x] **M9-07** (`apps/core/purge.py`, migration `0018_expired_org_purge_fn`, nightly `purge` beat task, and `/api/staff/orgs/<id>/restore/`, day-29 restore & day-31 full purge verified in `test_staff_phase2.py`) Deletion and recovery: deleted items recoverable for 30 days with a restore action; nightly `purge` job hard-deletes after that (PRD §9; ARCH §6).
+- [x] **M9-08** (`/api/org/export/`, `/api/me/export/`, `/api/me/delete/`, plus Staff Portal compliance export/deletion tracking verified in `test_tier2_hardening.py`, `test_purge_and_account_delete.py`, and `test_staff_phase2.py`) Exports: full organisation export as JSON plus files (including the audit log); users can download or delete their own account data (SEC §7).
+- [x] **M9-09** (`OrgUsageRollup`, hourly `usage_rollup` beat task, 80%/100% threshold notifications, `/api/ai/usage/`, and `/staff/ai` kill switch verified in `test_staff_api.py` and `test_tier1_polish.py`) `usage_rollup` hourly; AI usage page in Settings for owners and admins (AI §8).
+- [x] **M9-10** (`docs/compliance/dpa-template.md` [counsel review pending], `docs/compliance/subprocessors.md`, `docs/compliance/incident-response.md`, and public `/security` route in `SecurityPage.tsx` verified by `a11y.spec.ts`) Compliance paperwork for beta: data processing agreement, sub-processor list, security page, incident response runbook (SEC §9, §10).
 
 ## M11. Phase 1 additions (owner's brief, 2026-11-29)
 
@@ -285,6 +285,21 @@ All must be true before the private beta (PRD §10).
 - [ ] **M10-06** Restore test done within the last month.
 
 ---
+
+## Admin Portal follow-ups (from the 2026-12-15 review; `Greenlit_Admin_Portal_PRD.html`)
+
+Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherwise built.
+
+- [ ] **AP-F1** Overview and org list: avoid per-organisation queries and add pagination, to meet the <1.5 s p95 target at scale (AP-14).
+- [ ] **AP-F2** Active-users card (7 and 30 days) on the overview (AP-14).
+- [ ] **AP-F3** A global AI circuit breaker across all organisations (FR-AP-03, AP-10).
+- [ ] **AP-F4** Org detail shows the owner's email (AP-09).
+- [ ] **AP-F5** Staff can start and follow an organisation export, not only remind owners; deletion tracking lists the requests, not only a count (AP-19).
+- [ ] **AP-F6** Audit and access-review CSVs are signed, not only dated (AP-22).
+- [ ] **AP-F7** Alert on a missed Celery Beat heartbeat, beyond the stale-rollup alert (AP-23).
+- [ ] **AP-F8** Date-range filter on the staff audit viewer (FR-AP-07).
+- [ ] **AP-F9** AI credit grants expire with the month, as the PRD says, instead of raising the allowance for good.
+- [ ] **AP-F10** Retry or list storage blobs whose delete failed after a purge (now logged by key).
 
 ## Later (not v1)
 

@@ -14,9 +14,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
 CREATE ROLE greenlit_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
 GRANT CONNECT ON DATABASE greenlit TO greenlit_app;
 GRANT USAGE ON SCHEMA public TO greenlit_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE greenlit_owner IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO greenlit_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE greenlit_owner IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO greenlit_app;
+-- No default privileges: each migration grants the app role exactly what it needs on its own
+-- tables (append-only tables get SELECT, INSERT only). Defaults would hand it everything.
 GRANT greenlit_app TO greenlit_owner;
 SQL

@@ -1,0 +1,119 @@
+import {
+  Activity,
+  ArrowLeft,
+  Building2,
+  Database,
+  Cpu,
+  FileSearch,
+  Flag,
+  LayoutDashboard,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
+import { Logo } from '../../design/Logo'
+import { useStaff } from './staffContext'
+import './staff.css'
+
+const STAFF_NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
+  { to: '/staff', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/staff/orgs', label: 'Organisations', icon: Building2 },
+  { to: '/staff/ai', label: 'AI Spend', icon: Cpu },
+  { to: '/staff/flags', label: 'Feature Flags', icon: Flag },
+  { to: '/staff/jobs', label: 'Jobs', icon: Activity },
+  { to: '/staff/users', label: 'Users', icon: Users },
+  { to: '/staff/audit', label: 'Audit Log', icon: FileSearch },
+]
+
+export function StaffShell() {
+  const { me } = useStaff()
+  const roleLabel = me.staff_roles?.length ? me.staff_roles.join(', ') : 'staff'
+  // Django's model admin is effectively superadmin-only: the ops, billing and readonly groups
+  // carry no model permissions there (docs/staff-access.md).
+  const showDjangoAdmin = me.staff_roles?.includes('superadmin') ?? false
+
+  return (
+    <div className="staff-shell">
+      <a className="skip-link" href="#staff-main">
+        Skip to content
+      </a>
+
+      <aside className="staff-sidebar" aria-label="Admin Portal">
+        <div className="staff-sidebar-inner">
+          <div className="staff-brand-row">
+            <Link to="/staff" className="staff-logo-link" aria-label="Greenlit Admin Portal">
+              <Logo width={86} />
+            </Link>
+            <span className="chip chip-draft">Admin Portal</span>
+          </div>
+
+          <div className="staff-operator-badge">
+            <div className="staff-operator-email">{me.email}</div>
+            <div className="mono caption">{roleLabel}</div>
+          </div>
+
+          <nav className="staff-nav" aria-label="Operator sections">
+            {STAFF_NAV.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => (isActive ? 'staff-nav-link is-active' : 'staff-nav-link')}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          <div className="staff-sidebar-foot">
+            {showDjangoAdmin ? (
+              // A server page, not a SPA route: a full navigation, not a router link.
+              <a href="/admin/" className="staff-back-link">
+                <Database size={15} aria-hidden="true" />
+                <span>Django admin</span>
+              </a>
+            ) : null}
+            <Link to="/inbox" className="staff-back-link">
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Back to workspace</span>
+            </Link>
+          </div>
+        </div>
+      </aside>
+
+      <div className="staff-content-wrap">
+        <header className="staff-mobile-bar">
+          <div className="staff-mobile-top">
+            <Link to="/staff" className="staff-logo-link">
+              <Logo width={80} />
+            </Link>
+            <span className="chip chip-draft">Admin</span>
+            <Link to="/inbox" className="btn btn-quiet btn-sm">
+              App
+            </Link>
+          </div>
+          <nav className="staff-mobile-nav" aria-label="Operator sections">
+            {STAFF_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => (isActive ? 'staff-pill is-active' : 'staff-pill')}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        </header>
+
+        <main id="staff-main" className="staff-main">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

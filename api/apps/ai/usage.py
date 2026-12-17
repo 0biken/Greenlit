@@ -92,7 +92,27 @@ def usage_breakdown(org_id, now: datetime | None = None) -> list[dict]:
     return out
 
 
-class AllowanceUsedUp(ServiceError):
+class AiBlocked(ServiceError):
+    """Base error when an organisation cannot currently run AI drafting."""
+
+
+class OrgSuspended(AiBlocked):
+    def __init__(self):
+        super().__init__(
+            "This organisation is suspended. Contact Greenlit support.",
+            code="org_suspended",
+        )
+
+
+class AiDisabled(AiBlocked):
+    def __init__(self):
+        super().__init__(
+            "AI drafting is currently disabled for this organisation. Contact Greenlit support.",
+            code="ai_disabled",
+        )
+
+
+class AllowanceUsedUp(AiBlocked):
     def __init__(self, resets_on: datetime):
         day = f"{resets_on.day} {resets_on:%B}"
         super().__init__(
@@ -102,8 +122,19 @@ class AllowanceUsedUp(ServiceError):
         )
 
 
+def ensure_ai_allowed(org_id) -> Organisation:
+    """Raise `OrgSuspended` or `AiDisabled` if AI is switched off for this org."""
+    organisation = Organisation.objects.get(pk=org_id)
+    if organisation.suspended_at is not None:
+        raise OrgSuspended()
+    if not organisation.ai_enabled:
+        raise AiDisabled()
+    return organisation
+
+
 def ensure_allowance(org_id, now: datetime | None = None) -> Usage:
-    """Raise `AllowanceUsedUp` if this organisation may not start more AI work this period."""
+    """Raise `AiBlocked` if this org may not start more AI work."""
+    ensure_ai_allowed(org_id)
     current = usage(org_id, now)
     if current.used >= current.allowance:
         raise AllowanceUsedUp(current.resets_on)
@@ -120,8 +151,18 @@ def _warn(email: str, current: Usage) -> None:
     )
 
 
+def _warn_100(email: str, current: Usage) -> None:
+    send_transactional_email(
+        "Greenlit: 100% of this month's AI allowance is used",
+        f"All {current.allowance} AI credits for this month are used ({current.used} used). "
+        f"AI drafting is paused until {current.resets_on.day} {current.resets_on:%B}, "
+        "or an owner can top up. Everything else in Greenlit keeps working.",
+        email,
+    )
+
+
 def warn_if_nearly_used(org_id, now: datetime | None = None) -> bool:
-    """Tell owners and admins, once a month, when 80% of the allowance is used (AI §8)."""
+    """Tell owners and admins, once a month, at 80% and 100% of the AI allowance (AI §8, AP-07)."""
     from apps.inbox.models import NotificationLevel
     from apps.inbox.reminders import notify_once
 
@@ -130,18 +171,31 @@ def warn_if_nearly_used(org_id, now: datetime | None = None) -> bool:
     if current.allowance == 0 or current.used < WARN_AT * current.allowance:
         return False
     told = False
+    cycle = f"{now:%Y-%m}"
     people = Membership.objects.filter(
         status=MembershipStatus.ACTIVE, role__in=(Role.OWNER, Role.ADMIN)
     ).select_related("user")
     for member in people:
+        deliverable = not member.user.notification_email_undeliverable
         told |= notify_once(
             org_id,
             member.user_id,
             NotificationLevel.AI_80,
             "organisation",
             org_id,
-            f"{now:%Y-%m}",
+            cycle,
             now,
-            email=partial(_warn, member.user.email, current),
+            email=partial(_warn, member.user.email, current) if deliverable else None,
         )
+        if current.used >= current.allowance:
+            told |= notify_once(
+                org_id,
+                member.user_id,
+                NotificationLevel.AI_100,
+                "organisation",
+                org_id,
+                cycle,
+                now,
+                email=partial(_warn_100, member.user.email, current) if deliverable else None,
+            )
     return told

@@ -95,7 +95,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Which modules are on in this deployment, so the app can hide the rest. */
+        /** @description Which modules are on in this deployment (and org overrides), so the app can hide the rest. */
         get: operations["flags_retrieve"];
         put?: never;
         post?: never;
@@ -1801,6 +1801,384 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/access-review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quarterly staff access review listing roles, TOTP status, and 90-day activity. */
+        get: operations["staff_access_review_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/access-review/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download quarterly staff access review as CSV. */
+        get: operations["staff_access_review_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Searchable immutable staff audit log. */
+        get: operations["staff_audit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/audit/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Export filtered staff audit events as CSV. */
+        get: operations["staff_audit_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/compliance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Soft-deleted org purge countdowns and recent compliance events. */
+        get: operations["staff_compliance_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/jobs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Cross-organisation background jobs monitor. */
+        get: operations["staff_jobs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/jobs/{job_id}/rerun/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Re-queue a failed or dead job inside its organisation's RLS scope. */
+        post: operations["staff_jobs_rerun_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/ops/backup-drill/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record a verified PostgreSQL backup restore drill in StaffAuditEvent (AP-23). */
+        post: operations["staff_ops_backup_drill_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List organisations or onboard a new beta partner organisation. */
+        get: operations["staff_orgs_list"];
+        put?: never;
+        /** @description List organisations or onboard a new beta partner organisation. */
+        post: operations["staff_orgs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Organisation detail and lifecycle/quota updates. */
+        get: operations["staff_orgs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Organisation detail and lifecycle/quota updates. */
+        patch: operations["staff_orgs_partial_update"];
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/ai-controls/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Per-feature AI usage and kill-switch / allowance controls for an organisation. */
+        get: operations["staff_orgs_ai_controls_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Per-feature AI usage and kill-switch / allowance controls for an organisation. */
+        patch: operations["staff_orgs_ai_controls_partial_update"];
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/ai-credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Grant additional monthly AI credits to an organisation (billing/superadmin only). */
+        post: operations["staff_orgs_ai_credits_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/flags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description View or set per-organisation feature flag overrides. */
+        get: operations["staff_orgs_flags_retrieve"];
+        /** @description View or set per-organisation feature flag overrides. */
+        put: operations["staff_orgs_flags_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/notify-export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Email organisation owners a self-serve export reminder (zero content to staff). */
+        post: operations["staff_orgs_notify_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/owner-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send an initial/replacement owner invitation for an organisation. */
+        post: operations["staff_orgs_owner_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Restore a soft-deleted organisation within its 30-day recovery window. */
+        post: operations["staff_orgs_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/orgs/{org_id}/soft-delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Soft-delete an organisation (recoverable for 30 days before nightly purge). */
+        post: operations["staff_orgs_soft_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Platform-wide KPIs and alerts across organisations. */
+        get: operations["staff_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Global user directory with TOTP, membership, and email bounce metadata. */
+        get: operations["staff_users_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/users/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Activate or deactivate a global user account. */
+        patch: operations["staff_users_partial_update"];
+        trace?: never;
+    };
+    "/api/staff/users/{user_id}/clear-bounce/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Clear an email delivery bounce block after verifying address/DNS resolution. */
+        post: operations["staff_users_clear_bounce_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/users/{user_id}/end-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Force sign-out all active sessions for a user. */
+        post: operations["staff_users_end_sessions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2368,6 +2746,9 @@ export interface components {
             name: string;
             time_zone: string;
             mfa_enabled: boolean;
+            is_staff: boolean;
+            needs_staff_mfa: boolean;
+            staff_roles: string[];
             memberships: components["schemas"]["MembershipSummary"][];
         };
         Member: {
@@ -2513,6 +2894,24 @@ export interface components {
         };
         PatchedScreenRename: {
             name?: string;
+        };
+        PatchedStaffAiControlsUpdate: {
+            reason?: string;
+            ai_enabled?: boolean;
+            ai_allowance?: number;
+        };
+        PatchedStaffOrgUpdate: {
+            reason?: string;
+            plan_tier?: string;
+            ai_allowance?: number;
+            storage_limit_bytes?: number | null;
+            is_comped?: boolean;
+            suspended?: boolean;
+            confirm_slug?: string;
+        };
+        PatchedStaffUserUpdate: {
+            reason?: string;
+            is_active?: boolean;
         };
         PatchedTaskReview: {
             decision?: components["schemas"]["DecisionFfcEnum"];
@@ -2678,6 +3077,9 @@ export interface components {
          * @enum {string}
          */
         ReadinessEnum: "ready" | "not_ready";
+        Reason: {
+            reason: string;
+        };
         Recommendation: {
             kind: string;
             rank: number;
@@ -3326,6 +3728,245 @@ export interface components {
             position: number;
             title: string;
             state: string;
+        };
+        StaffAccessReviewRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            is_active: boolean;
+            is_superuser: boolean;
+            staff_roles: string[];
+            mfa_enabled: boolean;
+            /** Format: date-time */
+            last_login: string | null;
+            actions_90d: number;
+        };
+        StaffAiControls: {
+            /** Format: uuid */
+            org_id: string;
+            slug: string;
+            name: string;
+            ai_enabled: boolean;
+            ai_allowance: number;
+            used_credits: number;
+            /** Format: decimal */
+            mtd_cost_usd: string;
+            by_feature: components["schemas"]["StaffAiFeatureUsage"][];
+        };
+        StaffAiCreditGrant: {
+            reason: string;
+            grant_credits: number;
+        };
+        StaffAiFeatureUsage: {
+            feature: string;
+            calls: number;
+            failed: number;
+            tokens_in: number;
+            tokens_out: number;
+            /** Format: decimal */
+            cost_usd: string;
+        };
+        StaffAuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            actor_email: string | null;
+            action: string;
+            target_type: string;
+            target_id: string;
+            /** Format: uuid */
+            target_org_id: string | null;
+            reason: string;
+            before: unknown;
+            after: unknown;
+            /** Format: date-time */
+            at: string;
+        };
+        StaffComplianceSummary: {
+            soft_deleted_orgs: components["schemas"]["StaffOrgSummary"][];
+            inactive_users: number;
+            deleted_accounts: number;
+            org_exports_30d: number;
+            recent_org_exports: components["schemas"]["StaffOrgExportEvent"][];
+            recent_compliance_events: components["schemas"]["StaffAuditEvent"][];
+        };
+        StaffExportNotified: {
+            /** Format: uuid */
+            org_id: string;
+            notified_owners: number;
+        };
+        StaffJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            org_id: string;
+            org_slug: string;
+            org_name: string;
+            kind: string;
+            state: string;
+            error: string;
+            attempts: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        StaffJobRerun: {
+            reason: string;
+            /** Format: uuid */
+            org_id: string;
+        };
+        StaffOperationalAlert: {
+            code: string;
+            severity: components["schemas"]["StaffOperationalAlertSeverityEnum"];
+            title: string;
+            count: number;
+            detail: string;
+        };
+        /**
+         * @description * `info` - info
+         *     * `warn` - warn
+         *     * `critical` - critical
+         * @enum {string}
+         */
+        StaffOperationalAlertSeverityEnum: "info" | "warn" | "critical";
+        StaffOrgAlert: {
+            /** Format: uuid */
+            org_id: string;
+            slug: string;
+            name: string;
+            used_credits: number;
+            allowance: number;
+            pct_used: number;
+        };
+        StaffOrgCreate: {
+            reason: string;
+            name: string;
+            slug?: string;
+            /** @default design_partner */
+            plan_tier: string;
+            /** @default 2000 */
+            ai_allowance: number;
+            /** Format: email */
+            owner_email: string;
+            enabled_flags?: string[];
+        };
+        StaffOrgExportEvent: {
+            /** Format: uuid */
+            org_id: string;
+            org_slug: string;
+            org_name: string;
+            /** Format: date-time */
+            exported_at: string;
+        };
+        StaffOrgFlags: {
+            /** Format: uuid */
+            org_id: string;
+            slug: string;
+            deployment_defaults: string[];
+            overrides: {
+                [key: string]: boolean;
+            };
+            effective: string[];
+        };
+        StaffOrgFlagsUpdate: {
+            reason: string;
+            overrides: {
+                [key: string]: boolean | null;
+            };
+        };
+        StaffOrgLifecycleConfirm: {
+            reason: string;
+            confirm_slug: string;
+        };
+        StaffOrgSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            plan_tier: string;
+            ai_allowance: number;
+            ai_enabled: boolean;
+            storage_limit_bytes: number | null;
+            effective_storage_limit_bytes: number;
+            is_comped: boolean;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            deleted_at: string | null;
+            days_until_purge: number | null;
+            /** Format: date-time */
+            created_at: string;
+            member_count: number;
+            project_count: number;
+            /** Format: decimal */
+            mtd_cost_usd: string;
+            mtd_tokens_in: number;
+            mtd_tokens_out: number;
+            mtd_calls: number;
+            mtd_failed_calls: number;
+            storage_bytes: number;
+        };
+        StaffOverview: {
+            active_orgs: number;
+            suspended_orgs: number;
+            deleted_orgs: number;
+            total_users: number;
+            blocked_email_users: number;
+            dead_jobs: number;
+            failed_jobs: number;
+            /** Format: decimal */
+            mtd_ai_cost_usd: string;
+            mtd_ai_calls: number;
+            /** Format: date-time */
+            last_rollup_at: string | null;
+            rollup_stale: boolean;
+            /** Format: date-time */
+            last_purge_at: string | null;
+            /** Format: date-time */
+            last_backup_restore_at: string | null;
+            staff_actions_24h: number;
+            cross_org_404_probes_24h: number;
+            login_lockouts_24h: number;
+            rls_errors_24h: number;
+            ai_cap_alerts: components["schemas"]["StaffOrgAlert"][];
+            operational_alerts: components["schemas"]["StaffOperationalAlert"][];
+        };
+        StaffOwnerInvite: {
+            reason: string;
+            /** Format: email */
+            email: string;
+        };
+        StaffUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            auth_provider: string;
+            is_active: boolean;
+            is_staff: boolean;
+            is_superuser: boolean;
+            mfa_enabled: boolean;
+            email_delivery_blocked_address: string;
+            email_delivery_issue: string;
+            /** Format: date-time */
+            email_delivery_issue_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            memberships: components["schemas"]["StaffUserMembership"][];
+        };
+        StaffUserMembership: {
+            /** Format: uuid */
+            org_id: string;
+            org_slug: string;
+            org_name: string;
+            role: string;
+            status: string;
         };
         /**
          * @description * `active` - active
@@ -6658,6 +7299,631 @@ export interface operations {
                 content: {
                     "application/pdf": string;
                 };
+            };
+        };
+    };
+    staff_access_review_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccessReviewRow"][];
+                };
+            };
+        };
+    };
+    staff_access_review_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    staff_audit_list: {
+        parameters: {
+            query?: {
+                action?: string;
+                q?: string;
+                target_org_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAuditEvent"][];
+                };
+            };
+        };
+    };
+    staff_audit_export_retrieve: {
+        parameters: {
+            query?: {
+                action?: string;
+                q?: string;
+                target_org_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    staff_compliance_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplianceSummary"];
+                };
+            };
+        };
+    };
+    staff_jobs_list: {
+        parameters: {
+            query?: {
+                kind?: string;
+                org_id?: string;
+                state?: "dead" | "failed" | "queued" | "running" | "succeeded";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffJob"][];
+                };
+            };
+        };
+    };
+    staff_jobs_rerun_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffJobRerun"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffJobRerun"];
+                "multipart/form-data": components["schemas"]["StaffJobRerun"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffJob"];
+                };
+            };
+        };
+    };
+    staff_ops_backup_drill_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAuditEvent"];
+                };
+            };
+        };
+    };
+    staff_orgs_list: {
+        parameters: {
+            query?: {
+                plan_tier?: string;
+                q?: string;
+                status?: "active" | "deleted" | "suspended";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"][];
+                };
+            };
+        };
+    };
+    staff_orgs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgCreate"];
+                "multipart/form-data": components["schemas"]["StaffOrgCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedStaffOrgUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedStaffOrgUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedStaffOrgUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_ai_controls_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAiControls"];
+                };
+            };
+        };
+    };
+    staff_orgs_ai_controls_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedStaffAiControlsUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedStaffAiControlsUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedStaffAiControlsUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAiControls"];
+                };
+            };
+        };
+    };
+    staff_orgs_ai_credits_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAiCreditGrant"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffAiCreditGrant"];
+                "multipart/form-data": components["schemas"]["StaffAiCreditGrant"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_flags_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgFlags"];
+                };
+            };
+        };
+    };
+    staff_orgs_flags_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgFlagsUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgFlagsUpdate"];
+                "multipart/form-data": components["schemas"]["StaffOrgFlagsUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgFlags"];
+                };
+            };
+        };
+    };
+    staff_orgs_notify_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffExportNotified"];
+                };
+            };
+        };
+    };
+    staff_orgs_owner_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOwnerInvite"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOwnerInvite"];
+                "multipart/form-data": components["schemas"]["StaffOwnerInvite"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    staff_orgs_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "multipart/form-data": components["schemas"]["StaffOrgLifecycleConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_orgs_soft_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffOrgLifecycleConfirm"];
+                "multipart/form-data": components["schemas"]["StaffOrgLifecycleConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrgSummary"];
+                };
+            };
+        };
+    };
+    staff_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOverview"];
+                };
+            };
+        };
+    };
+    staff_users_list: {
+        parameters: {
+            query?: {
+                blocked?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"][];
+                };
+            };
+        };
+    };
+    staff_users_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedStaffUserUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedStaffUserUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedStaffUserUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"];
+                };
+            };
+        };
+    };
+    staff_users_clear_bounce_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"];
+                };
+            };
+        };
+    };
+    staff_users_end_sessions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

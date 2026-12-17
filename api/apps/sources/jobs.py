@@ -4,18 +4,24 @@ message a person may see comes from `JobFailure`.
     scan_file (apps.files) -> parse_source -> draft_requirements
 """
 
+import logging
+
 from apps.ai import checks, client, drafts, usage
 from apps.ai.features import DRAFT_REQUIREMENTS
 from apps.core.choices import Origin, ReviewState
 from apps.core.jobs import JobFailure, job_handler
 from apps.core.models import CounterKind
 from apps.core.numbering import format_display_id
+from apps.core.services import ServiceError
+from apps.files import services as files_services
 from apps.files.models import StoredFile
 from apps.files.storage import get_storage
 from apps.requirements.models import Requirement
 from apps.requirements.services import create_requirement
 from apps.sources import parsing, services
-from apps.sources.models import SourceDocument, SourceExtraction, SourceState
+from apps.sources.models import SourceDocument, SourceExtraction, SourceKind, SourceState
+
+logger = logging.getLogger(__name__)
 
 
 def file_became_available(stored: StoredFile) -> None:
@@ -29,6 +35,27 @@ def _fail(document: SourceDocument, message: str) -> None:
     document.save(update_fields=["state", "failure", "updated_at"])
 
 
+def _attach_extracted_images(document: SourceDocument, parsed: parsing.Parsed) -> None:
+    if not parsed.images or not parsed.pages:
+        return
+    by_page = {int(page["page"]): page for page in parsed.pages}
+    for idx, image in enumerate(parsed.images, start=1):
+        try:
+            stored = files_services.ingest_internal_bytes(
+                document.project,
+                document.created_by,
+                kind="evidence",
+                name=f"report-p{image.page}-{idx}.{image.ext}",
+                data=image.data,
+            )
+        except ServiceError as exc:
+            logger.warning("source=%s embedded image ingest skipped: %s", document.pk, exc.code)
+            continue
+        page_entry = by_page.get(image.page)
+        if page_entry is not None:
+            page_entry.setdefault("image_file_ids", []).append(str(stored.pk))
+
+
 @job_handler("parse_source", max_retries=3)
 def parse_source(job, source_id: str) -> None:
     """Read the text out of an uploaded document, then queue requirement drafting."""
@@ -38,10 +65,16 @@ def parse_source(job, source_id: str) -> None:
     job.set_progress(1, 2, "Reading the document")
     try:
         with get_storage().open(document.file.storage_key) as handle:
-            parsed = parsing.parse_file(handle, document.file.detected_type)
+            parsed = parsing.parse_file(
+                handle,
+                document.file.detected_type,
+                extract_images=(document.kind == SourceKind.QA_REPORT),
+            )
     except parsing.Unreadable as error:
         _fail(document, error.message)
         raise JobFailure(error.message) from error
+    if document.kind == SourceKind.QA_REPORT:
+        _attach_extracted_images(document, parsed)
     services.store_extraction(document, parsed)
     job.set_progress(
         2, 2, f"Read {len(parsed.pages)} {'page' if len(parsed.pages) == 1 else 'pages'}"
@@ -100,7 +133,7 @@ def draft_requirements(job, source_id: str) -> None:
                 source_id=document.pk,
                 job_id=job.pk,
             )
-        except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+        except (usage.AiBlocked, client.AiUnavailable) as error:
             raise JobFailure(error.message) from error
         checked = checks.check_requirements(
             result.reply["requirements"], text, section=(start, end), existing=existing

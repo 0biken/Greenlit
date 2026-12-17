@@ -5,6 +5,7 @@ import re
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.core.policy import AuthenticatedOnly, Public, TokenAccess
+from apps.staff.policy import StaffAccess
 
 HANDLED = ("get", "post", "put", "patch", "delete")
 
@@ -32,6 +33,7 @@ PARAMS = {
     "idea_id": "00000000-0000-0000-0000-000000000000",
     "change_id": "00000000-0000-0000-0000-000000000000",
     "task_id": "00000000-0000-0000-0000-000000000000",
+    "org_id": "00000000-0000-0000-0000-000000000000",
 }
 
 
@@ -51,8 +53,10 @@ def api_endpoints():
 
 
 def declared(view_cls):
-    """'public', 'authenticated', a {METHOD: Action} dict, or None if nothing is declared."""
+    """'public', 'authenticated', 'staff', a {METHOD: Action} dict, or None if undeclared."""
     perms = list(view_cls.permission_classes)
+    if any(issubclass(p, StaffAccess) for p in perms):
+        return "staff"
     for perm in perms:
         actions = getattr(perm, "actions", None)
         if actions is not None:

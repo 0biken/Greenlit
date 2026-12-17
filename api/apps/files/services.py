@@ -8,6 +8,7 @@
 """
 
 import hashlib
+import io
 import uuid
 
 from django.conf import settings
@@ -15,7 +16,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.core.jobs import JobFailure, enqueue, job_handler
-from apps.core.models import Membership, Project
+from apps.core.models import Membership, Organisation, Project
 from apps.core.services import ServiceError
 from apps.files import scanner
 from apps.files.models import FileState, StoredFile
@@ -29,15 +30,12 @@ COUNTED_STATES = (FileState.PENDING, FileState.SCANNING, FileState.AVAILABLE)
 WHEN_AVAILABLE: list = []
 
 
-def request_upload(
-    membership: Membership, project: Project, kind: str, name: str, size: int
-) -> tuple[StoredFile, UploadTarget]:
-    """Validate and record an upload, and return where to send the bytes."""
+def _validate_upload_request(org_id: uuid.UUID, kind: str, name: str, size: int) -> tuple[str, str]:
     if kind not in KINDS:
         raise ServiceError("Choose what kind of file this is.", code="invalid_kind")
-    name = name.strip()[:255]
-    claimed = type_for_name(kind, name)
-    if not name or claimed is None:
+    cleaned_name = name.strip()[:255]
+    claimed = type_for_name(kind, cleaned_name)
+    if not cleaned_name or claimed is None:
         raise ServiceError(unsupported_message(kind), code="unsupported_type")
     limit = KINDS[kind].max_bytes
     if size <= 0:
@@ -46,18 +44,37 @@ def request_upload(
         raise ServiceError(
             f"The file is too large. The limit is {limit // (1024 * 1024)} MB.", code="too_large"
         )
+    org = Organisation.objects.get(pk=org_id)
+    if org.suspended_at is not None:
+        raise ServiceError(
+            "This organisation is suspended. Contact Greenlit support.",
+            code="org_suspended",
+        )
+    quota = (
+        org.storage_limit_bytes
+        if org.storage_limit_bytes is not None
+        else settings.ORG_STORAGE_QUOTA_BYTES
+    )
     used = (
         StoredFile.objects.filter(state__in=COUNTED_STATES).aggregate(total=Sum("size_bytes"))[
             "total"
         ]
         or 0
     )
-    if used + size > settings.ORG_STORAGE_QUOTA_BYTES:
+    if used + size > quota:
         raise ServiceError(
             "Your organisation's file storage is full. Delete files or ask an owner to upgrade.",
             code="quota",
         )
+    return cleaned_name, claimed
 
+
+def request_upload(
+    membership: Membership, project: Project, kind: str, name: str, size: int
+) -> tuple[StoredFile, UploadTarget]:
+    """Validate and record an upload, and return where to send the bytes."""
+    cleaned_name, claimed = _validate_upload_request(membership.org_id, kind, name, size)
+    limit = KINDS[kind].max_bytes
     file_id = uuid.uuid4()
     key = f"{membership.org_id}/{project.pk}/{file_id}"
     stored = StoredFile.objects.create(
@@ -65,13 +82,47 @@ def request_upload(
         org_id=membership.org_id,
         project=project,
         kind=kind,
-        original_name=name,
+        original_name=cleaned_name,
         storage_key=key,
         declared_mime=TYPES[claimed].mime,
         size_bytes=size,
         created_by=membership.user,
     )
     return stored, get_storage().upload_target(key, TYPES[claimed].mime, limit)
+
+
+def ingest_internal_bytes(
+    project: Project, actor, *, kind: str, name: str, data: bytes
+) -> StoredFile:
+    """Validate, malware-scan, and store internally extracted bytes through apps.files."""
+    cleaned_name, _claimed = _validate_upload_request(project.org_id, kind, name, len(data))
+    handle = io.BytesIO(data)
+    detected = identify(handle, cleaned_name)
+    if detected not in KINDS[kind].types:
+        raise ServiceError(unsupported_message(kind), code="unsupported_type")
+    handle.seek(0)
+    if scanner.is_infected(handle):
+        raise ServiceError("This file failed the malware scan.", code="infected")
+
+    digest = hashlib.sha256(data).hexdigest()
+    file_id = uuid.uuid4()
+    key = f"{project.org_id}/{project.pk}/{file_id}"
+    get_storage().put_bytes(key, data)
+    return StoredFile.objects.create(
+        id=file_id,
+        org_id=project.org_id,
+        project=project,
+        kind=kind,
+        original_name=cleaned_name,
+        storage_key=key,
+        declared_mime=TYPES[detected].mime,
+        detected_type=detected,
+        size_bytes=len(data),
+        sha256=digest,
+        state=FileState.AVAILABLE,
+        available_at=timezone.now(),
+        created_by=actor,
+    )
 
 
 def complete_upload(stored: StoredFile, user) -> StoredFile:

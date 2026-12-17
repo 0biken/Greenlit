@@ -41,3 +41,24 @@ export const SharedReportPage = lazy(() =>
 export const PrivacyPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.PrivacyPage })))
 export const TermsPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.TermsPage })))
 export const SecurityPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.SecurityPage })))
+export const StaffOverviewPage = lazy(() =>
+  import('../features/staff/StaffOverviewPage').then((m) => ({ default: m.StaffOverviewPage })),
+)
+export const StaffOrgsPage = lazy(() =>
+  import('../features/staff/StaffOrgsPage').then((m) => ({ default: m.StaffOrgsPage })),
+)
+export const StaffAiPage = lazy(() =>
+  import('../features/staff/StaffAiPage').then((m) => ({ default: m.StaffAiPage })),
+)
+export const StaffFlagsPage = lazy(() =>
+  import('../features/staff/StaffFlagsPage').then((m) => ({ default: m.StaffFlagsPage })),
+)
+export const StaffJobsPage = lazy(() =>
+  import('../features/staff/StaffJobsPage').then((m) => ({ default: m.StaffJobsPage })),
+)
+export const StaffUsersPage = lazy(() =>
+  import('../features/staff/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })),
+)
+export const StaffAuditPage = lazy(() =>
+  import('../features/staff/StaffAuditPage').then((m) => ({ default: m.StaffAuditPage })),
+)

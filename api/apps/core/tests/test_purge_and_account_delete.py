@@ -1,5 +1,6 @@
 """Tests for 30-day soft-delete purge (M9-07) and self-serve account deletion (M9-08)."""
 
+import json
 from datetime import timedelta
 
 import pytest
@@ -12,6 +13,7 @@ from apps.core.models import (
     AuditEvent,
     Membership,
     MembershipStatus,
+    Organisation,
     Project,
     ProjectMember,
     Role,
@@ -240,3 +242,40 @@ def test_purge_keeps_expired_rows_that_other_rows_still_point_at():
         # The draft goes first; its target follows on the next night's run.
         assert purge_org_deleted(org.pk) == {"defects.Defect": 1}
         assert purge_org_deleted(org.pk) == {"defects.Retest": 1, "defects.Defect": 1}
+
+
+def test_expired_organisation_purge_erases_retests_of_live_defects():
+    # The whole-organisation purge must get past the retest guard (decision 015), which on its
+    # own only lets a retest go once its defect has been deleted for 30 days.
+    org, owner, project = _purge_org("expired-org-retests")
+    with org_scope(org.pk, owner.pk):
+        live, retest = _retest(org, owner, project, "Live retested bug")
+        Organisation.all_objects.filter(pk=org.pk).update(
+            deleted_at=timezone.now() - timedelta(days=31)
+        )
+
+        as_app_role()
+
+        removed = purge_org_deleted(org.pk)
+        assert removed["defects_retest"] == 1
+        assert removed["core.Organisation.purged"] == 1
+        assert not Retest.all_objects.filter(pk=retest.pk).exists()
+        assert not Defect.all_objects.filter(pk=live.pk).exists()
+
+
+def test_expired_organisation_purge_ignores_a_cutoff_inside_30_days():
+    # The database, not the caller, decides when an organisation is old enough to erase.
+    org, owner, project = _purge_org("early-org-purge")
+    with org_scope(org.pk, owner.pk):
+        Organisation.all_objects.filter(pk=org.pk).update(
+            deleted_at=timezone.now() - timedelta(days=10)
+        )
+
+        as_app_role()
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT purge_expired_organisation(%s, %s)", [str(org.pk), timezone.now()]
+            )
+            assert json.loads(cursor.fetchone()[0]) == {}
+        assert Project.all_objects.filter(pk=project.pk).exists()

@@ -29,6 +29,7 @@ class NotificationLevel(models.TextChoices):
     CRITICAL = "critical"  # closed with a failed retest: told at once
     DIGEST = "digest"  # the daily email
     AI_80 = "ai_80"  # 80% of the month's AI allowance is used (owners and admins)
+    AI_100 = "ai_100"  # 100% of the month's AI allowance is used (owners and admins)
     ASSIGNED = "assigned"  # a bug or change-request task was assigned to you (FR-DEF-06)
     TRIAGE = "triage"  # an AI-filed bug waits for triage (FR-DEF-08)
 

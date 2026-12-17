@@ -10,6 +10,7 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 # Existing suites build owners and admins without authenticator apps; the tests that cover
 # enforcement switch it on themselves, and test_defaults checks the real default.
 ENFORCE_MFA_ROLES = []
+ENFORCE_STAFF_MFA = False
 
 # Tests never call a real model, whatever api/.env says: the stub drafts by rule, and tests that
 # need other replies script them with apps.ai.tests.fakes.Scripted.

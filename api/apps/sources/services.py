@@ -215,8 +215,8 @@ def start_parsing(document: SourceDocument, actor=None) -> None:
 def _draft_if_allowed(document: SourceDocument, actor) -> None:
     try:
         queue_drafting(document, actor)
-    except usage.AllowanceUsedUp:
-        pass  # the source page shows the allowance message; the document itself is fine
+    except usage.AiBlocked:
+        pass  # the source page shows the allowance/disabled message; the document itself is fine
 
 
 def decide(

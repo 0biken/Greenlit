@@ -85,3 +85,79 @@ def test_project_metrics_and_exports(settings):
     assert records["requirements"][0]["display_id"] == "REQ-1"
     assert records["releases"][0]["deadline"] == "2027-01-31"
     assert records["audit_log"][0]["at"]
+
+
+def test_escaped_closures_retest_lag_and_72h_reminder_rate():
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+
+    from apps.defects.models import QaStatus, RetestOutcome, TrackerStatus
+    from apps.files.models import StoredFile
+    from apps.inbox.models import Notification, NotificationLevel
+
+    owner = User.objects.create_user("lag-owner@example.test", "x" * 14, name="Lag Owner")
+    qa = User.objects.create_user("lag-qa@example.test", "x" * 14, name="Lag QA")
+    org = create_organisation(owner, "Lag Org", "lag-org")
+    now = timezone.now()
+
+    with org_scope(org.pk, owner.pk):
+        Membership.objects.create(
+            org_id=org.pk, user=qa, role=Role.QA_ENGINEER, status=MembershipStatus.ACTIVE
+        )
+        project = Project.objects.create(org_id=org.pk, key="LAG", name="Lag Project")
+        ev = StoredFile.objects.create(
+            org_id=org.pk,
+            project=project,
+            kind="evidence",
+            original_name="proof.png",
+            storage_key=f"{org.pk}/{project.pk}/proof",
+            declared_mime="image/png",
+            size_bytes=128,
+            state="available",
+            created_by=qa,
+        )
+        # 1) Escaped closure: closed without verification (NOT_RETESTED)
+        d_unverified = defect_status.create_defect(project, owner, title="Closed without retest")
+        defect_status.set_tracker_status(d_unverified, owner, TrackerStatus.CLOSED)
+
+        # 2) Escaped closure: closed after failed retest (RETEST_FAILED)
+        d_failed = defect_status.create_defect(project, owner, title="Closed with failed retest")
+        with patch("apps.defects.status.enqueue"):
+            defect_status.set_tracker_status(d_failed, owner, TrackerStatus.FIXED)
+            defect_status.record_retest(
+                d_failed, qa, outcome=RetestOutcome.FAILED, evidence_file_ids=[ev.pk]
+            )
+            defect_status.set_tracker_status(d_failed, owner, TrackerStatus.CLOSED)
+
+        # 3) Verified closure + reminder acted on within 4 hours (NOT an escaped closure)
+        d_verified = defect_status.create_defect(project, owner, title="Properly verified")
+        Notification.objects.create(
+            org_id=org.pk,
+            user=owner,
+            level=NotificationLevel.FIRST,
+            target_type="defect",
+            target_id=d_verified.pk,
+            cycle="c1",
+            sent_at=now - timedelta(hours=10),
+        )
+        defect_status.set_tracker_status(d_verified, owner, TrackerStatus.FIXED)
+        d_verified.fixed_at = now - timedelta(hours=6)
+        d_verified.save(update_fields=["fixed_at"])
+        defect_status.record_retest(
+            d_verified, qa, outcome=RetestOutcome.PASSED, evidence_file_ids=[ev.pk]
+        )
+        d_verified.refresh_from_db()
+        assert d_verified.qa_status == QaStatus.VERIFIED
+        defect_status.set_tracker_status(d_verified, owner, TrackerStatus.CLOSED)
+
+    client = Client()
+    client.force_login(owner)
+    res = client.get("/api/projects/LAG/metrics/", headers={"X-Org": org.slug})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["escaped_closures"] == 2
+    assert body["verified_defects"] == 1
+    assert body["avg_retest_lag_hours"] is not None and body["avg_retest_lag_hours"] >= 0
+    assert body["reminder_action_rate_72h"] == 100.0

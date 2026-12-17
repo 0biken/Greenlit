@@ -19,7 +19,8 @@ def project_metrics(project: Project) -> dict:
     ).count()
     verified_defects = accepted.filter(qa_status=QaStatus.VERIFIED).count()
     escaped_closures = accepted.filter(
-        tracker_status=TrackerStatus.CLOSED, qa_status=QaStatus.RETEST_FAILED
+        tracker_status=TrackerStatus.CLOSED,
+        qa_status__in=(QaStatus.NOT_RETESTED, QaStatus.RETEST_FAILED),
     ).count()
 
     # Average retest lag (hours from defect.fixed_at to earliest retest)

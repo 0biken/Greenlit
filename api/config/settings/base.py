@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.screens",
     "apps.changes",
     "apps.files",
+    "apps.staff",
 ]
 
 SITE_ID = 1
@@ -231,6 +232,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 24 * 60 * 60,  # nightly 30-day soft-delete purge (M9-07)
         "args": ["purge"],
     },
+    "usage_rollup": {
+        "task": "greenlit.for_each_org",
+        "schedule": 60 * 60,  # hourly AI & storage usage rollup (M9-09)
+        "args": ["usage_rollup"],
+    },
 }
 
 # Feature flags (apps/core/flags.py). Empty by default: a module is off until a deployment lists it.
@@ -281,6 +287,8 @@ MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Greenlit"
 # Roles that must set up an authenticator app before using an organisation (SEC §3).
 ENFORCE_MFA_ROLES = env.list("ENFORCE_MFA_ROLES", default=["owner", "admin"])
+# Internal staff (is_staff) must enrol TOTP before accessing /admin/ or staff tools (AP-03).
+ENFORCE_STAFF_MFA = env.bool("ENFORCE_STAFF_MFA", default=True)
 # Keys that encrypt TOTP secrets at rest; the first encrypts, all decrypt (so keys can rotate).
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
 

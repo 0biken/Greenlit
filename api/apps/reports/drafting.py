@@ -73,7 +73,7 @@ def draft_release_report(job, release_id: str) -> None:
             existing=[],
             job_id=job.pk,
         )
-    except usage.AllowanceUsedUp as error:
+    except usage.AiBlocked as error:
         raise JobFailure(error.message) from error
     except client.AiUnavailable as error:
         raise JobFailure(AI_UNAVAILABLE) from error

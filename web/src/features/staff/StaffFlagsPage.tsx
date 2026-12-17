@@ -1,0 +1,143 @@
+import { useState, type FormEvent } from 'react'
+import { useStaffOrgFlags, useStaffOrgs, useUpdateStaffOrgFlags, type StaffOrgFlags } from '../../api/staffQueries'
+import { Button } from '../../design/Button'
+import { PageHeader } from '../../design/PageHeader'
+import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { MutationError, ReasonField } from './StaffControls'
+import { useStaff } from './staffContext'
+import { MODULE_CODES } from './staffFormat'
+
+export function StaffFlagsPage() {
+  const { canMutate } = useStaff()
+  const orgs = useStaffOrgs()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const effectiveId = selectedId ?? orgs.data?.[0]?.id ?? null
+
+  return (
+    <div>
+      <PageHeader
+        title="Feature flags"
+        subtitle="Per-organisation module rollouts layered on top of deployment defaults."
+      />
+
+      {orgs.isPending ? (
+        <SkeletonRows rows={3} />
+      ) : orgs.isError ? (
+        <ErrorState message="Couldn't load organisations." onRetry={() => orgs.refetch()} />
+      ) : orgs.data.length === 0 ? (
+        <EmptyState title="No organisations available." art="waiting" />
+      ) : (
+        <>
+          <div className="staff-toolbar">
+            <label htmlFor="flags-org-select" className="overline">
+              Organisation
+            </label>
+            <select
+              id="flags-org-select"
+              className="staff-select"
+              value={effectiveId ?? ''}
+              onChange={(e) => setSelectedId(e.target.value)}
+            >
+              {orgs.data.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} (/{o.slug})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {effectiveId ? <OrgFlagsLoader key={effectiveId} orgId={effectiveId} canEdit={canMutate('flags')} /> : null}
+        </>
+      )}
+    </div>
+  )
+}
+
+function OrgFlagsLoader({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
+  const flags = useStaffOrgFlags(orgId)
+  if (flags.isPending) return <SkeletonRows rows={3} />
+  if (flags.isError || !flags.data) {
+    return <ErrorState message="Couldn't load organisation flags." onRetry={() => flags.refetch()} />
+  }
+  return (
+    <OrgFlagsEditor
+      key={`${flags.data.org_id}-${JSON.stringify(flags.data.overrides)}`}
+      data={flags.data}
+      canEdit={canEdit}
+    />
+  )
+}
+
+function initialDraft(overrides: Record<string, boolean>): Record<string, boolean | null> {
+  const out: Record<string, boolean | null> = {}
+  for (const code of MODULE_CODES) {
+    out[code] = code in overrides ? overrides[code] : null
+  }
+  return out
+}
+
+function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boolean }) {
+  const update = useUpdateStaffOrgFlags(data.org_id)
+  const [draft, setDraft] = useState<Record<string, boolean | null>>(() => initialDraft(data.overrides))
+  const [reason, setReason] = useState('')
+
+  const defaults = new Set(data.deployment_defaults)
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    update.mutate({ overrides: draft, reason }, { onSuccess: () => setReason('') })
+  }
+
+  return (
+    <form className="card staff-form" onSubmit={submit}>
+      <MutationError error={update.error} />
+      <div className="staff-flag-grid">
+        {MODULE_CODES.map((code) => {
+          const val = draft[code] ?? null
+          const defaultOn = defaults.has(code)
+          const effectiveOn = val === null ? defaultOn : val
+          return (
+            <div key={code} className="staff-flag-item">
+              <div>
+                <div className="mono" style={{ fontWeight: 600 }}>
+                  {code}
+                </div>
+                <div className="caption">
+                  Default: {defaultOn ? 'on' : 'off'} · Effective: {effectiveOn ? 'on' : 'off'}
+                </div>
+              </div>
+              <select
+                aria-label={`Override for ${code}`}
+                className="staff-select"
+                disabled={!canEdit}
+                value={val === null ? 'default' : val ? 'on' : 'off'}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setDraft((prev) => ({
+                    ...prev,
+                    [code]: raw === 'default' ? null : raw === 'on',
+                  }))
+                }}
+              >
+                <option value="default">Default</option>
+                <option value="on">Force On</option>
+                <option value="off">Force Off</option>
+              </select>
+            </div>
+          )
+        })}
+      </div>
+
+      {canEdit ? (
+        <>
+          <ReasonField id="flags-reason" value={reason} onChange={setReason} />
+          <div className="staff-actions-row">
+            <Button type="submit" variant="primary" disabled={update.isPending}>
+              {update.isPending ? 'Saving...' : 'Save flag overrides'}
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </form>
+  )
+}

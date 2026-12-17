@@ -3,6 +3,7 @@
 Flags are named after the PRD module codes. Organisations, projects and roles (ORG) are
 foundations and are always on. A deployment turns modules on with the `FEATURE_FLAGS`
 environment variable, a comma-separated list, or `all`. Production lists its flags explicitly.
+Per-organisation overrides in `staff.OrgFeatureFlag` apply on top of deployment defaults (AP-08).
 """
 
 from django.conf import settings
@@ -13,7 +14,7 @@ from rest_framework.permissions import BasePermission
 MODULE_FLAGS: tuple[str, ...] = ("plan", "shot", "imp", "tc", "run", "def", "inb", "rpt", "chg")
 
 
-def enabled_flags() -> frozenset[str]:
+def deployment_flags() -> frozenset[str]:
     configured = {str(flag).strip().lower() for flag in settings.FEATURE_FLAGS if str(flag).strip()}
     if "all" in configured:
         return frozenset(MODULE_FLAGS)
@@ -23,10 +24,27 @@ def enabled_flags() -> frozenset[str]:
     return frozenset(configured)
 
 
-def is_enabled(flag: str) -> bool:
+def enabled_flags(org_id=None) -> frozenset[str]:
+    flags = set(deployment_flags())
+    if org_id is not None:
+        from apps.staff.models import OrgFeatureFlag
+
+        for flag, enabled in OrgFeatureFlag.objects.filter(target_org_id=org_id).values_list(
+            "flag", "enabled"
+        ):
+            if flag not in MODULE_FLAGS:
+                continue
+            if enabled:
+                flags.add(flag)
+            else:
+                flags.discard(flag)
+    return frozenset(flags)
+
+
+def is_enabled(flag: str, org_id=None) -> bool:
     if flag not in MODULE_FLAGS:
         raise ValueError(f"Unknown feature flag: {flag}")
-    return flag in enabled_flags()
+    return flag in enabled_flags(org_id=org_id)
 
 
 def flag_required(flag: str) -> type[BasePermission]:
@@ -36,7 +54,9 @@ def flag_required(flag: str) -> type[BasePermission]:
 
     class FlagRequired(BasePermission):
         def has_permission(self, request, view) -> bool:
-            if not is_enabled(flag):
+            raw = getattr(request, "_request", request)
+            org = getattr(raw, "org", None)
+            if not is_enabled(flag, org_id=org.pk if org is not None else None):
                 raise NotFound()
             return True
 

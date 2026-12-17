@@ -105,6 +105,10 @@ class Organisation(TenantModel):
     slug = models.SlugField(max_length=60, unique=True)
     plan_tier = models.CharField(max_length=30, default="starter")
     ai_allowance = models.PositiveIntegerField(default=0)
+    ai_enabled = models.BooleanField(default=True)
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    storage_limit_bytes = models.BigIntegerField(null=True, blank=True)
+    is_comped = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         self.org_id = self.id
@@ -261,3 +265,29 @@ class OrgRegistry(models.Model):
     write it."""
 
     organisation_id = models.UUIDField(primary_key=True)
+
+
+class StaffAuditEvent(models.Model):
+    """Append-only record of internal operator/admin actions across the platform (AP-01).
+
+    Not a TenantModel and intentionally uses `target_org_id` rather than `org_id` so it is
+    not treated as a tenant-scoped table. A database trigger refuses UPDATE and DELETE for
+    every role, DB owners included.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey("core.User", null=True, on_delete=models.PROTECT, related_name="+")
+    action = models.CharField(max_length=100)
+    target_type = models.CharField(max_length=100)
+    target_id = models.CharField(max_length=100)
+    target_org_id = models.UUIDField(null=True, blank=True, db_index=True)
+    reason = models.CharField(max_length=500, blank=True)
+    before = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
+    after = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["target_type", "target_id", "at"]),
+            models.Index(fields=["at"]),
+        ]

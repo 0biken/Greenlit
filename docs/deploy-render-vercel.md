@@ -43,3 +43,4 @@ Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery b
    - Run **Actions → Live AI Check (Gemini)** with `GEMINI_API_KEY` set in GitHub Secrets.
    - Check headers on `securityheaders.com` (target: **A+**).
    - Optional demo org: open Render Shell on `greenlit-api` and run `DATABASE_URL="$MIGRATION_DATABASE_URL" python manage.py seed_demo`.
+4. Make yourself the first operator and reach `/staff` and `/admin/`: see [staff-access.md](staff-access.md).

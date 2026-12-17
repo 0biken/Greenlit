@@ -15,6 +15,9 @@ export default defineConfig(({ command }) => ({
       '/_allauth': { target: API, changeOrigin: false },
       // Local stand-in for the storage bucket (uploads and downloads in development).
       '/files': { target: API, changeOrigin: false },
+      // Django admin and its static files, as web/vercel.json proxies them in production.
+      '/admin': { target: API, changeOrigin: false },
+      '/static': { target: API, changeOrigin: false },
     },
   },
 }))

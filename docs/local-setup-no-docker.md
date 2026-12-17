@@ -27,13 +27,9 @@ CREATE ROLE greenlit_app LOGIN PASSWORD 'greenlit_app'
 \c greenlit
 GRANT USAGE ON SCHEMA public TO greenlit_app;
 GRANT greenlit_app TO greenlit_owner;   -- lets tests run SET ROLE greenlit_app
-ALTER DEFAULT PRIVILEGES FOR ROLE greenlit_owner IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO greenlit_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE greenlit_owner IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO greenlit_app;
 ```
 
-The app must never connect as `greenlit_owner` or as a superuser, or row-level security is bypassed (SEC §5). Local passwords are for development only.
+There are deliberately no default privileges: each migration grants `greenlit_app` exactly what it needs, and append-only tables stay `SELECT, INSERT`. The app must never connect as `greenlit_owner` or as a superuser, or row-level security is bypassed (SEC §5). Local passwords are for development only.
 
 ## 2. Backend
 

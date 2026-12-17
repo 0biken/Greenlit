@@ -26,6 +26,9 @@ export const ME = {
   name: 'Ada Okafor',
   time_zone: 'Africa/Lagos',
   mfa_enabled: true,
+  is_staff: false,
+  needs_staff_mfa: false,
+  staff_roles: [] as string[],
   memberships: [{ organisation: ORG, role: 'owner', status: 'active', needs_mfa: false }],
 }
 

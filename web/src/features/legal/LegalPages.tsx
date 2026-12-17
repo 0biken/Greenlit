@@ -246,13 +246,22 @@ export function SecurityPage() {
         <ul>
           <li>Passwords require at least 12 characters, are checked against breached-password lists, and are hashed with Argon2id.</li>
           <li>Mandatory email verification and 30-minute password recovery links.</li>
-          <li>Two-step verification (TOTP + recovery codes) is enforced for organisation owners and admins, with TOTP secrets encrypted at rest using Fernet keys.</li>
+          <li>Two-step verification (TOTP + recovery codes) is enforced for organisation owners, admins, and Greenlit staff, with TOTP secrets encrypted at rest using Fernet keys.</li>
           <li>Cookies are <code>Secure</code>, <code>HttpOnly</code>, and <code>SameSite=Lax</code>, with 12-hour idle and 30-day absolute session limits plus one-click &ldquo;Sign out everywhere&rdquo;.</li>
         </ul>
       </section>
 
       <section>
-        <h2>3. Files &amp; transport security</h2>
+        <h2>3. Operator access</h2>
+        <p>
+          Greenlit support and operations tools show metadata only. Operators never see customer documents, defect
+          write-ups, screenshots, or evidence downloads, and every operator action is written to an append-only audit
+          trail.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Files &amp; transport security</h2>
         <ul>
           <li>Uploaded files are stored in a private bucket and served only via short-lived (15-minute) signed URLs.</li>
           <li>Files are validated by detected content type and scanned before becoming available.</li>
@@ -261,7 +270,7 @@ export function SecurityPage() {
       </section>
 
       <section>
-        <h2>4. AI prompt-injection hardening</h2>
+        <h2>5. AI prompt-injection hardening</h2>
         <p>
           Untrusted document text is stripped of zero-width/format characters, markup-escaped, and isolated inside
           delimited prompt sections. Every AI reply is schema-validated before reaching the database, and CI runs a
@@ -270,7 +279,7 @@ export function SecurityPage() {
       </section>
 
       <section>
-        <h2>5. Reporting a vulnerability</h2>
+        <h2>6. Reporting a vulnerability</h2>
         <p>
           If you discover a security issue, please email{' '}
           <a href="mailto:security@greenlit.app">security@greenlit.app</a> with steps to reproduce. We investigate all

@@ -347,7 +347,7 @@ def draft_report(request, key: str, version: str):
     release = _release(request, key, version)
     try:
         _run(drafting.queue, release, request.user)
-    except usage.AllowanceUsedUp as error:
+    except usage.AiBlocked as error:
         raise ValidationError({"detail": error.message}) from error
     return _detail_response(request, release)
 

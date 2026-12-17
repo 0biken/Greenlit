@@ -1,5 +1,7 @@
 """Import draft defects from a legacy QA report (F4, M7-05)."""
 
+from uuid import UUID
+
 from django.db import transaction
 
 from apps.ai import checks, client, drafts, usage
@@ -95,7 +97,7 @@ def import_report(job, source_id: str) -> None:
                 source_id=document.pk,
                 job_id=job.pk,
             )
-        except (usage.AllowanceUsedUp, client.AiUnavailable) as error:
+        except (usage.AiBlocked, client.AiUnavailable) as error:
             raise JobFailure(error.message) from error
         kept, dropped = checks.check_imported_defects(
             result.reply,
@@ -110,7 +112,14 @@ def import_report(job, source_id: str) -> None:
             seen_quotes.add(item["reported_text"])
             drafts_to_create.append((result.call, item))
     with transaction.atomic():
+        page_images: dict[int, list[UUID]] = {
+            int(page["page"]): [UUID(fid) for fid in page.get("image_file_ids", [])]
+            for page in (extraction.pages or [])
+            if page.get("image_file_ids")
+        }
         for call, item in drafts_to_create:
+            source_page = parsing.page_of(extraction.pages, item["reported_text_start"])
+            evidence_ids = page_images.get(source_page, [])
             defect = status.create_defect(
                 document.project,
                 document.created_by,
@@ -119,6 +128,7 @@ def import_report(job, source_id: str) -> None:
                 expected=item["expected"],
                 actual=item["actual"],
                 severity=item["severity"],
+                evidence_file_ids=evidence_ids,
                 origin=Origin.AI,
                 review_state=ReviewState.DRAFT,
             )
@@ -133,7 +143,7 @@ def import_report(job, source_id: str) -> None:
                 "suggested_assignee": None,
                 "source_document_id": source_id,
                 "source_title": document.title,
-                "source_page": parsing.page_of(extraction.pages, item["reported_text_start"]),
+                "source_page": source_page,
                 "call_id": str(call.pk),
             }
             defect.save(update_fields=["reporter_note", "job_id", "triage", "updated_at"])

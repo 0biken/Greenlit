@@ -558,3 +558,21 @@ def test_alpha_cannot_reach_bravos_screens_ideas_or_flows(world):
     set_scope(world.bravo.id, world.bravo_owner.pk)
     assert ScreenIdea.objects.get(pk=idea).state == "draft"
     assert bravo["screen"].__class__.objects.get(pk=screen).name == bravo["screen"].name
+
+
+def test_alpha_search_never_returns_bravo_or_unassigned_project_records(world):
+    as_app_role()
+    owner_client = client_for(world.alpha_owner)
+    headers = {"X-Org": "alpha-iso"}
+    for query in ("BRAVO-CONFIDENTIAL", "SECRTB", "1"):
+        res = owner_client.get(f"/api/search/?q={query}", headers=headers)
+        assert res.status_code == 200
+        body = res.content.decode()
+        for marker in BRAVO_MARKERS:
+            assert marker not in body
+
+    # Alpha's QA engineer only has access to SHARED, not ALPHAP.
+    eng_client = client_for(world.alpha_engineer)
+    eng_res = eng_client.get("/api/search/?q=Alpha", headers=headers)
+    assert eng_res.status_code == 200
+    assert all(row["project_key"] != "ALPHAP" for row in eng_res.json())

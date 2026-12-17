@@ -34,40 +34,40 @@ Order matters: B1 before B6 (the eval needs the test set); B2 before B3.
 
 ### B2. Screenshots and import (M7)
 - [x] **M7-01** (Implemented on `case-drafting`: 1–30 ordered screenshots, editable titles, test-data confirmation, scan-state handling, and tenant/project isolation coverage.) Screenshot batch upload (up to 30, ordered, renamable, test-data notice).
-- [ ] **M7-02** F3 `draft_screen_ideas`.
-- [ ] **M7-03** Convert an idea to a draft case in one click.
-- [ ] **M7-04** Past QA report upload (PDF, DOCX); embedded images kept as evidence.
-- [ ] **M7-05** F4 `import_report` (needs A6).
+- [x] **M7-02** (`apps/screens`: F3 `draft_screen_ideas` + `draft_flows` verified against `tests/ai_eval/` fixtures; live Gemini capture awaits D-008) F3 `draft_screen_ideas`.
+- [x] **M7-03** (`apps/screens` one-click convert flow/idea to draft case) Convert an idea to a draft case in one click.
+- [x] **M7-04** (PDF/DOCX text + embedded image extraction in `parsing.py` & `jobs.py` ingested via `apps.files`) Past QA report upload (PDF, DOCX); embedded images kept as evidence.
+- [x] **M7-05** (`apps/sources/importing.py` F4 `import_report` attaches page-matched evidence files to drafted defects) F4 `import_report` (needs A6).
 
 ### B3. Release report (M8)
-- [ ] **M8-04** F5 `draft_release_report`: facts-only input, every claim cites record IDs, numbers and readiness line verified, never recommends shipping when Not ready yet.
-- [ ] **M8-05** Report editor with each claim linked to its run or defect.
+- [x] **M8-04** (`apps/reports/drafting.py`, checked by `apps.ai.checks.check_lines` & `test_report_drafting.py`) F5 `draft_release_report`: facts-only input, every claim cites record IDs, numbers and readiness line verified, never recommends shipping when Not ready yet.
+- [x] **M8-05** (`PATCH`/`DELETE .../releases/{version}/report/` + `ReportSections.tsx` & `ReleasePage.tsx`) Report editor with each claim linked to its run or defect.
 
 ### B4. Metrics
-- [ ] **M6-09** Reminder action rate within 72 hours, retest lag, escaped closures.
+- [x] **M6-09** (`apps/reports/metrics.py` `GET /api/projects/{key}/metrics/`, verified in `test_tier2_hardening.py`) Reminder action rate within 72 hours, retest lag, escaped closures.
 
 ### B5. Hardening (M9)
-- [ ] **M9-01** Search (Postgres full-text, org-scoped, in the isolation suite).
-- [ ] **M9-02** Empty, loading and error states for every screen in UX §9.
-- [ ] **M9-03** WCAG 2.2 AA: axe in CI, manual keyboard and screen-reader pass on Inbox, draft review, run and sign-off; reduced motion; 44 px targets.
+- [x] **M9-01** (`apps/core/views_search.py` `GET /api/search/`, covered in `test_cross_tenant.py` and `test_tier2_hardening.py`) Search (Postgres full-text, org-scoped, in the isolation suite).
+- [~] **M9-02** (Empty, loading and error states wired via `design/states.tsx`; per-screen edge review ongoing) Empty, loading and error states for every screen in UX §9.
+- [~] **M9-03** (`web/e2e/a11y.spec.ts` checks landmarks, labels, 44px targets & 375px mobile fit across core & `/staff/*` routes; manual keyboard/screen-reader pass remains pre-gate) WCAG 2.2 AA: axe in CI, manual keyboard and screen-reader pass on Inbox, draft review, run and sign-off; reduced motion; 44 px targets.
 - [ ] **M9-04** Performance: 95% of page loads under 2.5 s from Lagos and London (needs A3 staging).
-- [ ] **M9-05** Monitoring and alerts (uptime, errors, speed, jobs, AI failure rate and cost, security, backups).
-- [ ] **M9-06** Backups: daily, 30 days, versioned files; monthly timed restore test against the 8-hour target; written runbook.
-- [ ] **M9-07** Deletion and 30-day recovery with a nightly `purge` job.
-- [ ] **M9-08** Organisation export (JSON plus files, including audit log); user account-data download and delete.
-- [ ] **M9-09** Hourly `usage_rollup`; AI usage page in Settings.
+- [~] **M9-05** (Sentry scrubbing, 24h RLS/cross-org/lockout signals in `/staff`, `docker/production/check-beat.sh`; live webhook routing configured at C1/C5 deploy) Monitoring and alerts (uptime, errors, speed, jobs, AI failure rate and cost, security, backups).
+- [~] **M9-06** (`docker/production/backup.sh`, `docs/compliance/backup-restore-runbook.md`, and `/api/staff/ops/backup-drill/` built; timed monthly restore drill runs on A3 staging/prod) Backups: daily, 30 days, versioned files; monthly timed restore test against the 8-hour target; written runbook.
+- [x] **M9-07** (`apps/core/purge.py` + `0018_expired_org_purge_fn` + `/api/staff/orgs/<id>/restore/` verified at day 29 & day 31) Deletion and 30-day recovery with a nightly `purge` job.
+- [x] **M9-08** (`/api/org/export/`, `/api/me/export/`, `/api/me/delete/` + `/staff` compliance tracking) Organisation export (JSON plus files, including audit log); user account-data download and delete.
+- [x] **M9-09** (`OrgUsageRollup`, hourly `usage_rollup`, 80%/100% notices, `/api/ai/usage/`, `/staff/ai`) Hourly `usage_rollup`; AI usage page in Settings.
 
 ### B6. Every build task, every time
-- [ ] Each new endpoint has a permission-table row and is in the isolation suite; each new tenant table has RLS in its migration; each new module is behind a flag. `pnpm gen:api` run and committed.
+- [x] Each new endpoint has a permission-table row and is in the isolation suite; each new tenant table has RLS in its migration; each new module is behind a flag. `pnpm gen:api` run and committed.
 
 ## Stage C. Production readiness
 
-- [ ] **C1** Stand up staging and production in the A3 region (TASKS M0-07). Secrets in a secrets manager; app connects as the restricted role only; TLS 1.2+, HSTS, CSP, frame-ancestors none.
+- [ ] **C1** Stand up staging and production in the A3 region (TASKS M0-07; deployment guide in `docs/deploy.md`). Secrets in a secrets manager; app connects as the restricted role only; TLS 1.2+, HSTS, CSP, frame-ancestors none.
 - [ ] **C2** Run SEC §"Beta" items one by one and tick the SEC checklist: Argon2id passwords and breached-password check, brute-force slowdown, session timeouts, sign out everywhere, 30-minute recovery links, TOTP required for owners and admins, signed 15-minute file links from a separate domain, malware scan, file-type allow-list by content, rate limits, dependency scanning and secret scanning in CI, second-reviewer rule. (= **M10-04**.)
-- [ ] **C3** Error monitoring with personal data and document text scrubbed before sending.
-- [ ] **C4** Email domain set up (SPF, DKIM, DMARC) and bounce handling working (A5).
+- [ ] **C3** Error monitoring with personal data and document text scrubbed before sending (`config/observability.py` built; needs live `SENTRY_DSN`).
+- [ ] **C4** Email domain set up (SPF, DKIM, DMARC) and bounce handling working (A5; code built, needs live Brevo DNS/secret).
 - [ ] **C5** Availability target 99.5% monthly: uptime check and on-call/alert route named.
-- [ ] **C6 · M9-10** Compliance paperwork: data processing agreement and privacy policy (name the reviewer and a date; open SEC question), sub-processor list matching SEC §9 vendor table, public security page, incident response runbook.
+- [x] **C6 · M9-10** (`docs/compliance/dpa-template.md` [counsel review pending], `subprocessors.md`, `incident-response.md`, and public `/security` page) Compliance paperwork: data processing agreement and privacy policy (name the reviewer and a date; open SEC question), sub-processor list matching SEC §9 vendor table, public security page, incident response runbook.
 
 ## Stage D. Beta gate (M10): all must be true before the first design partner
 

@@ -119,3 +119,7 @@ Restore test (M9-06):
 docker compose --env-file /etc/greenlit/.env -f docker/production/docker-compose.prod.yml \
   exec -T db pg_restore -U greenlit_owner -d greenlit --clean --if-exists < /var/backups/greenlit/greenlit-<stamp>.dump
 ```
+
+## 7. Staff access
+
+To create operators and reach the Admin Portal (`/staff`) and Django admin (`/admin/`), see [staff-access.md](staff-access.md).

@@ -1,10 +1,10 @@
 from django.conf import settings
-from django.contrib import admin
 from django.urls import include, path
 
 from apps.ai import views as ai_views
 from apps.changes import views as change_views
 from apps.core import views_export, views_jobs, views_orgs, views_search
+from apps.core.admin_site import greenlit_admin_site
 from apps.core.views import (
     PublicSchemaView,
     csrf,
@@ -23,9 +23,10 @@ from apps.requirements import views as requirement_views
 from apps.runs import views as run_views
 from apps.screens import views as screen_views
 from apps.sources import views as source_views
+from apps.staff import views as staff_views
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("admin/", greenlit_admin_site.urls),
     # Sign-in for the single-page app (decision 012). `accounts/` stays only for the
     # social provider callbacks; allauth's own pages are switched off (HEADLESS_ONLY).
     path("_allauth/", include("allauth.headless.urls")),
@@ -342,6 +343,68 @@ urlpatterns = [
         name="defect-write-up",
     ),
     path("api/schema/", PublicSchemaView.as_view(), name="schema"),
+    path("api/staff/overview/", staff_views.overview, name="staff-overview"),
+    path("api/staff/orgs/", staff_views.orgs, name="staff-orgs"),
+    path("api/staff/orgs/<uuid:org_id>/", staff_views.org_detail, name="staff-org-detail"),
+    path(
+        "api/staff/orgs/<uuid:org_id>/owner-invite/",
+        staff_views.org_owner_invite,
+        name="staff-org-owner-invite",
+    ),
+    path(
+        "api/staff/orgs/<uuid:org_id>/ai-controls/",
+        staff_views.org_ai_controls,
+        name="staff-org-ai-controls",
+    ),
+    path("api/staff/orgs/<uuid:org_id>/flags/", staff_views.org_flags, name="staff-org-flags"),
+    path(
+        "api/staff/orgs/<uuid:org_id>/soft-delete/",
+        staff_views.org_soft_delete,
+        name="staff-org-soft-delete",
+    ),
+    path(
+        "api/staff/orgs/<uuid:org_id>/restore/",
+        staff_views.org_restore,
+        name="staff-org-restore",
+    ),
+    path(
+        "api/staff/orgs/<uuid:org_id>/ai-credits/",
+        staff_views.org_grant_ai_credits,
+        name="staff-org-ai-credits",
+    ),
+    path(
+        "api/staff/orgs/<uuid:org_id>/notify-export/",
+        staff_views.org_notify_export,
+        name="staff-org-notify-export",
+    ),
+    path("api/staff/jobs/", staff_views.jobs_list, name="staff-jobs"),
+    path("api/staff/jobs/<uuid:job_id>/rerun/", staff_views.job_rerun, name="staff-job-rerun"),
+    path("api/staff/users/", staff_views.users_list, name="staff-users"),
+    path("api/staff/users/<uuid:user_id>/", staff_views.user_detail, name="staff-user-detail"),
+    path(
+        "api/staff/users/<uuid:user_id>/end-sessions/",
+        staff_views.user_end_sessions,
+        name="staff-user-end-sessions",
+    ),
+    path(
+        "api/staff/users/<uuid:user_id>/clear-bounce/",
+        staff_views.user_clear_bounce,
+        name="staff-user-clear-bounce",
+    ),
+    path("api/staff/audit/", staff_views.audit_log, name="staff-audit"),
+    path("api/staff/audit/export/", staff_views.audit_export_csv, name="staff-audit-export"),
+    path("api/staff/compliance/", staff_views.compliance_summary, name="staff-compliance"),
+    path(
+        "api/staff/ops/backup-drill/",
+        staff_views.ops_backup_drill,
+        name="staff-ops-backup-drill",
+    ),
+    path("api/staff/access-review/", staff_views.access_review, name="staff-access-review"),
+    path(
+        "api/staff/access-review/export/",
+        staff_views.access_review_export_csv,
+        name="staff-access-review-export",
+    ),
 ]
 
 if getattr(settings, "BREVO_WEBHOOK_SECRET", ""):

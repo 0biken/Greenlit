@@ -2,7 +2,8 @@
 # Render preDeployCommand:
 #   1. Idempotently ensures the restricted `greenlit_app` role exists (NOBYPASSRLS) so
 #      PostgreSQL row-level security is enforced at runtime (SEC §5).
-#   2. Runs Django migrations as the owner role (`MIGRATION_DATABASE_URL`).
+#   2. Runs Django migrations as the owner role (`MIGRATION_DATABASE_URL`); they grant the app
+#      role its table privileges, one table at a time.
 #
 # Required env vars on the Render web service:
 #   MIGRATION_DATABASE_URL   Owner Postgres URL (wired from Render Postgres `greenlit-db`)
@@ -43,24 +44,13 @@ with psycopg.connect(owner_url, autocommit=True) as conn:
                     "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
                 ).format(sql.Literal(app_password))
             )
-        cur.execute("SELECT current_database(), current_user")
-        db_name, owner_role = cur.fetchone()
+        cur.execute("SELECT current_database()")
+        (db_name,) = cur.fetchone()
         cur.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO greenlit_app").format(sql.Identifier(db_name)))
         cur.execute("GRANT USAGE ON SCHEMA public TO greenlit_app")
-        cur.execute(
-            sql.SQL(
-                "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA public "
-                "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO greenlit_app"
-            ).format(sql.Identifier(owner_role))
-        )
-        cur.execute(
-            sql.SQL(
-                "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA public "
-                "GRANT USAGE, SELECT ON SEQUENCES TO greenlit_app"
-            ).format(sql.Identifier(owner_role))
-        )
-        cur.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO greenlit_app")
-        cur.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO greenlit_app")
+        # Table privileges come only from the migrations, which grant each table exactly what the
+        # app needs (append-only tables get SELECT, INSERT). No blanket or default grants here:
+        # they would give the app UPDATE and DELETE on the audit logs (core 0020).
 print("greenlit_app role ready.")
 PY
 fi

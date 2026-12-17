@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenlit Admin Portal — Product Requirements Document (PRD-AP-01)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      /* Greenlit Brand Tokens (web/src/design/tokens.css & Brand Guidelines v2.0) */
+      --ink: #161812;
+      --ink-2: #4a4c40;
+      --ink-3: #686a5e;
+      --paper: #f2efe4;
+      --paper-2: #e8e4d3;
+      --sheet: #faf8f0;
+      --rule: #cbc8b5;
+      --rule-soft: #dddaca;
+
+      --tick: #22a049;
+      --tick-deep: #15692c;
+      --tick-lift: #52d274;
+      --stop: #c93a22;
+      --stop-deep: #a82b16;
+      --hold: #d9a21b;
+      --hold-deep: #8a5f00;
+      --pencil: #3556a8;
+      --graphite: #8c8f84;
+      --graphite-deep: #565950;
+
+      /* Chip tints */
+      --pass-bg: #e1edd6;
+      --pass-line: #b7d2a6;
+      --fail-bg: #f4ddd5;
+      --fail-line: #e3b4a6;
+      --hold-bg: #f5e8c6;
+      --hold-line: #e2ca8a;
+      --open-bg: #e6e3d5;
+      --open-line: #cdcab9;
+      --draft-bg: #dfe4f1;
+      --draft-line: #b8c3e0;
+
+      --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      --mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+
+      --radius: 3px;
+      --hairline: 1px solid var(--rule);
+      --focus-ring: 2px solid var(--pencil);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    a {
+      color: var(--tick-deep);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    code,
+    .mono {
+      font-family: var(--mono);
+      font-size: 0.88em;
+    }
+
+    code {
+      background: var(--paper-2);
+      border: 1px solid var(--rule-soft);
+      border-radius: var(--radius);
+      padding: 1px 5px;
+      color: var(--ink);
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 56px;
+      background: var(--sheet);
+      border-bottom: var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      background: var(--ink);
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-word {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .brand-divider {
+      color: var(--rule);
+      font-weight: 400;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      letter-spacing: 0.02em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      cursor: pointer;
+      border: var(--hairline);
+      background: var(--paper);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .btn:hover {
+      background: var(--paper-2);
+      border-color: var(--ink-3);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--ink-2);
+      border-color: var(--ink-2);
+    }
+
+    /* Page layout */
+    .layout {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 36px 28px 80px;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    /* Sticky Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 80px;
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+    }
+
+    .overline {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin: 0 0 10px;
+    }
+
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc-list li {
+      margin: 0;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.35;
+      border-left: 2px solid transparent;
+    }
+
+    .toc-link:hover {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .toc-link.active {
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 600;
+      border-left-color: var(--tick);
+    }
+
+    .toc-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+
+    .sidebar-meter {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: var(--hairline);
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      height: 6px;
+      background: var(--paper-2);
+      border-radius: 2px;
+      overflow: hidden;
+      border: 1px solid var(--rule-soft);
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--tick);
+      width: 0%;
+      transition: width 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* Document Header */
+    .doc-header {
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 32px 34px;
+      margin-bottom: 28px;
+    }
+
+    .doc-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    h1.doc-title {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 40px;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+
+    h1.doc-title em {
+      font-weight: 400;
+      font-style: italic;
+      color: var(--tick-deep);
+    }
+
+    .doc-lead {
+      font-size: 16px;
+      color: var(--ink-2);
+      margin: 0 0 24px;
+      max-width: 78ch;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: var(--hairline);
+      padding-top: 16px;
+      gap: 16px;
+    }
+
+    .meta-cell dt {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      margin-bottom: 3px;
+    }
+
+    .meta-cell dd {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .chip-pass {
+      background: var(--pass-bg);
+      border-color: var(--pass-line);
+      color: var(--tick-deep);
+    }
+
+    .chip-hold {
+      background: var(--hold-bg);
+      border-color: var(--hold-line);
+      color: var(--hold-deep);
+    }
+
+    .chip-fail {
+      background: var(--fail-bg);
+      border-color: var(--fail-line);
+      color: var(--stop-deep);
+    }
+
+    .chip-draft {
+      background: var(--draft-bg);
+      border-color: var(--draft-line);
+      color: var(--pencil);
+    }
+
+    .chip-open {
+      background: var(--open-bg);
+      border-color: var(--open-line);
+      color: var(--graphite-deep);
+    }
+
+    /* Sections */
+    .section {
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      scroll-margin-top: 76px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: var(--hairline);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-head h2 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .section-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-right: 8px;
+    }
+
+    h3 {
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 600;
+      margin: 22px 0 10px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--ink-2);
+    }
+
+    p strong {
+      color: var(--ink);
+    }
+
+    /* Callouts */
+    .callout {
+      border: var(--hairline);
+      border-left-width: 3px;
+      border-radius: var(--radius);
+      background: var(--paper);
+      padding: 14px 16px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .callout-info {
+      border-left-color: var(--pencil);
+    }
+
+    .callout-warn {
+      border-left-color: var(--hold);
+    }
+
+    .callout-stop {
+      border-left-color: var(--stop);
+    }
+
+    .callout-pass {
+      border-left-color: var(--tick);
+    }
+
+    .callout-title {
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Cards & Grids */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 14px 0;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .card {
+      background: var(--paper);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .card h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ink-2);
+      font-size: 13.5px;
+    }
+
+    .card li {
+      margin-bottom: 5px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0 20px;
+    }
+
+    .kpi {
+      background: var(--paper);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .kpi-note {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      border: var(--hairline);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--sheet);
+    }
+
+    th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-2);
+      background: var(--paper-2);
+      padding: 10px 12px;
+      border-bottom: var(--hairline);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--rule-soft);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td strong {
+      color: var(--ink);
+    }
+
+    /* Functional requirement ledger rows */
+    .fr-block {
+      border: var(--hairline);
+      border-radius: var(--radius);
+      background: var(--paper);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .fr-head {
+      background: var(--paper-2);
+      border-bottom: var(--hairline);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .fr-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 14.5px;
+    }
+
+    .fr-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 2px 7px;
+      border-radius: var(--radius);
+    }
+
+    .fr-body {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+      font-size: 13.5px;
+    }
+
+    .fr-body ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      color: var(--ink-2);
+    }
+
+    .fr-body li {
+      margin-bottom: 4px;
+    }
+
+    .fr-meta-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    /* User Flow Diagrams */
+    .flow-card {
+      border: var(--hairline);
+      border-radius: var(--radius);
+      background: var(--paper);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .flow-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+
+    .flow-header h4 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .flow-node {
+      flex: 1 1 170px;
+      min-width: 158px;
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flow-node.decision {
+      background: var(--hold-bg);
+      border-color: var(--hold-line);
+    }
+
+    .flow-node.guard {
+      background: var(--fail-bg);
+      border-color: var(--fail-line);
+    }
+
+    .flow-node.audit {
+      background: var(--pass-bg);
+      border-color: var(--pass-line);
+    }
+
+    .flow-step-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .flow-node-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .flow-node-desc {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
+    .flow-node-api {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--rule);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      word-break: break-word;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-3);
+      font-family: var(--mono);
+      font-size: 15px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .flow-branches {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .branch-pill {
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+    }
+
+    /* Tasklist */
+    .task-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--paper);
+      border: var(--hairline);
+      border-radius: var(--radius);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      border: var(--hairline);
+      background: var(--sheet);
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .phase-group {
+      margin-bottom: 22px;
+    }
+
+    .phase-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .phase-head h3 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 500;
+    }
+
+    .task-row {
+      display: grid;
+      grid-template-columns: 26px 76px 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 11px 12px;
+      border: 1px solid var(--rule-soft);
+      border-radius: var(--radius);
+      background: var(--paper);
+      margin-bottom: 8px;
+      transition: background 140ms ease;
+    }
+
+    .task-row:hover {
+      background: #ece8d8;
+    }
+
+    .task-row.done {
+      background: var(--pass-bg);
+      border-color: var(--pass-line);
+    }
+
+    .task-row.done .task-title {
+      text-decoration: line-through;
+      color: var(--ink-2);
+    }
+
+    .task-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--tick-deep);
+      cursor: pointer;
+    }
+
+    .task-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--sheet);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      padding: 2px 6px;
+      text-align: center;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .task-desc {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    .task-done-when {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    /* Footer */
+    .doc-footer {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      padding: 18px 0;
+      border-top: var(--hairline);
+      margin-top: 28px;
+    }
+
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .sidebar {
+        position: static;
+      }
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-grid,
+      .three-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .fr-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 0 16px;
+      }
+      .layout {
+        padding: 20px 14px 60px;
+      }
+      .doc-header,
+      .section {
+        padding: 20px 18px;
+      }
+      .two-col,
+      .three-col,
+      .kpi-grid,
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+      .task-row {
+        grid-template-columns: 24px 66px 1fr;
+      }
+      .task-row .chip {
+        grid-column: 2 / -1;
+        justify-self: start;
+      }
+    }
+
+    @media print {
+      .topbar,
+      .sidebar,
+      .task-toolbar,
+      .btn {
+        display: none !important;
+      }
+      body,
+      html {
+        background: #fff;
+      }
+      .layout {
+        display: block;
+        padding: 0;
+      }
+      .doc-header,
+      .section {
+        break-inside: avoid;
+        border-color: #ccc;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M2.5 8.5L6.2 12.2L13.5 4.2" stroke="#52d274" stroke-width="2.2" stroke-linecap="square" />
+        </svg>
+      </span>
+      <span class="brand-word">greenlit</span>
+      <span class="brand-divider">/</span>
+      <span class="brand-sub">PRD-AP-01 · ADMIN PORTAL</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn" id="btn-reset-tasks" type="button" title="Reset interactive task checkboxes">Reset checklist</button>
+      <button class="btn btn-primary" type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="layout" id="top">
+    <!-- Sticky Table of Contents -->
+    <aside class="sidebar" aria-label="Document navigation">
+      <p class="overline">Contents</p>
+      <ul class="toc-list">
+        <li><a class="toc-link active" href="#sec-overview"><span class="toc-num">01</span>Overview &amp; Goals</a></li>
+        <li><a class="toc-link" href="#sec-status"><span class="toc-num">02</span>Where We Are At</a></li>
+        <li><a class="toc-link" href="#sec-security"><span class="toc-num">03</span>Operator Security &amp; RLS</a></li>
+        <li><a class="toc-link" href="#sec-features"><span class="toc-num">04</span>Functional Requirements</a></li>
+        <li><a class="toc-link" href="#sec-flows"><span class="toc-num">05</span>Operator User Flows</a></li>
+        <li><a class="toc-link" href="#sec-schema"><span class="toc-num">06</span>Data &amp; API Surface</a></li>
+        <li><a class="toc-link" href="#sec-tasks"><span class="toc-num">07</span>Tasklist to Completion</a></li>
+      </ul>
+
+      <div class="sidebar-meter">
+        <div class="meter-row">
+          <span>Build checklist</span>
+          <strong class="mono" id="sidebar-progress-text">0 / 24</strong>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill" id="sidebar-progress-fill"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <!-- Document Header -->
+      <section class="doc-header">
+        <div class="doc-kicker">
+          <span class="chip chip-draft">PRD-AP-01</span>
+          <span class="chip chip-hold">Draft for Build</span>
+          <span class="chip chip-pass">Internal Operator Console</span>
+        </div>
+        <h1 class="doc-title">Greenlit <em>Admin Portal</em></h1>
+        <p class="doc-lead">
+          Cross-tenant internal operations portal for Greenlit staff to onboard design-partner organisations, protect AI unit-economics margins, roll out module flags safely, recover failed background jobs, and execute compliance lifecycle actions—without ever exposing customer document text or bypassing PostgreSQL row-level security.
+        </p>
+
+        <dl class="meta-grid">
+          <div class="meta-cell">
+            <dt>Owner</dt>
+            <dd>Obioma Ezeocha</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>Target Milestones</dt>
+            <dd>Stage E (Beta) &rarr; Stage F</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>Users</dt>
+            <dd>Greenlit Staff (<code>is_staff</code>)</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>Backend Surface</dt>
+            <dd><code>/api/staff/*</code> + <code>/admin/</code></dd>
+          </div>
+          <div class="meta-cell">
+            <dt>Frontend Route</dt>
+            <dd><code>/staff/*</code> (Staff-gated SPA)</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Section 1: Overview, Goals & Non-Goals -->
+      <section class="section" id="sec-overview">
+        <div class="section-head">
+          <h2><span class="section-num">01</span>Overview, Goals &amp; Non-Goals</h2>
+          <span class="chip chip-open">Scope Boundary</span>
+        </div>
+
+        <p>
+          Greenlit separates <strong>tenant administration</strong> (self-serve organisation settings at <code>/settings</code> for customer <code>owner</code> and <code>admin</code> roles) from <strong>platform operations</strong> (this Admin Portal for Greenlit's own team across all organisations). As Greenlit moves from Phase 1 into Stage E Private Beta (3&ndash;5 design partners) and Stage F General Launch, operators need a fast, auditable console to keep tenants healthy and AI costs profitable.
+        </p>
+
+        <div class="callout callout-info">
+          <span class="callout-title">Boundary Rule: Admin Portal vs. Customer Settings</span>
+          Customer owners invite teammates, assign roles, manage project access, and view their own org's AI allowance in <code>/settings</code> (<code>M1-19</code>, <code>M9-09</code>). Greenlit staff use the Admin Portal (<code>/staff/*</code>) to manage tenants, quotas, flags, billing tiers, and queue failures across the platform.
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h4>Goals <span class="chip chip-pass">In Scope</span></h4>
+            <ul>
+              <li><strong>Fast partner onboarding:</strong> Provision, configure, and seed a design-partner organisation in under 3 minutes.</li>
+              <li><strong>AI margin protection:</strong> Track real-time token/USD spend per org against the target <strong>$1.50&ndash;$2.00/org/mo</strong> Gemini budget on the $15/org tier, and enforce caps or kill switches.</li>
+              <li><strong>Controlled feature rollouts:</strong> Toggle PRD module flags (<code>plan</code>, <code>shot</code>, <code>imp</code>, <code>tc</code>, <code>run</code>, <code>def</code>, <code>inb</code>, <code>rpt</code>, <code>chg</code>) and Phase 2 flags per organisation.</li>
+              <li><strong>Operational recovery:</strong> Triage <code>dead</code> Celery/Redis jobs across orgs, reset Brevo email delivery blocks, and restore soft-deleted orgs within the 30-day window.</li>
+              <li><strong>Auditability:</strong> Record every staff view/mutation in an append-only <code>StaffAuditEvent</code> ledger with a mandatory reason.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h4>Non-Goals <span class="chip chip-fail">Explicitly Excluded</span></h4>
+            <ul>
+              <li><strong>No reading customer content:</strong> Staff cannot view uploaded PRDs, screenshots, video recordings, test case steps, or defect descriptions (<em>SEC &sect;5 Zero-Content Rule</em>).</li>
+              <li><strong>No RLS bypass by the app:</strong> The running API never connects as <code>greenlit_owner</code> or PostgreSQL superuser (<code>CLAUDE.md</code>).</li>
+              <li><strong>No silent impersonation:</strong> Staff never impersonate customer users or mutate quality records (sign-offs, test results, defects) on a client's behalf.</li>
+              <li><strong>No replacing <code>/settings</code>:</strong> Tenant self-serve user/project management stays in <code>SettingsPage.tsx</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Beta Onboarding</div>
+            <div class="kpi-val">&lt; 3 min</div>
+            <div class="kpi-note">Org create + flag set + first owner invite</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">AI Spend Guard</div>
+            <div class="kpi-val">80% / 100%</div>
+            <div class="kpi-note">Automated alert &amp; cap enforcement latency &lt; 1 hr</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Tenant Leaks</div>
+            <div class="kpi-val">0</div>
+            <div class="kpi-note">Enforced by RLS, policy table &amp; isolation suite</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Audit Coverage</div>
+            <div class="kpi-val">100%</div>
+            <div class="kpi-note">Every staff mutation logs actor, target, diff &amp; reason</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Where We Are At -->
+      <section class="section" id="sec-status">
+        <div class="section-head">
+          <h2><span class="section-num">02</span>Where We Are At (Codebase Audit)</h2>
+          <span class="chip chip-hold">Foundation Partial</span>
+        </div>
+
+        <p>
+          An inspection of <code>api/</code> and <code>web/</code> shows strong tenant-level building blocks (RBAC policy engine, RLS migrations, AI call metering, file quotas, and job states), while the cross-tenant operator layer is currently unbuilt.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>System / Capability</th>
+                <th>Status</th>
+                <th>Current Evidence in Repo</th>
+                <th>Gap to Close for Admin Portal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Staff Identity &amp; Auth Flags</strong></td>
+                <td><span class="chip chip-pass">Ready</span></td>
+                <td><code>User.is_staff</code>, <code>is_superuser</code>, <code>is_active</code>, and <code>email_delivery_blocked_address</code> exist in <code>api/apps/core/models.py</code>.</td>
+                <td>Enforce mandatory TOTP for all <code>is_staff</code> accounts; add staff role groups (<code>ops</code>, <code>billing</code>, <code>readonly</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Organisation &amp; Registry</strong></td>
+                <td><span class="chip chip-pass">Ready</span></td>
+                <td><code>Organisation</code> (<code>plan_tier</code>, <code>ai_allowance</code>, soft-delete <code>deleted_at</code>) and cross-tenant <code>OrgRegistry</code> trigger table in <code>api/apps/core/models.py</code>.</td>
+                <td>Add <code>ai_enabled</code> kill-switch, <code>suspended_at</code>, and <code>storage_limit_bytes</code> fields on <code>Organisation</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>AI Metering &amp; Cost Logging</strong></td>
+                <td><span class="chip chip-hold">Partial</span></td>
+                <td><code>AiCall</code> logs <code>tokens_in</code>, <code>tokens_out</code>, <code>cost_usd</code>, and outcome per call in <code>api/apps/ai/models.py</code>.</td>
+                <td>Build hourly <code>usage_rollup</code> task (<code>M9-09</code>) into a cross-org <code>OrgUsageRollup</code> table + 80%/100% alerts.</td>
+              </tr>
+              <tr>
+                <td><strong>Feature Flags</strong></td>
+                <td><span class="chip chip-hold">Partial</span></td>
+                <td><code>api/apps/core/flags.py</code> defines <code>MODULE_FLAGS</code> (<code>plan</code>, <code>shot</code>, <code>imp</code>, <code>tc</code>, <code>run</code>, <code>def</code>, <code>inb</code>, <code>rpt</code>, <code>chg</code>) via <code>FEATURE_FLAGS</code> env var.</td>
+                <td>Add per-organisation DB overrides (<code>OrgFeatureFlag</code>) so beta features roll out per tenant without redeploying.</td>
+              </tr>
+              <tr>
+                <td><strong>Background Jobs</strong></td>
+                <td><span class="chip chip-hold">Partial</span></td>
+                <td><code>Job</code> model tracks <code>queued</code>/<code>running</code>/<code>succeeded</code>/<code>failed</code>/<code>dead</code>; tenant <code>/api/jobs/</code> &amp; rerun exist in <code>views_jobs.py</code>.</td>
+                <td>Build cross-org dead/failed job summary &amp; staff retry endpoint iterating safely via <code>org_scope(org_id)</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Audit Logging</strong></td>
+                <td><span class="chip chip-hold">Partial</span></td>
+                <td><code>AuditEvent</code> is append-only (migration 0006 blocks <code>UPDATE</code>/<code>DELETE</code>), but scoped to tenant <code>org_id</code>.</td>
+                <td>Create global append-only <code>StaffAuditEvent</code> table for operator actions (actor, reason, before/after).</td>
+              </tr>
+              <tr>
+                <td><strong>Django Admin (<code>/admin/</code>)</strong></td>
+                <td><span class="chip chip-fail">Stub Only</span></td>
+                <td>Mounted in <code>api/config/urls.py</code>, but all 9 <code>admin.py</code> files (<code>core</code>, <code>ai</code>, <code>files</code>, etc.) contain only <code># Register your models here.</code></td>
+                <td>Register safe metadata-only <code>ModelAdmin</code> classes for Phase 0 ops; hide document/evidence text fields.</td>
+              </tr>
+              <tr>
+                <td><strong>Staff API &amp; Portal UI</strong></td>
+                <td><span class="chip chip-fail">Not Built</span></td>
+                <td>Zero <code>/api/staff/*</code> endpoints; zero <code>/staff/*</code> routes in <code>web/src/app/router.tsx</code>.</td>
+                <td>Build <code>api/apps/staff/</code> + <code>web/src/features/staff/</code> with permission table &amp; isolation tests.</td>
+              </tr>
+              <tr>
+                <td><strong>Purge &amp; Org Export Jobs</strong></td>
+                <td><span class="chip chip-fail">Not Built</span></td>
+                <td><code>M9-07</code> (nightly 30-day <code>purge</code>) and <code>M9-08</code> (full org JSON + file export) are unticked in <code>TASKS.md</code>.</td>
+                <td>Implement both background tasks and expose restore/export triggers in the Admin Portal.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 3: Operator Security, Roles & RLS Architecture -->
+      <section class="section" id="sec-security">
+        <div class="section-head">
+          <h2><span class="section-num">03</span>Operator Roles, Security &amp; RLS Architecture</h2>
+          <span class="chip chip-fail">Mandatory Guardrails</span>
+        </div>
+
+        <p>
+          Greenlit's security model (<em>SEC &sect;4&ndash;5</em> and <code>CLAUDE.md</code>) treats cross-tenant data leakage as an existential risk. The Admin Portal must satisfy the exact same verification gates as customer endpoints—every route declared in the permission table and covered by the isolation suite.
+        </p>
+
+        <h3>3.1 Operator Role Matrix</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Operator Role</th>
+                <th>Django Mechanism</th>
+                <th>Read Scope</th>
+                <th>Allowed Mutations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Platform Superadmin</strong></td>
+                <td><code>is_staff=True</code> + <code>is_superuser=True</code></td>
+                <td>All org metadata, rollups, flags, jobs, staff audit log</td>
+                <td>All actions: manage staff roles, suspend/delete/restore orgs, kill switches, billing overrides</td>
+              </tr>
+              <tr>
+                <td><strong>Operations &amp; Support</strong></td>
+                <td><code>is_staff=True</code> + group <code>ops</code></td>
+                <td>Org directory, user delivery status, jobs, flags, AI usage</td>
+                <td>Onboard beta orgs, toggle per-org flags, retry dead jobs, clear bounce blocks, end user sessions</td>
+              </tr>
+              <tr>
+                <td><strong>Finance &amp; Billing</strong></td>
+                <td><code>is_staff=True</code> + group <code>billing</code></td>
+                <td>Org list, <code>plan_tier</code>, AI spend rollups, storage metrics</td>
+                <td>Update <code>plan_tier</code>, adjust <code>ai_allowance</code>, toggle comp/beta-partner status</td>
+              </tr>
+              <tr>
+                <td><strong>Read-Only Analyst</strong></td>
+                <td><code>is_staff=True</code> + group <code>readonly</code></td>
+                <td>Overview KPIs, AI usage rollups, job health, audit log</td>
+                <td>None (all <code>POST</code>/<code>PATCH</code>/<code>DELETE</code> return <code>403</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3.2 Five Non-Negotiable Architecture Rules</h3>
+        <div class="three-col">
+          <div class="card">
+            <h4>1. No Superuser DB Role</h4>
+            <ul>
+              <li>The web/worker process stays on <code>greenlit_app</code>.</li>
+              <li>Cross-org metrics come from global metadata tables (<code>OrgRegistry</code>, <code>OrgUsageRollup</code>, <code>PlatformJobSummary</code>) or bounded loops calling <code>org_scope(org_id)</code>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>2. 404 to Non-Staff</h4>
+            <ul>
+              <li>Every <code>/api/staff/*</code> endpoint checks <code>IsStaffWithMFA</code>.</li>
+              <li>Non-staff or unauthenticated callers receive <code>404 Not Found</code> (never <code>403</code>) so staff routes are invisible to tenants.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>3. Mandatory TOTP + Reason</h4>
+            <ul>
+              <li>Staff without enrolled TOTP receive <code>403 mfa_required</code> and are routed to <code>/two-step/setup</code>.</li>
+              <li>Every mutating API request requires a <code>reason</code> string (&ge; 10 chars) written to <code>StaffAuditEvent</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout-stop">
+          <span class="callout-title">Zero-Content Privacy Guarantee</span>
+          Staff API serializers must use strict field allow-lists. They may return <code>Organisation.id</code>, <code>slug</code>, <code>name</code>, <code>plan_tier</code>, member counts, file byte totals, <code>Job.kind</code>, <code>Job.error</code> (error class only), and <code>AiCall</code> token/USD sums—<strong>never</strong> <code>SourceDocument</code> text, <code>Requirement</code> bodies, <code>Defect</code> descriptions, or <code>StoredFile</code> download URLs.
+        </div>
+      </section>
+
+      <!-- Section 4: Functional Requirements -->
+      <section class="section" id="sec-features">
+        <div class="section-head">
+          <h2><span class="section-num">04</span>Functional Requirements</h2>
+          <span class="chip chip-draft">FR-AP-01 &ndash; FR-AP-08</span>
+        </div>
+
+        <!-- FR-AP-01 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-01</span>Platform Overview &amp; Health Console</div>
+            <span class="chip chip-pass">Phase 1 · Beta</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Top-line KPI cards: active organisations, active users (7d/30d), MTD AI spend vs. budget, dead jobs count, and blocked email addresses.</li>
+                <li>Alert feed highlighting orgs &ge; 80% AI allowance, dead job spikes, RLS/isolation probe alerts (<em>SEC &sect;9</em>), and missed Celery beat heartbeats (e.g., digest/reminders &gt; 1 hr late).</li>
+                <li>Quick links into filtered Org, Job, or AI Spend views.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Data Sources</div>
+              <ul>
+                <li>Reads from <code>OrgRegistry</code>, <code>OrgUsageRollup</code>, and <code>PlatformJobSummary</code> (no full-table tenant scans).</li>
+                <li>Loads in &lt; 1.5s p95.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-02 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-02</span>Organisation Directory &amp; Lifecycle</div>
+            <span class="chip chip-pass">Phase 1 · Beta</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Searchable, paginated table of all organisations (filter by <code>plan_tier</code>, status: active / suspended / soft-deleted, AI cap status).</li>
+                <li>Org detail view: slug, created date, owner email, active member count, project count, storage used vs. quota (10 GB starter), MTD AI credits/USD, active flags.</li>
+                <li><strong>Provision Beta Org:</strong> Create org + send initial owner invite (with optional sample project flag) in one guided workflow.</li>
+                <li><strong>Lifecycle actions:</strong> Suspend/unsuspend org access, soft-delete org, and <strong>Restore</strong> soft-deleted org within the 30-day recovery window (<code>M9-07</code>).</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Guardrails</div>
+              <ul>
+                <li>Suspending or soft-deleting requires typing the org <code>slug</code> + a <code>reason</code>.</li>
+                <li>Deleting an org schedules hard purge at <code>deleted_at + 30 days</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-03 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-03</span>AI Spend, Quotas &amp; Kill Switch</div>
+            <span class="chip chip-pass">Phase 1 · Beta</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Leaderboard of organisations sorted by MTD <code>cost_usd</code>, tokens in/out, and % of <code>ai_allowance</code> consumed.</li>
+                <li>Breakdown by AI feature/provider (<code>draft_requirements</code>, <code>draft_cases</code>, <code>draft_screen_ideas</code>, <code>import_report</code>, <code>draft_release_report</code>, <code>file_defect</code>) and call failure rate.</li>
+                <li>Edit an org's monthly <code>ai_allowance</code> or toggle an immediate per-org <strong>AI Kill Switch</strong> (<code>Organisation.ai_enabled = False</code>) + global AI circuit breaker.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Margin Target</div>
+              <ul>
+                <li>Driven by hourly <code>usage_rollup</code> (<code>M9-09</code>) from <code>AiCall</code>.</li>
+                <li>Highlights any org exceeding $2.00/mo on starter tier so margins stay &ge; 70%.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-04 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-04</span>Feature Flags &amp; Per-Org Rollouts</div>
+            <span class="chip chip-pass">Phase 1 · Beta</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Matrix view of deployment defaults (from <code>flags.py</code> <code>MODULE_FLAGS</code>) and per-org overrides stored in <code>OrgFeatureFlag</code>.</li>
+                <li>Enable/disable individual modules (e.g. <code>shot</code>, <code>imp</code>, <code>rpt</code>, <code>chg</code>) or Phase 2 beta flags (<code>jira</code>, <code>figma</code>, <code>csv_import</code>) for specific design partners.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Behaviour</div>
+              <ul>
+                <li><code>flag_required(flag)</code> checks org override first, then environment default; disabled modules still return <code>404</code>.</li>
+                <li>Changes take effect within 60 seconds without redeploy.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-05 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-05</span>Background Jobs &amp; Queue Operations</div>
+            <span class="chip chip-pass">Phase 1 · Beta</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Cross-tenant queue monitor filtered by state (<code>dead</code>, <code>failed</code>, <code>running</code>, <code>queued</code>), <code>kind</code>, and org.</li>
+                <li>Inspect safe metadata: job UUID, org slug, <code>kind</code>, <code>attempts</code>, timestamps, and sanitised <code>error</code> class.</li>
+                <li>Trigger single or bulk retry of <code>dead</code> jobs (executes existing job rerun logic inside <code>org_scope(org_id)</code>).</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Safety</div>
+              <ul>
+                <li><code>args</code> only ever holds UUIDs (per <code>Job</code> model docstring); UI never renders document text.</li>
+                <li>Includes Beat scheduler health check for <code>purge</code> and <code>usage_rollup</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-06 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-06</span>Global Users, Sessions &amp; Email Bounces</div>
+            <span class="chip chip-hold">Phase 1 / 2</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Search global <code>User</code> accounts by email or ID; view <code>auth_provider</code>, TOTP status, active org memberships, and last sign-in.</li>
+                <li>Force sign-out all sessions for a compromised user and toggle <code>is_active</code>.</li>
+                <li>Inspect and clear <code>email_delivery_blocked_address</code> / <code>email_delivery_issue</code> once a customer resolves a Brevo hard bounce.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Security</div>
+              <ul>
+                <li>Staff cannot view or set user passwords, TOTP secrets, or recovery tokens.</li>
+                <li>Deactivating a user immediately invalidates all active sessions.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-07 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-07</span>Compliance, Exports &amp; Staff Audit Log</div>
+            <span class="chip chip-hold">Phase 2 · Hardening</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Trigger or monitor status of <code>M9-08</code> full organisation exports and user account deletion requests (NDPA / GDPR workflows).</li>
+                <li>Searchable, filterable viewer for the immutable <code>StaffAuditEvent</code> table (by staff actor, action, target org, date range) with CSV export for quarterly access reviews (<code>F2</code>).</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Integrity</div>
+              <ul>
+                <li><code>StaffAuditEvent</code> has DB-level trigger refusing <code>UPDATE</code>/<code>DELETE</code> (mirroring <code>AuditEvent</code> migration 0006).</li>
+                <li>Export bundles are delivered to the requesting org owner, never downloaded by staff.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FR-AP-08 -->
+        <div class="fr-block">
+          <div class="fr-head">
+            <div class="fr-title"><span class="fr-id">FR-AP-08</span>Billing, Plan Tiers &amp; Quota Overrides</div>
+            <span class="chip chip-open">Phase 2 · Launch</span>
+          </div>
+          <div class="fr-body">
+            <div>
+              <div class="fr-meta-label">Capabilities</div>
+              <ul>
+                <li>Manage <code>Organisation.plan_tier</code> (<code>design_partner</code>, <code>starter</code>, <code>team</code>, <code>enterprise</code>).</li>
+                <li>Override storage quota (default 10 GB) and grant promotional AI credit top-ups.</li>
+                <li>Read-only billing subscription reference (links to Stripe/billing provider ID in Stage F).</li>
+              </ul>
+            </div>
+            <div>
+              <div class="fr-meta-label">Acceptance &amp; Permissions</div>
+              <ul>
+                <li>Restricted to <code>billing</code> and <code>Platform Superadmin</code> roles.</li>
+                <li>Every quota change writes before/after values + reason to <code>StaffAuditEvent</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Operator User Flows -->
+      <section class="section" id="sec-flows">
+        <div class="section-head">
+          <h2><span class="section-num">05</span>Operator User Flows</h2>
+          <span class="chip chip-draft">5 Core Flows</span>
+        </div>
+
+        <!-- Flow 1 -->
+        <div class="flow-card">
+          <div class="flow-header">
+            <h4>Flow 1 &middot; Staff Authentication &amp; Mandatory TOTP Gate</h4>
+            <span class="chip chip-fail">Security Gate</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 1 · Entry</div>
+                <div class="flow-node-title">Staff navigates to <code>/staff</code></div>
+                <div class="flow-node-desc">SPA checks <code>/api/me/</code> for <code>is_staff</code> flag before rendering portal shell.</div>
+              </div>
+              <div class="flow-node-api">GET /api/me/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node decision">
+              <div>
+                <div class="flow-step-tag">Step 2 · Gate</div>
+                <div class="flow-node-title">Is user <code>is_staff</code>?</div>
+                <div class="flow-node-desc">Non-staff users see standard 404 NotFound page; API answers <code>404</code>.</div>
+              </div>
+              <div class="flow-node-api">IsStaffWithMFA</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node guard">
+              <div>
+                <div class="flow-step-tag">Step 3 · MFA Check</div>
+                <div class="flow-node-title">TOTP enrolled?</div>
+                <div class="flow-node-desc">If missing, API returns <code>403 mfa_required</code> and redirects to <code>/two-step/setup</code>.</div>
+              </div>
+              <div class="flow-node-api">ENFORCE_MFA_ROLES</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node audit">
+              <div>
+                <div class="flow-step-tag">Step 4 · Access</div>
+                <div class="flow-node-title">Portal Loaded</div>
+                <div class="flow-node-desc">Staff overview loads with role-scoped navigation (<code>ops</code>, <code>billing</code>, <code>readonly</code>).</div>
+              </div>
+              <div class="flow-node-api">GET /api/staff/overview/</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 2 -->
+        <div class="flow-card">
+          <div class="flow-header">
+            <h4>Flow 2 &middot; Onboarding a Private Beta Design Partner</h4>
+            <span class="chip chip-pass">Stage E Onboarding</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 1 · Create</div>
+                <div class="flow-node-title">Open &ldquo;New Beta Org&rdquo;</div>
+                <div class="flow-node-desc">Operator enters company name, URL slug, <code>plan_tier=design_partner</code>, and AI allowance.</div>
+              </div>
+              <div class="flow-node-api">POST /api/staff/orgs/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 2 · Flags</div>
+                <div class="flow-node-title">Set Module Flags</div>
+                <div class="flow-node-desc">Select enabled PRD modules (e.g., all v1 modules on; Phase 2 integrations off).</div>
+              </div>
+              <div class="flow-node-api">PUT /api/staff/orgs/{id}/flags/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node decision">
+              <div>
+                <div class="flow-step-tag">Step 3 · Invite</div>
+                <div class="flow-node-title">Invite First Owner</div>
+                <div class="flow-node-desc">System creates SHA-256 <code>Invitation</code> and dispatches email via Brevo (no doc contents).</div>
+              </div>
+              <div class="flow-node-api">POST /api/staff/orgs/{id}/owner-invite/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node audit">
+              <div>
+                <div class="flow-step-tag">Step 4 · Audit</div>
+                <div class="flow-node-title">Logged &amp; Ready</div>
+                <div class="flow-node-desc"><code>StaffAuditEvent</code> records onboarding reason &amp; partner DPA ref; org appears in directory.</div>
+              </div>
+              <div class="flow-node-api">StaffAuditEvent.record()</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 3 -->
+        <div class="flow-card">
+          <div class="flow-header">
+            <h4>Flow 3 &middot; Mitigating an AI Cost Spike (80% / 100% Alert)</h4>
+            <span class="chip chip-hold">Margin Protection</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-node guard">
+              <div>
+                <div class="flow-step-tag">Step 1 · Trigger</div>
+                <div class="flow-node-title">Usage Rollup Alert</div>
+                <div class="flow-node-desc">Hourly <code>usage_rollup</code> flags org crossing 80% or 100% of monthly <code>ai_allowance</code>.</div>
+              </div>
+              <div class="flow-node-api">Celery: usage_rollup</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 2 · Inspect</div>
+                <div class="flow-node-title">Inspect Feature Breakdown</div>
+                <div class="flow-node-desc">Operator views tokens, USD spend, and failure rate by AI action (no prompt text shown).</div>
+              </div>
+              <div class="flow-node-api">GET /api/staff/orgs/{id}/ai-usage/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node decision">
+              <div>
+                <div class="flow-step-tag">Step 3 · Decide</div>
+                <div class="flow-node-title">Abuse vs. Legit Growth?</div>
+                <div class="flow-node-desc">Either flip AI Kill Switch (<code>ai_enabled=false</code>) or raise <code>ai_allowance</code> after customer confirmation.</div>
+              </div>
+              <div class="flow-node-api">PATCH /api/staff/orgs/{id}/ai-controls/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node audit">
+              <div>
+                <div class="flow-step-tag">Step 4 · Record</div>
+                <div class="flow-node-title">Reason &amp; Notify</div>
+                <div class="flow-node-desc">Staff enters ticket/reason; org owners see status in <code>/settings</code> AI usage panel.</div>
+              </div>
+              <div class="flow-node-api">StaffAuditEvent + notify_once</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 4 -->
+        <div class="flow-card">
+          <div class="flow-header">
+            <h4>Flow 4 &middot; Triaging &amp; Retrying a Dead Background Job</h4>
+            <span class="chip chip-draft">Queue Ops</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 1 · Filter</div>
+                <div class="flow-node-title">Open Dead Jobs Queue</div>
+                <div class="flow-node-desc">Operator filters cross-org job list by <code>state=dead</code> and groups by <code>kind</code> / <code>error</code>.</div>
+              </div>
+              <div class="flow-node-api">GET /api/staff/jobs/?state=dead</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node decision">
+              <div>
+                <div class="flow-step-tag">Step 2 · Diagnose</div>
+                <div class="flow-node-title">Transient Vendor Fault?</div>
+                <div class="flow-node-desc">Confirm error is transient (e.g. Gemini 503 / ClamAV timeout) via <code>Job.error</code> class &amp; attempts.</div>
+              </div>
+              <div class="flow-node-api">Zero-content metadata</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 3 · Dispatch</div>
+                <div class="flow-node-title">Re-enqueue in Scope</div>
+                <div class="flow-node-desc">Backend enters <code>org_scope(job.org_id)</code> and calls existing job rerun helper safely.</div>
+              </div>
+              <div class="flow-node-api">POST /api/staff/jobs/{id}/rerun/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node audit">
+              <div>
+                <div class="flow-step-tag">Step 4 · Audit</div>
+                <div class="flow-node-title">Log Staff Retry</div>
+                <div class="flow-node-desc">Records operator ID, job UUID, target org ID, and incident reference in <code>StaffAuditEvent</code>.</div>
+              </div>
+              <div class="flow-node-api">StaffAuditEvent.record()</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 5 -->
+        <div class="flow-card">
+          <div class="flow-header">
+            <h4>Flow 5 &middot; Restoring a Soft-Deleted Organisation (30-Day Window)</h4>
+            <span class="chip chip-open">Compliance · M9-07</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 1 · Locate</div>
+                <div class="flow-node-title">Filter Deleted Orgs</div>
+                <div class="flow-node-desc">Operator searches orgs with <code>status=deleted</code> and checks days remaining before nightly <code>purge</code>.</div>
+              </div>
+              <div class="flow-node-api">GET /api/staff/orgs/?status=deleted</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node guard">
+              <div>
+                <div class="flow-step-tag">Step 2 · Verify</div>
+                <div class="flow-node-title">Owner Request &amp; Slug</div>
+                <div class="flow-node-desc">Superadmin verifies written request from org owner, types org <code>slug</code>, and supplies ticket reason.</div>
+              </div>
+              <div class="flow-node-api">Confirmation Modal</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node">
+              <div>
+                <div class="flow-step-tag">Step 3 · Restore</div>
+                <div class="flow-node-title">Clear <code>deleted_at</code></div>
+                <div class="flow-node-desc">Service clears <code>deleted_at</code> on <code>Organisation</code> and cascades restore within <code>org_scope</code>.</div>
+              </div>
+              <div class="flow-node-api">POST /api/staff/orgs/{id}/restore/</div>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node audit">
+              <div>
+                <div class="flow-step-tag">Step 4 · Audit</div>
+                <div class="flow-node-title">Append-Only Proof</div>
+                <div class="flow-node-desc">Logs restoration in both <code>StaffAuditEvent</code> and the org's own <code>AuditEvent</code> trail.</div>
+              </div>
+              <div class="flow-node-api">Dual Audit Write</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Data Model & API Surface -->
+      <section class="section" id="sec-schema">
+        <div class="section-head">
+          <h2><span class="section-num">06</span>Data Model &amp; API Surface Additions</h2>
+          <span class="chip chip-open">Technical Contract</span>
+        </div>
+
+        <p>
+          All new staff endpoints live in a dedicated Django app (<code>api/apps/staff/</code>) with schema definitions exported to <code>api/openapi.yaml</code> and <code>web/src/api/schema.d.ts</code> via <code>pnpm gen:api</code>.
+        </p>
+
+        <div class="two-col">
+          <div class="card">
+            <h4>New / Extended Models</h4>
+            <ul>
+              <li><code>Organisation</code> additions: <code>ai_enabled</code> (bool, default <code>True</code>), <code>suspended_at</code> (nullable datetime), <code>storage_limit_bytes</code> (bigint, default 10 GB), <code>is_comped</code> (bool).</li>
+              <li><code>StaffAuditEvent</code> (global, append-only): <code>id</code>, <code>actor</code> (User), <code>action</code>, <code>target_type</code>, <code>target_id</code>, <code>org_id</code> (nullable), <code>reason</code>, <code>before</code>, <code>after</code>, <code>at</code>. DB trigger blocks <code>UPDATE</code>/<code>DELETE</code>.</li>
+              <li><code>OrgFeatureFlag</code> (tenant-aware): <code>org_id</code>, <code>flag</code>, <code>enabled</code>, <code>updated_by</code>, <code>updated_at</code>.</li>
+              <li><code>OrgUsageRollup</code> (global summary): <code>org_id</code>, <code>period_month</code>, <code>tokens_in</code>, <code>tokens_out</code>, <code>cost_usd</code>, <code>call_count</code>, <code>failed_count</code>, <code>storage_bytes</code>.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h4><code>/api/staff/*</code> Endpoints</h4>
+            <ul>
+              <li><code>GET /api/staff/overview/</code> &mdash; KPIs &amp; active alerts</li>
+              <li><code>GET, POST /api/staff/orgs/</code> &mdash; Directory &amp; beta onboarding</li>
+              <li><code>GET, PATCH /api/staff/orgs/&lt;id&gt;/</code> &mdash; Org detail, tier, quotas, suspend</li>
+              <li><code>POST /api/staff/orgs/&lt;id&gt;/restore/</code> &mdash; Restore soft-deleted org</li>
+              <li><code>POST /api/staff/orgs/&lt;id&gt;/owner-invite/</code> &mdash; Send/resend initial owner invite</li>
+              <li><code>GET, PATCH /api/staff/orgs/&lt;id&gt;/ai-controls/</code> &mdash; Allowance &amp; kill switch</li>
+              <li><code>GET, PUT /api/staff/orgs/&lt;id&gt;/flags/</code> &mdash; Per-org module flag overrides</li>
+              <li><code>GET /api/staff/jobs/</code> &amp; <code>POST /api/staff/jobs/&lt;id&gt;/rerun/</code></li>
+              <li><code>GET /api/staff/users/</code>, <code>POST .../end-sessions/</code>, <code>POST .../clear-bounce/</code></li>
+              <li><code>GET /api/staff/audit/</code> &mdash; Search &amp; CSV export of staff actions</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Interactive Phased Tasklist to Completion -->
+      <section class="section" id="sec-tasks">
+        <div class="section-head">
+          <h2><span class="section-num">07</span>Phased Tasklist to Completion</h2>
+          <span class="chip chip-pass" id="task-summary-chip">0 of 24 done</span>
+        </div>
+
+        <p>
+          Sequenced so Greenlit gets immediate operational safety in Django <code>/admin/</code> before Phase 2 beta partners arrive (Phase 0), followed by the dedicated staff API and React Admin Portal (Phase 1), and launch/compliance completion (Phase 2). Progress saves locally in your browser.
+        </p>
+
+        <div class="task-toolbar">
+          <div class="filter-pills" role="group" aria-label="Filter tasks by phase">
+            <button class="pill active" type="button" data-filter="all">All Phases (24)</button>
+            <button class="pill" type="button" data-filter="p0">Phase 0 · Immediate Ops (5)</button>
+            <button class="pill" type="button" data-filter="p1">Phase 1 · Beta Portal (12)</button>
+            <button class="pill" type="button" data-filter="p2">Phase 2 · Launch &amp; Hardening (7)</button>
+          </div>
+          <span class="mono" style="font-size: 12px; color: var(--ink-2);" id="task-pct-label">0% complete</span>
+        </div>
+
+        <!-- Phase 0 -->
+        <div class="phase-group" data-phase="p0">
+          <div class="phase-head">
+            <h3>Phase 0 &middot; Immediate Ops &amp; Django Admin Hardening</h3>
+            <span class="chip chip-hold">Est. 2&ndash;3 days · Unblocks internal ops</span>
+          </div>
+
+          <div class="task-row" data-task="AP-01" data-phase="p0">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-01 done" />
+            <span class="task-id">AP-01</span>
+            <div>
+              <div class="task-title">Create append-only <code>StaffAuditEvent</code> model &amp; migration</div>
+              <div class="task-desc">Add global <code>StaffAuditEvent</code> with actor, action, target, reason, before/after JSON, plus DB trigger blocking <code>UPDATE</code>/<code>DELETE</code>.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Migration applies cleanly and unit test confirms DB rejects updates/deletes on <code>StaffAuditEvent</code>.</div>
+            </div>
+            <span class="chip chip-open">Backend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-02" data-phase="p0">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-02 done" />
+            <span class="task-id">AP-02</span>
+            <div>
+              <div class="task-title">Populate safe metadata-only <code>ModelAdmin</code> classes in <code>core</code>, <code>ai</code>, and <code>files</code></div>
+              <div class="task-desc">Register <code>Organisation</code>, <code>User</code>, <code>OrgRegistry</code>, <code>Job</code>, <code>AiCall</code>, and <code>StoredFile</code> in their <code>admin.py</code> files with zero document/prompt/evidence text exposed.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Staff can search orgs, jobs, and AI cost rows in <code>/admin/</code> without seeing customer content.</div>
+            </div>
+            <span class="chip chip-open">Django Admin</span>
+          </div>
+
+          <div class="task-row" data-task="AP-03" data-phase="p0">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-03 done" />
+            <span class="task-id">AP-03</span>
+            <div>
+              <div class="task-title">Gate Django <code>/admin/</code> behind TOTP &amp; staff audit logging</div>
+              <div class="task-desc">Require enrolled TOTP on <code>User.is_staff</code> sessions before entering <code>/admin/</code> and write Django admin changes to <code>StaffAuditEvent</code>.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Staff account without TOTP is blocked from <code>/admin/</code>; edits emit <code>StaffAuditEvent</code> rows.</div>
+            </div>
+            <span class="chip chip-fail">Security</span>
+          </div>
+
+          <div class="task-row" data-task="AP-04" data-phase="p0">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-04 done" />
+            <span class="task-id">AP-04</span>
+            <div>
+              <div class="task-title">Extend <code>Organisation</code> schema for lifecycle &amp; quota controls</div>
+              <div class="task-desc">Add <code>ai_enabled</code>, <code>suspended_at</code>, <code>storage_limit_bytes</code>, and <code>is_comped</code> fields to <code>Organisation</code> + RLS-safe migration.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Migration passes RLS test and AI/upload services enforce <code>ai_enabled</code> and <code>suspended_at</code>.</div>
+            </div>
+            <span class="chip chip-open">Schema</span>
+          </div>
+
+          <div class="task-row" data-task="AP-05" data-phase="p0">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-05 done" />
+            <span class="task-id">AP-05</span>
+            <div>
+              <div class="task-title">Define staff groups (<code>ops</code>, <code>billing</code>, <code>readonly</code>) &amp; management command</div>
+              <div class="task-desc">Add idempotent <code>seed_staff_roles</code> command and update <code>ENFORCE_MFA_ROLES</code> / staff MFA checks.</div>
+              <div class="task-done-when"><strong>Done when:</strong> <code>pytest tests/security/test_mfa.py</code> passes with staff MFA enforcement verified.</div>
+            </div>
+            <span class="chip chip-fail">Security</span>
+          </div>
+        </div>
+
+        <!-- Phase 1 -->
+        <div class="phase-group" data-phase="p1">
+          <div class="phase-head">
+            <h3>Phase 1 &middot; Beta-Ready Admin Portal (<code>/api/staff/*</code> + <code>/staff/*</code>)</h3>
+            <span class="chip chip-draft">Est. 2 weeks · Required for Stage E Private Beta</span>
+          </div>
+
+          <div class="task-row" data-task="AP-06" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-06 done" />
+            <span class="task-id">AP-06</span>
+            <div>
+              <div class="task-title">Scaffold <code>api/apps/staff/</code> with <code>IsStaffWithMFA</code> &amp; role policy</div>
+              <div class="task-desc">Implement staff permission module returning <code>404</code> to non-staff and <code>403 mfa_required</code> when TOTP is missing, plus mandatory <code>reason</code> validator.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Staff permission policy integrates with <code>tests/permissions/test_endpoint_role_table.py</code>.</div>
+            </div>
+            <span class="chip chip-fail">Security</span>
+          </div>
+
+          <div class="task-row" data-task="AP-07" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-07 done" />
+            <span class="task-id">AP-07</span>
+            <div>
+              <div class="task-title">Implement hourly <code>usage_rollup</code> job &amp; <code>OrgUsageRollup</code> (<code>M9-09</code>)</div>
+              <div class="task-desc">Aggregate <code>AiCall</code> tokens/cost and <code>StoredFile</code> bytes per org via <code>OrgRegistry</code> + <code>org_scope</code>; trigger 80%/100% threshold notices.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Celery beat task updates rollups idempotently and triggers 80%/100% alerts in tests.</div>
+            </div>
+            <span class="chip chip-open">Backend · M9-09</span>
+          </div>
+
+          <div class="task-row" data-task="AP-08" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-08 done" />
+            <span class="task-id">AP-08</span>
+            <div>
+              <div class="task-title">Add per-organisation feature flag model &amp; <code>flags.py</code> override lookup</div>
+              <div class="task-desc">Create <code>OrgFeatureFlag</code> and update <code>flag_required()</code> in <code>api/apps/core/flags.py</code> to check org override before deployment env default.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Toggling a flag for Org A enables/disables routes for Org A without affecting Org B.</div>
+            </div>
+            <span class="chip chip-open">Backend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-09" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-09 done" />
+            <span class="task-id">AP-09</span>
+            <div>
+              <div class="task-title">Build staff Overview, Orgs, and Onboarding API endpoints</div>
+              <div class="task-desc">Implement <code>/api/staff/overview/</code>, <code>/api/staff/orgs/</code>, <code>.../owner-invite/</code>, and org suspension with <code>StaffAuditEvent</code> logging.</div>
+              <div class="task-done-when"><strong>Done when:</strong> New beta org creation + owner invite works end-to-end as <code>greenlit_app</code> DB role.</div>
+            </div>
+            <span class="chip chip-open">API</span>
+          </div>
+
+          <div class="task-row" data-task="AP-10" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-10 done" />
+            <span class="task-id">AP-10</span>
+            <div>
+              <div class="task-title">Build staff AI Controls, Feature Flags, and Jobs API endpoints</div>
+              <div class="task-desc">Implement <code>.../ai-controls/</code> (allowance + kill switch), <code>.../flags/</code>, and cross-org <code>/api/staff/jobs/</code> + safe <code>rerun</code> via <code>org_scope</code>.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Kill switch immediately blocks new AI jobs for target org and dead-job retry re-queues cleanly.</div>
+            </div>
+            <span class="chip chip-open">API</span>
+          </div>
+
+          <div class="task-row" data-task="AP-11" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-11 done" />
+            <span class="task-id">AP-11</span>
+            <div>
+              <div class="task-title">Build staff Users, Sessions, and Audit Log API endpoints</div>
+              <div class="task-desc">Implement <code>/api/staff/users/</code>, <code>.../end-sessions/</code>, <code>.../clear-bounce/</code>, and filterable <code>/api/staff/audit/</code>.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Endpoints emit zero secret/password fields and pass permission-table assertions.</div>
+            </div>
+            <span class="chip chip-open">API</span>
+          </div>
+
+          <div class="task-row" data-task="AP-12" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-12 done" />
+            <span class="task-id">AP-12</span>
+            <div>
+              <div class="task-title">Regenerate OpenAPI schema &amp; TypeScript client (<code>pnpm gen:api</code>)</div>
+              <div class="task-desc">Update <code>api/openapi.yaml</code> and <code>web/src/api/schema.d.ts</code>; add React Query hooks in <code>web/src/api/staffQueries.ts</code>.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Schema freshness check passes and <code>pnpm typecheck</code> succeeds with zero errors.</div>
+            </div>
+            <span class="chip chip-draft">Contract</span>
+          </div>
+
+          <div class="task-row" data-task="AP-13" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-13 done" />
+            <span class="task-id">AP-13</span>
+            <div>
+              <div class="task-title">Build Staff Portal shell &amp; route guard at <code>/staff/*</code></div>
+              <div class="task-desc">Add <code>StaffGate</code> in <code>web/src/app/router.tsx</code> (renders <code>NotFound</code> for non-staff, redirects to TOTP setup if required) and staff navigation rail.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Non-staff users visiting <code>/staff</code> see the standard 404 screen with no portal bundle leak of sensitive data.</div>
+            </div>
+            <span class="chip chip-draft">Frontend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-14" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-14 done" />
+            <span class="task-id">AP-14</span>
+            <div>
+              <div class="task-title">Build Platform Overview &amp; Organisation Directory / Onboarding UI</div>
+              <div class="task-desc">Implement KPI dashboard, alert strip, searchable org table, org detail drawer, and &ldquo;New Beta Org&rdquo; modal with reason prompt.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Operator can onboard a beta org and inspect its health metrics in &lt; 3 minutes.</div>
+            </div>
+            <span class="chip chip-draft">Frontend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-15" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-15 done" />
+            <span class="task-id">AP-15</span>
+            <div>
+              <div class="task-title">Build AI Spend, Kill Switch &amp; Feature Flag Matrix UI</div>
+              <div class="task-desc">Implement AI cost leaderboard, per-feature breakdown, allowance editor, kill-switch confirmation, and per-org module flag toggles.</div>
+              <div class="task-done-when"><strong>Done when:</strong> All mutating controls enforce &ge; 10-char reason input and display server validation errors cleanly.</div>
+            </div>
+            <span class="chip chip-draft">Frontend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-16" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-16 done" />
+            <span class="task-id">AP-16</span>
+            <div>
+              <div class="task-title">Build Dead Jobs Queue &amp; Staff Audit Log UI</div>
+              <div class="task-desc">Implement cross-org job table (filter by state/kind/org), single &amp; bulk retry actions, and filterable <code>StaffAuditEvent</code> viewer.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Retrying a dead job updates status via polling and appends an entry in the audit viewer.</div>
+            </div>
+            <span class="chip chip-draft">Frontend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-17" data-phase="p1">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-17 done" />
+            <span class="task-id">AP-17</span>
+            <div>
+              <div class="task-title">Add full permission-table, zero-content, &amp; isolation tests for <code>/api/staff/*</code></div>
+              <div class="task-desc">Verify every tenant role receives <code>404</code> on all staff routes, staff roles match matrix, and responses contain zero document/defect text.</div>
+              <div class="task-done-when"><strong>Done when:</strong> <code>pytest</code>, <code>ruff check .</code>, <code>mypy apps config</code>, <code>pnpm lint</code>, and <code>pnpm build</code> are all green.</div>
+            </div>
+            <span class="chip chip-fail">Verification</span>
+          </div>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="phase-group" data-phase="p2">
+          <div class="phase-head">
+            <h3>Phase 2 &middot; Hardening, Compliance &amp; General Launch</h3>
+            <span class="chip chip-pass">Est. 1 week · Required for Stage F Launch</span>
+          </div>
+
+          <div class="task-row" data-task="AP-18" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-18 done" />
+            <span class="task-id">AP-18</span>
+            <div>
+              <div class="task-title">Implement nightly <code>purge</code> job &amp; 30-day Org Restore flow (<code>M9-07</code>)</div>
+              <div class="task-desc">Build nightly Celery task hard-deleting records/files &gt; 30 days past <code>deleted_at</code> and expose Staff Portal &ldquo;Restore Org&rdquo; button.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Deleted orgs restore cleanly at day 29 and are permanently purged (DB + S3 keys) at day 31 in tests.</div>
+            </div>
+            <span class="chip chip-open">Backend · M9-07</span>
+          </div>
+
+          <div class="task-row" data-task="AP-19" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-19 done" />
+            <span class="task-id">AP-19</span>
+            <div>
+              <div class="task-title">Wire Org Export &amp; User Account Deletion tracking (<code>M9-08</code>)</div>
+              <div class="task-desc">Expose export job trigger/status in Staff Portal (delivering bundle to org owner only) and track user deletion requests.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Staff can initiate/monitor an org export without receiving a download link to customer content.</div>
+            </div>
+            <span class="chip chip-open">Compliance · M9-08</span>
+          </div>
+
+          <div class="task-row" data-task="AP-20" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-20 done" />
+            <span class="task-id">AP-20</span>
+            <div>
+              <div class="task-title">Build Global Users, Session Revocation &amp; Bounce Reset UI</div>
+              <div class="task-desc">Add user lookup screen with TOTP status, &ldquo;End all sessions&rdquo;, account deactivation, and Brevo bounce-block clear action.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Clearing a bounce flag allows notification emails to resume and logs a <code>StaffAuditEvent</code>.</div>
+            </div>
+            <span class="chip chip-draft">Frontend</span>
+          </div>
+
+          <div class="task-row" data-task="AP-21" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-21 done" />
+            <span class="task-id">AP-21</span>
+            <div>
+              <div class="task-title">Build Billing Tier, Storage Quota &amp; AI Credit Override controls (<code>E8</code> / <code>F4</code>)</div>
+              <div class="task-desc">Allow <code>billing</code> and superadmin roles to adjust <code>plan_tier</code>, 10 GB storage limit, and AI credit allowances per org.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Non-billing staff receive <code>403</code> on billing overrides and file uploads respect updated storage quotas.</div>
+            </div>
+            <span class="chip chip-open">Billing</span>
+          </div>
+
+          <div class="task-row" data-task="AP-22" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-22 done" />
+            <span class="task-id">AP-22</span>
+            <div>
+              <div class="task-title">Add Quarterly Access Review &amp; Staff Audit CSV export (<code>F2</code>)</div>
+              <div class="task-desc">Generate signed/dated CSV report of all <code>is_staff</code> accounts, their groups, TOTP status, and last-90-day staff actions.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Security owner can download the quarterly access review packet in one click.</div>
+            </div>
+            <span class="chip chip-open">Compliance · F2</span>
+          </div>
+
+          <div class="task-row" data-task="AP-23" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-23 done" />
+            <span class="task-id">AP-23</span>
+            <div>
+              <div class="task-title">Add monitoring &amp; alert routing hooks (<code>M9-05</code>)</div>
+              <div class="task-desc">Surface RLS errors, cross-org 404 probing spikes, sign-in brute-force spikes, and backup restore test status in Portal Overview.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Overview alert feed renders live operational alerts without PII or document text.</div>
+            </div>
+            <span class="chip chip-open">Ops · M9-05</span>
+          </div>
+
+          <div class="task-row" data-task="AP-24" data-phase="p2">
+            <input class="task-check" type="checkbox" aria-label="Mark AP-24 done" />
+            <span class="task-id">AP-24</span>
+            <div>
+              <div class="task-title">Accessibility, responsive &amp; empty/error state pass (<code>M9-02</code>, <code>M9-03</code>)</div>
+              <div class="task-desc">Run axe accessibility checks, keyboard navigation pass, and verify loading/empty/error states on all <code>/staff/*</code> views.</div>
+              <div class="task-done-when"><strong>Done when:</strong> Zero WCAG 2.2 AA axe violations and all interactive targets meet 44 px / keyboard focus rules.</div>
+            </div>
+            <span class="chip chip-draft">Quality</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        GREENLIT &middot; PRD-AP-01 ADMIN PORTAL SPECIFICATION &middot; GROUNDED IN REPO STATE (2026-12-14)
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'greenlit-ap-prd-tasks-v1';
+      const rows = Array.from(document.querySelectorAll('.task-row'));
+      const total = rows.length;
+
+      function loadState() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          /* ignore storage quota issues */
+        }
+      }
+
+      function updateProgress() {
+        const doneCount = rows.filter((r) => r.querySelector('.task-check').checked).length;
+        const pct = total ? Math.round((doneCount / total) * 100) : 0;
+        document.getElementById('sidebar-progress-text').textContent = `${doneCount} / ${total}`;
+        document.getElementById('sidebar-progress-fill').style.width = `${pct}%`;
+        document.getElementById('task-summary-chip').textContent = `${doneCount} of ${total} done`;
+        document.getElementById('task-pct-label').textContent = `${pct}% complete`;
+      }
+
+      const saved = loadState();
+      rows.forEach((row) => {
+        const id = row.dataset.task;
+        const cb = row.querySelector('.task-check');
+        if (saved[id]) {
+          cb.checked = true;
+          row.classList.add('done');
+        }
+        cb.addEventListener('change', () => {
+          row.classList.toggle('done', cb.checked);
+          const next = loadState();
+          next[id] = cb.checked;
+          saveState(next);
+          updateProgress();
+        });
+      });
+      updateProgress();
+
+      // Phase filters
+      const pills = Array.from(document.querySelectorAll('.pill[data-filter]'));
+      const groups = Array.from(document.querySelectorAll('.phase-group'));
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          pills.forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          const filter = pill.dataset.filter;
+          groups.forEach((g) => {
+            g.style.display = filter === 'all' || g.dataset.phase === filter ? '' : 'none';
+          });
+        });
+      });
+
+      // Reset checklist
+      document.getElementById('btn-reset-tasks').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        rows.forEach((row) => {
+          row.querySelector('.task-check').checked = false;
+          row.classList.remove('done');
+        });
+        updateProgress();
+      });
+
+      // Active TOC highlight on scroll
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks
+        .map((l) => document.querySelector(l.getAttribute('href')))
+        .filter(Boolean);
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const id = '#' + entry.target.id;
+                tocLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === id));
+              }
+            });
+          },
+          { rootMargin: '-20% 0px -65% 0px', threshold: 0 }
+        );
+        sections.forEach((s) => observer.observe(s));
+      }
+    })();
+  </script>
+</body>
+</html>

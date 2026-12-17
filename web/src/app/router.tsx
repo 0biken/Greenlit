@@ -6,6 +6,8 @@ import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
 import { NotFound } from '../features/NotFound'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
+import { StaffGate } from '../features/staff/StaffGate'
+import { StaffShell } from '../features/staff/StaffShell'
 import {
   CaseDrafts,
   CasePage,
@@ -36,6 +38,13 @@ import {
   SettingsPage,
   SharedReportPage,
   SourcesList,
+  StaffAiPage,
+  StaffAuditPage,
+  StaffFlagsPage,
+  StaffJobsPage,
+  StaffOrgsPage,
+  StaffOverviewPage,
+  StaffUsersPage,
   TermsPage,
 } from './lazyPages'
 
@@ -72,6 +81,25 @@ export const router = createBrowserRouter([
   { path: '/two-step/setup', element: <SignedInOnly><EnrolTotp /></SignedInOnly> },
   { path: '/welcome', element: <SignedInOnly><Welcome /></SignedInOnly> },
   { path: '/invite/:token', element: <SignedInOnly><AcceptInvite /></SignedInOnly> },
+  {
+    path: '/staff',
+    element: (
+      <StaffGate>
+        <StaffShell />
+      </StaffGate>
+    ),
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: page(<StaffOverviewPage />) },
+      { path: 'orgs', element: page(<StaffOrgsPage />) },
+      { path: 'ai', element: page(<StaffAiPage />) },
+      { path: 'flags', element: page(<StaffFlagsPage />) },
+      { path: 'jobs', element: page(<StaffJobsPage />) },
+      { path: 'users', element: page(<StaffUsersPage />) },
+      { path: 'audit', element: page(<StaffAuditPage />) },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
   {
     element: (
       <Gate>

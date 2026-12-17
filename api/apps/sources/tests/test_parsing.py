@@ -122,3 +122,45 @@ def test_files_that_cannot_be_read_say_why():
     assert "UTF-8" in not_utf8.value.message
     with pytest.raises(parsing.Unreadable):
         parsing.parse_file(io.BytesIO(b""), "png")
+
+
+def test_a_qa_report_docx_and_pdf_extract_embedded_images_when_requested():
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    png_buf = io.BytesIO()
+    Image.new("RGB", (16, 16), (12, 120, 210)).save(png_buf, format="PNG")
+    png_bytes = png_buf.getvalue()
+
+    document = docx.Document()
+    document.add_heading("Checkout regression", level=1)
+    document.add_picture(io.BytesIO(png_bytes))
+    document.add_paragraph("Error banner overlaps footer.")
+    docx_buf = io.BytesIO()
+    document.save(docx_buf)
+
+    docx_buf.seek(0)
+    without_imgs = parsing.parse_file(docx_buf, "docx", extract_images=False)
+    assert without_imgs.images == []
+
+    docx_buf.seek(0)
+    with_imgs = parsing.parse_file(docx_buf, "docx", extract_images=True)
+    assert len(with_imgs.images) == 1
+    assert with_imgs.images[0].ext == "png"
+    assert with_imgs.images[0].page == 1
+    assert with_imgs.images[0].data == png_bytes
+
+    pdf_buf = io.BytesIO()
+    c = canvas.Canvas(pdf_buf)
+    c.drawString(72, 740, "Checkout regression PDF report.")
+    c.drawImage(ImageReader(io.BytesIO(png_bytes)), 72, 640, width=64, height=64)
+    c.showPage()
+    c.save()
+    pdf_buf.seek(0)
+
+    parsed_pdf = parsing.parse_file(pdf_buf, "pdf", extract_images=True)
+    assert "Checkout regression PDF report." in parsed_pdf.text
+    assert len(parsed_pdf.images) == 1
+    assert parsed_pdf.images[0].page == 1
+    assert parsed_pdf.images[0].ext in ("png", "jpg")

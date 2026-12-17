@@ -16,10 +16,11 @@ from collections.abc import Callable
 
 from django.conf import settings
 from django.contrib.auth import logout
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 
 from apps.core.models import MembershipStatus
+from apps.core.ops_metrics import record_security_event
 from apps.core.tenancy import get_scope, restore_scope, set_scope
 
 ORG_HEADER = "X-Org"
@@ -38,7 +39,13 @@ class TenancyMiddleware:
 
         with transaction.atomic():
             previous = get_scope()
-            response = self._respond(request)
+            try:
+                response = self._respond(request)
+            except DatabaseError as exc:
+                msg = str(exc).lower()
+                if "app.org_id" in msg or "row-level security" in msg:
+                    record_security_event("rls_error")
+                raise
             # Only on a normal return: if the request failed, the transaction rolls back and
             # Postgres reverts the local settings with it.
             restore_scope(previous)
@@ -59,9 +66,18 @@ class TenancyMiddleware:
             found = self._membership_for(user.pk, slug)
             if found is None:
                 # Possible probing: log IDs only, never the requested value.
+                record_security_event("cross_org_404")
                 security_log.warning("org lookup refused", extra={"user_id": str(user.pk)})
                 return JsonResponse(NOT_FOUND, status=404)
             request.org, request.membership = found  # type: ignore[attr-defined]
+            if request.org.suspended_at is not None:  # type: ignore[attr-defined]
+                return JsonResponse(
+                    {
+                        "detail": "This organisation is suspended. Contact Greenlit support.",
+                        "code": "org_suspended",
+                    },
+                    status=403,
+                )
             set_scope(request.org.pk, user.pk)  # type: ignore[attr-defined]
 
         return self.get_response(request)
