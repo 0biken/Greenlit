@@ -6,6 +6,7 @@ import { auth, authError, type AuthResult } from '../../api/client'
 import { keys } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { AuthLayout, Field, FormError } from './AuthLayout'
+import { GoogleButton, OrDivider } from './GoogleButton'
 import { safeNext, sessionKey, useGoNext, useSession } from './session'
 
 // Sign-in screens over allauth's headless API (docs/sign-in.md). allauth answers 401 for a
@@ -71,6 +72,10 @@ export function SignIn() {
         </>
       }
     >
+      <div className="auth-social">
+        <GoogleButton next={next} />
+        <OrDivider />
+      </div>
       <form className="auth-form" onSubmit={submit} noValidate>
         {params.get('error') === 'social' ? <FormError message="Google sign-in didn't finish. Try again, or use your email." /> : null}
         {unverified ? (
@@ -181,6 +186,10 @@ export function SignUp() {
         </>
       }
     >
+      <div className="auth-social">
+        <GoogleButton label="Sign up with Google" />
+        <OrDivider />
+      </div>
       <form className="auth-form" onSubmit={submit} noValidate>
         <FormError message={formError} />
         <Field label="Your name" name="name" autoComplete="name" required error={authError(result, 'name')} />
