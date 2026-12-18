@@ -6,7 +6,12 @@ from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.views import SpectacularAPIView
 from rest_framework import serializers
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    permission_classes,
+    throttle_classes,
+)
 from rest_framework.response import Response
 
 from apps.core.flags import enabled_flags
@@ -25,6 +30,7 @@ class HealthSerializer(serializers.Serializer):
 @api_view(["GET"])
 @authentication_classes([])
 @permission_classes([Public])
+@throttle_classes([])
 def health(request):
     """Uptime check target (ARCH §8). No data access, so it works before org scope exists."""
     return Response(HealthSerializer({"status": "ok"}).data)

@@ -154,10 +154,11 @@ REST_FRAMEWORK = {
 }
 
 # Counters for rate limits and sign-in lockouts. Never put tenant records in this cache (AI-04).
+# Falls back to REDIS_URL when CACHE_URL is not set separately (e.g. Railway Redis plugin).
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("CACHE_URL", default="redis://localhost:6379/1"),
+        "LOCATION": env("CACHE_URL", default=env("REDIS_URL", default="redis://localhost:6379/1")),
     }
 }
 
