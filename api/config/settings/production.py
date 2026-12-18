@@ -31,6 +31,9 @@ MIDDLEWARE = [
 ]
 
 SECURE_SSL_REDIRECT = True
+# The platform healthcheck calls the container over plain HTTP with no X-Forwarded-Proto, so it
+# would be redirected (301) and never pass. Only the health endpoint is exempt.
+SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 63072000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
