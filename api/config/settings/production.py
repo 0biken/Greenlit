@@ -17,6 +17,14 @@ DEFAULT_FROM_EMAIL = env(  # noqa: F405
 
 DEBUG = False
 CELERY_TASK_ALWAYS_EAGER = False
+
+# On Railway, allow the internal healthchecker host and the service's own public domain so
+# `/api/health/` and Vercel's rewrite proxy never hit DisallowedHost (400).
+if env("RAILWAY_ENVIRONMENT", default="") or env("RAILWAY_PROJECT_ID", default=""):  # noqa: F405
+    for _host in ("healthcheck.railway.app", env("RAILWAY_PUBLIC_DOMAIN", default="")):  # noqa: F405
+        if _host and _host not in ALLOWED_HOSTS:  # noqa: F405
+            ALLOWED_HOSTS.append(_host)  # noqa: F405
+
 STATIC_ROOT = BASE_DIR / "staticfiles"  # noqa: F405
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
