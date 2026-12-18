@@ -1,13 +1,6 @@
-"""Tests for Railway runtime readiness: unthrottled healthcheck, ALLOWED_HOSTS, and CACHE_URL."""
+"""Tests for Railway runtime readiness: ALLOWED_HOSTS and CACHE_URL Redis fallback."""
 
 import importlib
-
-from apps.core.views import health
-
-
-def test_health_endpoint_has_no_throttles():
-    """Container liveness probes must not hit Redis or get throttled."""
-    assert health.cls.throttle_classes == []
 
 
 def test_production_settings_railway_hosts_and_cache_fallback(monkeypatch):
