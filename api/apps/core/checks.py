@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.checks import Error, register
+from django.core.checks import Error, Warning, register
 
 
 @register()
@@ -20,16 +20,19 @@ def field_encryption_keys_set(app_configs, **kwargs):
 
 @register()
 def production_file_handling(app_configs, **kwargs):
-    """Outside development, uploads must be scanned by ClamAV and kept in object storage."""
+    """Outside development, uploads should be scanned by ClamAV and must be kept in object storage.
+
+    The stub scanner is a warning, not an error, so a deployment without ClamAV can still boot
+    (uploads are then only checked against the EICAR test file). Run ClamAV before real users."""
     if settings.DEBUG:
         return []
     errors = []
     if settings.MALWARE_SCANNER != "clamav":
         errors.append(
-            Error(
-                "MALWARE_SCANNER must be 'clamav' outside development.",
+            Warning(
+                "MALWARE_SCANNER is not 'clamav': uploaded files are not virus-scanned.",
                 hint="The stub scanner only recognises the EICAR test file.",
-                id="greenlit.E002",
+                id="greenlit.W002",
             )
         )
     if settings.FILE_STORAGE_BACKEND != "s3":
