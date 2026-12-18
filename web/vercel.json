@@ -6,27 +6,27 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://greenlit-api.onrender.com/api/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/api/:path*"
     },
     {
       "source": "/_allauth/:path*",
-      "destination": "https://greenlit-api.onrender.com/_allauth/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/_allauth/:path*"
     },
     {
       "source": "/accounts/:path*",
-      "destination": "https://greenlit-api.onrender.com/accounts/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/accounts/:path*"
     },
     {
       "source": "/anymail/:path*",
-      "destination": "https://greenlit-api.onrender.com/anymail/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/anymail/:path*"
     },
     {
       "source": "/admin/:path*",
-      "destination": "https://greenlit-api.onrender.com/admin/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/admin/:path*"
     },
     {
       "source": "/static/:path*",
-      "destination": "https://greenlit-api.onrender.com/static/:path*"
+      "destination": "https://greenlit-api-production.up.railway.app/static/:path*"
     },
     {
       "source": "/(.*)",
