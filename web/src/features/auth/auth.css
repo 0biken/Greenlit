@@ -224,3 +224,34 @@
     margin-bottom: var(--space-8);
   }
 }
+
+/* ---------- "Continue with Google" and the divider under it ---------- */
+.auth-social {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+}
+.auth-social + .auth-form {
+  margin-top: var(--space-5);
+}
+.auth-social .google-btn {
+  width: 100%;
+  height: var(--tap-min);
+  gap: var(--space-3);
+}
+.google-mark {
+  flex: none;
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-body-2);
+}
+.auth-or::before,
+.auth-or::after {
+  content: '';
+  flex: 1;
+  border-top: var(--hairline);
+}
