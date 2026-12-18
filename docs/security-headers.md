@@ -6,7 +6,7 @@ What the API sends and enforces (TASKS M1-16, SEC §8). Tests: `tests/security/t
 
 | Header | Value | Why |
 | --- | --- | --- |
-| Content-Security-Policy | `default-src 'none'`, scripts and styles from `'self'` (plus a nonce when a template uses one), `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'` | Django serves JSON and the admin; it needs almost nothing |
+| Content-Security-Policy | `default-src 'none'`, scripts and styles from `'self'` (plus a nonce when a template uses one), `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self' https://accounts.google.com` | Django serves JSON and the admin; it needs almost nothing |
 | X-Content-Type-Options | `nosniff` | Stops a browser guessing a type for an upload |
 | X-Frame-Options | `DENY` | Same as `frame-ancestors 'none'`, for old browsers |
 | Referrer-Policy | `same-origin` | URLs carry display IDs |
@@ -21,9 +21,9 @@ Django adds a CSP nonce to the header only when a template uses it, so JSON resp
 The React app's HTML is served by whatever hosts it (hosting is still open, D-007), so that host must send a policy for the HTML. Start from:
 
 ```
-default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;
-font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none';
-form-action 'self'; object-src 'none'
+default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:;
+font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none';
+form-action 'self' https://accounts.google.com; object-src 'none'
 ```
 
 Add `blob:` to `media-src` only if evidence preview needs it. Do not add `'unsafe-inline'` or `'unsafe-eval'`. If the app and the API are on different origins, `connect-src` must name the API origin, and that origin must be in `CSRF_TRUSTED_ORIGINS`.
