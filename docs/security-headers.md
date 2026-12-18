@@ -6,7 +6,7 @@ What the API sends and enforces (TASKS M1-16, SEC §8). Tests: `tests/security/t
 
 | Header | Value | Why |
 | --- | --- | --- |
-| Content-Security-Policy | `default-src 'none'`, scripts and styles from `'self'` (plus a nonce when a template uses one), `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self' https://accounts.google.com` | Django serves JSON and the admin; it needs almost nothing |
+| Content-Security-Policy | `default-src 'none'`, scripts and styles from `'self'` (plus a nonce when a template uses one), `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'` | Django serves JSON and the admin; it needs almost nothing |
 | X-Content-Type-Options | `nosniff` | Stops a browser guessing a type for an upload |
 | X-Frame-Options | `DENY` | Same as `frame-ancestors 'none'`, for old browsers |
 | Referrer-Policy | `same-origin` | URLs carry display IDs |
