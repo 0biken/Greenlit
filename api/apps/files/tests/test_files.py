@@ -372,11 +372,11 @@ def test_an_unreachable_scanner_retries_and_never_releases_the_file(
 # --- Production configuration -----------------------------------------------------------------
 
 
-def test_outside_development_the_stub_scanner_and_local_storage_are_refused(settings):
+def test_outside_development_local_storage_is_refused_and_the_stub_scanner_warns(settings):
     settings.DEBUG = False
     settings.MALWARE_SCANNER, settings.FILE_STORAGE_BACKEND = "stub", "local"
     assert {e.id for e in checks.production_file_handling(None)} == {
-        "greenlit.E002",
+        "greenlit.W002",
         "greenlit.E003",
     }
     settings.MALWARE_SCANNER, settings.FILE_STORAGE_BACKEND = "clamav", "s3"

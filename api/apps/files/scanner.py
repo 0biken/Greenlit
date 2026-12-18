@@ -2,8 +2,8 @@
 
 `MALWARE_SCANNER = "clamav"` talks to a ClamAV daemon (CLAMAV_HOST, CLAMAV_PORT). `"stub"` is for
 development and tests only: it flags the standard EICAR test file and `TEST_MARKER`, so the
-infected path can be exercised without ClamAV. Outside development the project refuses to start
-with the stub (check greenlit.E002).
+infected path can be exercised without ClamAV. Outside development the project warns at startup
+when the stub is in use (check greenlit.W002).
 """
 
 from typing import IO
