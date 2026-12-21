@@ -138,3 +138,16 @@ class SessionAbsoluteLimitMiddleware:
             if expired:
                 logout(request)
         return self.get_response(request)
+
+
+class PublicHostMiddleware:
+    """Present the frontend's host to Django when requests arrive through a rewriting proxy."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        host = getattr(settings, "PUBLIC_HOST", "")
+        if host:
+            request.META["HTTP_HOST"] = host
+        return self.get_response(request)
