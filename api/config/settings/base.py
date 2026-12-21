@@ -284,6 +284,11 @@ HEADLESS_FRONTEND_URLS = {
 # Where the client IP comes from for sign-in limits; matches NUM_PROXIES for the API throttles.
 ALLAUTH_TRUSTED_PROXY_COUNT = env.int("NUM_PROXIES", default=0)
 
+# When a frontend host (e.g. Vercel) rewrites requests to this API, the browser-visible host arrives in
+# X-Forwarded-Host. Trusting it makes allauth build OAuth callback URLs on the frontend origin, so the
+# session cookie and the callback share a host. The host must still be in DJANGO_ALLOWED_HOSTS.
+USE_X_FORWARDED_HOST = env.bool("USE_X_FORWARDED_HOST", default=False)
+
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Greenlit"
 # Roles that must set up an authenticator app before using an organisation (SEC §3).
