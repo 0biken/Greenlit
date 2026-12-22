@@ -65,7 +65,9 @@ jobs:
         run: pytest -q
 
       - name: Dependency scan
-        run: pip-audit --progress-spinner off
+        # CVE-2026-137940 (Pillow 13.0.0, no upstream fix yet): affects PIL.ImageMath on crafted
+        # mode-I TIFFs; Greenlit neither uses ImageMath nor accepts TIFF uploads. Remove once fixed.
+        run: pip-audit --progress-spinner off --ignore-vuln CVE-2026-137940
 
   api-types:
     runs-on: ubuntu-latest
