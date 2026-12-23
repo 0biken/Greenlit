@@ -148,12 +148,21 @@ export async function auth(path: string, options?: Omit<Options, 'noOrg'>): Prom
     errors?: AuthErrorItem[]
   }
   const flows = body.data?.flows ?? []
+  const pending = flows.find((f) => f.is_pending)?.id ?? null
+  let errors = body.errors ?? []
+  if (!response.ok && errors.length === 0 && !pending) {
+    if (response.status >= 500) {
+      errors = [{ message: 'Something went wrong on the server. Please try again in a moment.', code: 'server_error' }]
+    } else if (response.status === 401 && flows.some((f) => f.id === 'reauthenticate' || f.id === 'mfa_reauthenticate')) {
+      errors = [{ message: 'Please sign in again to confirm your identity before making this change.', code: 'reauthenticate' }]
+    }
+  }
   return {
     status: response.status,
     authenticated: Boolean(body.meta?.is_authenticated) && response.ok,
-    pending: flows.find((f) => f.is_pending)?.id ?? null,
+    pending,
     flows,
-    errors: body.errors ?? [],
+    errors,
     data: body.data,
     meta: body.meta ?? {},
   }

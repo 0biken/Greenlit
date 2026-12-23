@@ -268,6 +268,8 @@ ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_RATE_LIMITS = {"login_failed": "5/15m/ip,5/15m/key"}
 # Recovery never reveals whether an email is registered; the link works for 30 minutes.
 ACCOUNT_PREVENT_ENUMERATION = True
+# Give users 15 minutes after sign-in to finish enrolling 2FA without hitting reauthentication.
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 15 * 60
 # allauth has no setting of its own for this; its reset links use Django's token generator.
 PASSWORD_RESET_TIMEOUT = 30 * 60
 # Changing a password makes Django reject every other session (its hash no longer matches).
