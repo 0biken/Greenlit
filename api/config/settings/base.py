@@ -343,6 +343,13 @@ AI_PROVIDER = env("AI_PROVIDER", default="apps.ai.providers.StubProvider")
 # Set AI_PROVIDER=apps.ai.providers.GeminiProvider and GEMINI_API_KEY in api/.env to use Gemini.
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-flash-latest")
+# SandBase (OpenAI-compatible) is another D-008 candidate. Set AI_PROVIDER to
+# apps.ai.providers.SandbaseProvider and SANDBASE_API_KEY in api/.env to use it. D-008 is still
+# open: confirm the model's terms exclude training and keep data briefly, and never send customer
+# data to a free tier (PRD AI-05, SEC §10).
+SANDBASE_API_KEY = env("SANDBASE_API_KEY", default="")
+SANDBASE_MODEL = env("SANDBASE_MODEL", default="deepseek/deepseek-v4.1-flash:free")
+SANDBASE_BASE_URL = env("SANDBASE_BASE_URL", default="https://api.sandbase.ai/v1")
 AI_REQUEST_TIMEOUT_SECONDS = env.int("AI_REQUEST_TIMEOUT_SECONDS", default=60)
 AI_TOKENS_PER_CREDIT = env.int("AI_TOKENS_PER_CREDIT", default=1000)
 AI_DEFAULT_ALLOWANCE = env.int("AI_DEFAULT_ALLOWANCE", default=2000)  # credits a month

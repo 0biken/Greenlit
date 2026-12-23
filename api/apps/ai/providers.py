@@ -421,6 +421,74 @@ class GeminiProvider:
         return Reply(text, self.model, usage.get("promptTokenCount", 0), tokens_out)
 
 
+class SandbaseProvider:
+    """SandBase's OpenAI-compatible chat completions API, an alternative to Gemini for D-008.
+
+    Only the prompt, the schema inside it and the request's images (inline, each after its label)
+    are sent: no tools, no stored files. The key comes from `SANDBASE_API_KEY`, the model from
+    `SANDBASE_MODEL` and the endpoint from `SANDBASE_BASE_URL`. The model reads text and images but
+    not video, so a request that carries a recording is refused rather than sent blind. Errors carry
+    the status code and never the reply body, which can echo document text.
+
+    D-008 is still open: before this is used in production, confirm the model's business terms
+    exclude training on prompts and outputs and keep data only briefly (PRD AI-05, SEC §10). A free
+    or unpaid tier must never receive customer data.
+    """
+
+    def __init__(self) -> None:
+        self.model = settings.SANDBASE_MODEL
+        self.key = settings.SANDBASE_API_KEY
+        self.url = settings.SANDBASE_BASE_URL.rstrip("/") + "/chat/completions"
+
+    def complete(self, request: Request) -> Reply:
+        if not self.key:
+            raise ProviderUnavailable("SANDBASE_API_KEY is not set.")
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt(request)}]
+        for media in request.images:
+            if media.mime.startswith("video/"):
+                raise ProviderUnavailable("SandBase cannot read video.")
+            # Each image follows its label, so the model can name it in its reply.
+            content.append({"type": "text", "text": f"Image {media.label}:"})
+            data = base64.b64encode(media.data).decode("ascii")
+            content.append(
+                {"type": "image_url", "image_url": {"url": f"data:{media.mime};base64,{data}"}}
+            )
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": content}],
+            # The schema is in the prompt; ask for JSON so the reply parses. No tools.
+            "response_format": {"type": "json_object"},
+            "temperature": 0.2,
+        }
+        try:
+            response = requests.post(
+                self.url,
+                headers={"Authorization": f"Bearer {self.key}"},
+                json=body,
+                timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+            )
+        except requests.RequestException as exc:
+            raise ProviderUnavailable(
+                f"SandBase could not be reached ({type(exc).__name__})."
+            ) from exc
+        if response.status_code != 200:
+            raise ProviderUnavailable(f"SandBase answered {response.status_code}.")
+        try:
+            data = response.json()
+            text = data["choices"][0]["message"]["content"]
+            usage = data.get("usage", {})
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise ProviderUnavailable("SandBase sent a reply that could not be read.") from exc
+        if not isinstance(text, str):
+            raise ProviderUnavailable("SandBase sent a reply that could not be read.")
+        return Reply(
+            text,
+            self.model,
+            usage.get("prompt_tokens", 0),
+            usage.get("completion_tokens", 0),
+        )
+
+
 @cache
 def _provider(path: str) -> Provider:
     return import_string(path)()
