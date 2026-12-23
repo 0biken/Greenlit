@@ -2,6 +2,8 @@ import '@fontsource-variable/google-sans-flex/wght.css'
 import '@fontsource-variable/google-sans-code/wght.css'
 import './design/tokens.css'
 import './design/base.css'
+// Ahead of components.css so our sheet rules win.
+import './design/vaul.css'
 import './design/components.css'
 import './design/patterns.css'
 import './design/forms.css'
