@@ -1,0 +1,118 @@
+# Manual live SandBase verification workflow (Backlog P1-1).
+# Runs F1 (requirements) and F3 (screens) against live SandBase and reports token
+# usage per feature. F6 (bug from a recording) is left out on purpose: SandBase
+# reads text and images only, so SandbaseProvider refuses video.
+#
+# Required repository / environment secret:
+#   SANDBASE_API_KEY   SandBase API key (do not reuse a key shared in plain text)
+#
+# D-008 is still open: do not run this against a free tier or any key tied to an
+# account that may train on or retain prompts (PRD AI-05, SEC section 10).
+
+name: Live AI Check (SandBase)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: SandBase model name
+        type: string
+        default: deepseek/deepseek-v4.1-flash:free
+
+permissions:
+  contents: read
+
+jobs:
+  live-sandbase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate SANDBASE_API_KEY
+        env:
+          SANDBASE_API_KEY: ${{ secrets.SANDBASE_API_KEY }}
+        run: |
+          if [ -z "$SANDBASE_API_KEY" ]; then
+            echo "::error::Set SANDBASE_API_KEY in GitHub Secrets before running this workflow."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+
+      - run: pip install -r api/requirements.txt
+
+      - name: Smoke-test SandBase across F1 and F3
+        working-directory: api
+        env:
+          DJANGO_SECRET_KEY: ci-live-ai-check-not-a-secret
+          DATABASE_URL: sqlite:///live-ai-check.db
+          AI_PROVIDER: apps.ai.providers.SandbaseProvider
+          SANDBASE_API_KEY: ${{ secrets.SANDBASE_API_KEY }}
+          SANDBASE_MODEL: ${{ inputs.model }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.local")
+          import django
+
+          django.setup()
+
+          from apps.ai.providers import Media, Request, SandbaseProvider
+
+          provider = SandbaseProvider()
+          root = Path("..") / "tests" / "ai_eval"
+          prd = (root / "prds" / "01-marketplace-checkout.md").read_text(encoding="utf-8")
+          shot = (root / "screenshots" / "marketplace" / "cart.png").read_bytes()
+
+          checks = [
+              (
+                  "F1_requirements",
+                  Request(
+                      feature="draft_requirements",
+                      instructions="Extract clear, testable requirements as JSON.",
+                      document=prd,
+                      existing="",
+                      schema={"type": "object", "properties": {"items": {"type": "array"}}},
+                  ),
+              ),
+              (
+                  "F3_screens",
+                  Request(
+                      feature="draft_screen_ideas",
+                      instructions="List test ideas for screen S1 as JSON.",
+                      document="Screen S1: Marketplace cart.",
+                      existing="",
+                      schema={"type": "object", "properties": {"ideas": {"type": "array"}}},
+                      images=(Media(label="S1", mime="image/png", data=shot),),
+                  ),
+              ),
+          ]
+
+          summary = []
+          for name, req in checks:
+              reply = provider.complete(req)
+              json.loads(reply.text)  # verify valid JSON
+              row = {
+                  "check": name,
+                  "model": reply.model,
+                  "tokens_in": reply.tokens_in,
+                  "tokens_out": reply.tokens_out,
+                  "cost_usd": reply.cost_usd,
+              }
+              summary.append(row)
+              print(json.dumps(row))
+
+          Path("live-ai-report.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-sandbase-report
+          path: api/live-ai-report.json

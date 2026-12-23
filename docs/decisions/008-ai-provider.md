@@ -13,7 +13,8 @@ The code already has `StubProvider` (tests, default) and `GeminiProvider` (devel
 1. Gemini (Google), already integrated.
 2. Claude (Anthropic).
 3. GPT (OpenAI).
-4. Two providers behind the same client, for fallback (ARCH).
+4. SandBase (OpenAI-compatible gateway), integrated as `SandbaseProvider`. Text and images only, no video. Terms, retention and the free-vs-paid distinction still need review before customer data is sent (AI-05).
+5. Two providers behind the same client, for fallback (ARCH).
 
 ## Decision (proposed)
 
