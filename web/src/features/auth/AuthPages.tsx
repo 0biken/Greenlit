@@ -388,6 +388,11 @@ export function EnrolTotp() {
     )
   }
 
+  const needsReauth =
+    result?.status === 401 &&
+    (result.flows.some((f) => f.id === 'reauthenticate' || f.id === 'mfa_reauthenticate') ||
+      result.errors.some((e) => e.code === 'reauthenticate'))
+
   return (
     <AuthLayout
       title="Set up two-step verification"
@@ -404,6 +409,14 @@ export function EnrolTotp() {
             Can't scan it? Enter this key: <span>{setup.secret}</span>
           </p>
           <FormError message={formError} />
+          {needsReauth ? (
+            <Link
+              to={`/sign-in?next=${encodeURIComponent(`/two-step/setup?next=${encodeURIComponent(safeNext(params.get('next')))}`)}`}
+              className="btn btn-secondary"
+            >
+              Sign in again to continue
+            </Link>
+          ) : null}
           <Field
             label="Code from the app"
             name="code"
