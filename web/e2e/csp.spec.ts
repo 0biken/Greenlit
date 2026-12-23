@@ -1,0 +1,75 @@
+// The production build under the production security headers. The dev server sends no CSP, so
+// only this shows what the policy blocks. Run `pnpm build` first.
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
+
+const web = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const dist = path.join(web, 'dist')
+const ORIGIN = 'https://greenlit.test'
+
+type Header = { key: string; value: string }
+const vercel = JSON.parse(readFileSync(path.join(web, 'vercel.json'), 'utf8'))
+const headers = Object.fromEntries((vercel.headers[0].headers as Header[]).map((h) => [h.key, h.value]))
+
+// Reduced motion keeps the landing page's 3D scene off: it is slow without a GPU.
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } })
+test.skip(!existsSync(path.join(dist, 'index.html')), 'run `pnpm build` first')
+test.describe.configure({ timeout: 180_000 })
+const rendered = (page: Page) => expect(page.locator('h1')).toBeVisible({ timeout: 60_000 })
+
+async function serveBuild(page: Page) {
+  await page.route(`${ORIGIN}/**`, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    // Signed out: enough of the API for the public pages.
+    if (pathname.startsWith('/_allauth/')) {
+      return route.fulfill({ status: 401, json: { status: 401, data: { flows: [] }, meta: {} } })
+    }
+    const file = path.join(dist, pathname)
+    const found = existsSync(file) && statSync(file).isFile()
+    await route.fulfill({ path: found ? file : path.join(dist, 'index.html'), headers })
+  })
+}
+
+test.beforeEach(async ({ page }) => {
+  await serveBuild(page)
+})
+
+test('a dark-mode visitor gets the dark theme without a blocked script', async ({ page }) => {
+  await page.addInitScript(() => {
+    const blocked: string[] = []
+    Object.assign(window, { blockedScripts: blocked })
+    document.addEventListener('securitypolicyviolation', (e) => {
+      if (e.effectiveDirective.startsWith('script-src')) blocked.push(e.blockedURI)
+    })
+  })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(`${ORIGIN}/`)
+  await rendered(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await page.evaluate(() => (window as unknown as { blockedScripts: string[] }).blockedScripts)).toEqual([])
+})
+
+for (const width of [375, 1024]) {
+  test(`the home page does not scroll sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`${ORIGIN}/`)
+    await rendered(page)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBe(0)
+  })
+}
+
+test('the drawer library styles apply to bottom sheets', async ({ page }) => {
+  await page.goto(`${ORIGIN}/`)
+  await rendered(page)
+  const touchAction = await page.evaluate(() => {
+    const el = document.body.appendChild(document.createElement('div'))
+    el.setAttribute('data-vaul-drawer', '')
+    return getComputedStyle(el).touchAction
+  })
+  expect(touchAction).toBe('none')
+})

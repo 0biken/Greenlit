@@ -107,6 +107,8 @@
   top: var(--space-3);
   z-index: 20;
   padding-inline: var(--space-4);
+  /* The pill's background layer starts scaled wider than the pill; keep it from widening the page. */
+  overflow-x: clip;
 }
 .landing-pill {
   position: relative;
