@@ -3,14 +3,15 @@
 `staff.OrgUsageRollup` and `staff.OrgFeatureFlag` hold one row per organisation but key it by
 `target_org_id`, outside row-level security, so operators can see every organisation at once.
 Any tenant-facing code that read them would see every organisation's usage and flags, so only
-the staff app and the flag resolver may import them.
+the staff app and the flag resolver may import them. `staff.BetaApplication` holds the contact
+details of people who applied for the beta, which no tenant-facing code has a reason to read.
 """
 
 import ast
 from pathlib import Path
 
 APPS = Path(__file__).resolve().parents[2] / "api" / "apps"
-STAFF_ONLY_MODELS = {"OrgUsageRollup", "OrgFeatureFlag"}
+STAFF_ONLY_MODELS = {"OrgUsageRollup", "OrgFeatureFlag", "BetaApplication"}
 ALLOWED = {
     APPS / "core" / "flags.py",  # reads one organisation's overrides, by its own org ID
 }

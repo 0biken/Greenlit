@@ -9,6 +9,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class OrgUsageRollup(models.Model):
@@ -51,3 +52,34 @@ class OrgFeatureFlag(models.Model):
                 fields=["target_org_id", "flag"], name="one_flag_override_per_org"
             )
         ]
+
+
+class BetaTeamType(models.TextChoices):
+    AGENCY = "agency", "Agency or studio"
+    IN_HOUSE = "in_house", "In-house team"
+    OTHER = "other", "Something else"
+
+
+class BetaApplication(models.Model):
+    """One request to join the beta, sent from the public /beta page.
+
+    Applicants have no account and no organisation, so this is a platform table: no `org_id`,
+    no row-level security, and read only by staff in Django admin.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    company = models.CharField(max_length=160)
+    team_type = models.CharField(max_length=16, choices=BetaTeamType.choices)
+    note = models.TextField(blank=True, max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="one_beta_application_per_email")
+        ]
+
+    def __str__(self) -> str:
+        # An ID, not a name: Django admin copies this into messages and page titles.
+        return f"Beta application {self.pk}"

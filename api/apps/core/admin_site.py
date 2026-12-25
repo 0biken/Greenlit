@@ -155,6 +155,11 @@ class AuditedModelAdmin(admin.ModelAdmin):
             target_org_id=getattr(obj, "org_id", None),
         )
 
+    def log_deletions(self, request: HttpRequest, queryset: Any) -> Any:
+        # What Django calls for one delete and for "delete selected". Its own version writes to
+        # django_admin_log, which the app's database role may not touch.
+        return [self.log_deletion(request, obj, "") for obj in queryset]
+
     def history_view(
         self, request: HttpRequest, object_id: str, extra_context: dict[str, Any] | None = None
     ) -> HttpResponse:

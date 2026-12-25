@@ -44,3 +44,9 @@ class UploadThrottle(UserThrottle):
 
 class AiJobThrottle(OrgThrottle):
     scope = "ai_job"
+
+
+class BetaApplyThrottle(IpThrottle):
+    """The public beta form: anyone may post it, so one address gets only a few tries."""
+
+    scope = "beta_apply"

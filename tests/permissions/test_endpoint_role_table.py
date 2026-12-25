@@ -722,7 +722,8 @@ def test_without_an_organisation_or_membership_it_is_not_found(route, view_cls, 
 def test_anonymous_callers_only_reach_public_endpoints(route, view_cls):
     response = Client().get(url_for(route))
     if declared(view_cls) == "public":
-        assert response.status_code == 200
+        # A public form takes a POST and has nothing to read.
+        assert response.status_code == (200 if "get" in methods_of(view_cls) else 405)
     elif declared(view_cls) == "token":
         # A share-link route asks for no sign-in; without a valid token there is nothing there.
         assert response.status_code == 404

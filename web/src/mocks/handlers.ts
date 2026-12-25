@@ -28,6 +28,11 @@ const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random
 
 /** Sample versions of the Inbox, dashboard, release, retest and sign-off endpoints. */
 export const sampleHandlers = [
+  http.post('/api/beta/applications/', async () => {
+    await wait()
+    return HttpResponse.json({ received: true }, { status: 201 })
+  }),
+
   http.get('/api/inbox/', async ({ request }) => {
     await wait()
     const snoozed = new URL(request.url).searchParams.get('snoozed') === '1'
