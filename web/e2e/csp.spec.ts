@@ -73,3 +73,14 @@ test('the drawer library styles apply to bottom sheets', async ({ page }) => {
   })
   expect(touchAction).toBe('none')
 })
+
+test('the beta page shows its photographs', async ({ page }) => {
+  await page.goto(`${ORIGIN}/beta`)
+  await rendered(page)
+  const photos = page.locator('main img')
+  await expect(photos).toHaveCount(4)
+  for (const photo of await photos.all()) {
+    await photo.scrollIntoViewIfNeeded()
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  }
+})

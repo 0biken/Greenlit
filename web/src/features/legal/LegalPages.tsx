@@ -82,6 +82,11 @@ export function PrivacyPage() {
             reports).
           </li>
           <li>
+            <strong>Beta applications:</strong> the name, work email, company, team type and note you send on the{' '}
+            <Link to="/beta">beta page</Link>. We use them only to decide on your application and contact you about it.
+            Email privacy@greenlit.app to have them deleted.
+          </li>
+          <li>
             <strong>Operational logs:</strong> audit trail events (who changed a record and when) and delivery status
             events (bounces/complaints from our transactional email provider).
           </li>

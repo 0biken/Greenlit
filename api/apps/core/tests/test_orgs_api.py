@@ -385,6 +385,13 @@ def test_project_keys_are_unique_within_an_organisation(team):
     assert create_project(signed_in(owner), org, key="TOOLONGKEY").status_code == 400
 
 
+@pytest.mark.parametrize("key", ["BETA", "inbox", "Staff", "terms"])
+def test_a_project_key_cannot_be_the_name_of_a_page(team, key):
+    org, owner, _, _ = team
+    as_app_role()
+    assert create_project(signed_in(owner), org, key=key).status_code == 400
+
+
 def test_two_organisations_can_use_the_same_project_key(team):
     org, owner, _, _ = team
     other_owner = new_user("other-owner@example.com")
