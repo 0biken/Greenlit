@@ -11,7 +11,9 @@ import {
   useProjectDetail,
   useProjects,
   useRemoveMember,
+  useRestoreTrash,
   useRevokeInvite,
+  useTrash,
   useUpdateMe,
   useUpdateProject,
   type Member,
@@ -27,7 +29,7 @@ import { useForgetSession } from '../auth/session'
 import './settings.css'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
-type SettingsSection = 'members' | 'projects' | 'ai-usage' | 'profile'
+type SettingsSection = 'members' | 'projects' | 'ai-usage' | 'trash' | 'profile'
 
 export function SettingsPage() {
   const { section } = useParams<{ section?: string }>()
@@ -35,7 +37,9 @@ export function SettingsPage() {
   const canManageMembers = can(membership.role, 'manage_members')
   const canEditProjects = can(membership.role, 'create_project')
   const active: SettingsSection =
-    section === 'projects' || section === 'ai-usage' || section === 'profile' ? section : 'members'
+    section === 'projects' || section === 'ai-usage' || section === 'trash' || section === 'profile'
+      ? section
+      : 'members'
 
   const members = useMembers()
   const invites = useInvites(canManageMembers)
@@ -51,6 +55,7 @@ export function SettingsPage() {
     { key: 'members', label: 'Members', to: '/settings/members', visible: true },
     { key: 'projects', label: 'Projects', to: '/settings/projects', visible: canEditProjects },
     { key: 'ai-usage', label: 'AI usage', to: '/settings/ai-usage', visible: true },
+    { key: 'trash', label: 'Trash', to: '/settings/trash', visible: canManageMembers },
     { key: 'profile', label: 'Profile', to: '/settings/profile', visible: true },
   ]
 
@@ -203,6 +208,7 @@ export function SettingsPage() {
         ) : null}
         {active === 'projects' && canEditProjects ? <ProjectSettingsSection /> : null}
         {active === 'ai-usage' ? <AiUsageSection orgName={membership.organisation.name} /> : null}
+        {active === 'trash' && canManageMembers ? <TrashSection /> : null}
         {active === 'profile' ? <ProfileSection /> : null}
       </div>
 
@@ -494,6 +500,63 @@ function ProjectSettingsForm({ project }: { project: ProjectDetail }) {
         ) : null}
       </div>
     </form>
+  )
+}
+
+function TrashSection() {
+  const trash = useTrash(true)
+  const restore = useRestoreTrash()
+  const err = serverMessage(restore.error)
+
+  return (
+    <section aria-labelledby="trash-h">
+      <h2 id="trash-h" className="overline dash-h">
+        Recently deleted (30-day recovery)
+      </h2>
+      {err ? (
+        <p className="field-error settings-banner" role="alert">
+          {err}
+        </p>
+      ) : null}
+      {trash.isPending ? (
+        <SkeletonRows rows={3} />
+      ) : trash.isError ? (
+        <ErrorState message="Couldn't load deleted items." onRetry={() => trash.refetch()} />
+      ) : !trash.data.length ? (
+        <p className="faint">Trash is empty. Deleted projects and defects stay here for 30 days before permanent purge.</p>
+      ) : (
+        <ul className="ledger settings-list">
+          {trash.data.map((item) => (
+            <li key={`${item.kind}-${item.id}`} className="ledger-row">
+              <span className="ledger-margin">{item.kind}</span>
+              <span className="ledger-body settings-member-row">
+                <span className="settings-member-info">
+                  <span className="settings-member-name">
+                    <span className="mono">{item.display_id}</span> · {item.title}
+                  </span>
+                  <span className="faint small">
+                    Purges{' '}
+                    {new Date(item.purge_at).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  disabled={restore.isPending}
+                  onClick={() => restore.mutate({ kind: item.kind, id: item.id })}
+                >
+                  Restore
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

@@ -39,6 +39,7 @@ import type { components } from './schema'
 export type Me = components['schemas']['Me']
 export type AiUsage = components['schemas']['AiUsage']
 export type SearchResult = components['schemas']['SearchResult']
+export type TrashItem = components['schemas']['TrashItem']
 export type ProjectMetrics = components['schemas']['ProjectMetrics']
 export type Project = components['schemas']['Project']
 export type Member = components['schemas']['Member']
@@ -60,6 +61,7 @@ const org = () => getCurrentOrg() ?? '-'
 export const keys = {
   me: ['me'] as const,
   aiUsage: () => ['org', org(), 'ai-usage'] as const,
+  trash: () => ['org', org(), 'trash'] as const,
   search: (q: string) => ['org', org(), 'search', q] as const,
   projects: () => ['org', org(), 'projects'] as const,
   projectMetrics: (key: string) => ['org', org(), 'project', key, 'metrics'] as const,
@@ -114,6 +116,21 @@ export function useUpdateMe() {
 
 export const useAiUsage = () =>
   useQuery({ queryKey: keys.aiUsage(), queryFn: () => api<AiUsage>('/api/ai/usage/') })
+
+export const useTrash = (enabled = true) =>
+  useQuery({ queryKey: keys.trash(), queryFn: () => api<TrashItem[]>('/api/trash/'), enabled })
+
+export function useRestoreTrash() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { kind: TrashItem['kind']; id: string }) =>
+      api('/api/trash/restore/', { method: 'POST', body }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.trash() })
+      void qc.invalidateQueries({ queryKey: keys.projects() })
+    },
+  })
+}
 
 export const useSearch = (q: string) => {
   const trimmed = q.trim()

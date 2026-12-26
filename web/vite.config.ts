@@ -8,6 +8,29 @@ const API = process.env.API_ORIGIN ?? 'http://localhost:8000'
 export default defineConfig(({ command }) => ({
   // The mock worker is served in development only; builds never ship it.
   plugins: [react(), ...(command === 'serve' ? [msw({ mode: 'worker-only' })] : [])],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Split stable vendor libraries out of the app shell for faster loads from Lagos/London (M9-04).
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 30 },
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router)[\\/]/,
+              priority: 20,
+            },
+            { name: 'vendor-query', test: /[\\/]node_modules[\\/]@tanstack[\\/]/, priority: 15 },
+            {
+              name: 'vendor-ui',
+              test: /[\\/]node_modules[\\/](@radix-ui|lucide-react|vaul)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     // Same origin as the API in development, so session and CSRF cookies just work.
     proxy: {
