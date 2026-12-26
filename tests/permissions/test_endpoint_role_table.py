@@ -384,8 +384,8 @@ def _org_with_a_member_of_each_role():
         return str(defect.display_no)
 
     def fresh_deleted_defect() -> str:
-        with org_scope(org.id, owner.id):
-            d = create_defect(project, owner, title="Deleted for restore test")
+        with org_scope(org.id):
+            d = create_defect(project, users[Role.OWNER.value], title="Deleted for restore test")
             d.delete()
         return str(d.pk)
 
