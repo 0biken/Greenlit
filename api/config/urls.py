@@ -23,6 +23,7 @@ from apps.requirements import views as requirement_views
 from apps.runs import views as run_views
 from apps.screens import views as screen_views
 from apps.sources import views as source_views
+from apps.staff import beta as beta_views
 from apps.staff import views as staff_views
 
 urlpatterns = [
@@ -34,6 +35,7 @@ urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/csrf/", csrf, name="csrf"),
     path("api/flags/", flags, name="flags"),
+    path("api/beta/applications/", beta_views.apply, name="beta-apply"),
     path("api/me/", me, name="me"),
     path("api/me/export/", views_export.export_me, name="me-export"),
     path("api/me/delete/", views_export.delete_me, name="me-delete"),

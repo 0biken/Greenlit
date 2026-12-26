@@ -9,6 +9,7 @@ import { Gate, SignedInOnly } from './Gate'
 import { StaffGate } from '../features/staff/StaffGate'
 import { StaffShell } from '../features/staff/StaffShell'
 import {
+  BetaPage,
   CaseDrafts,
   CasePage,
   ChangesPage,
@@ -66,6 +67,8 @@ function page(node: ReactNode) {
 
 // URLs use display IDs and project keys: /hube, /hube/releases/2.4.1 (DATA §4).
 export const router = createBrowserRouter([
+  // Apply for the private beta: public, signed in or not.
+  { path: '/beta', element: page(<BetaPage />) },
   // Public legal & security pages (M9-10)
   { path: '/privacy', element: page(<PrivacyPage />) },
   { path: '/terms', element: page(<TermsPage />) },

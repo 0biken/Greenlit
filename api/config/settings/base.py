@@ -150,6 +150,7 @@ REST_FRAMEWORK = {
         "org": "3000/min",
         "upload": "120/hour",  # per user; used by the file service
         "ai_job": "60/hour",  # per organisation; used by AI drafting
+        "beta_apply": "5/hour",  # per address; the public beta form
     },
     "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
 }

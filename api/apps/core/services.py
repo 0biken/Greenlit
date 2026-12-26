@@ -37,6 +37,11 @@ PROJECT_KEY_RE = re.compile(r"^[A-Za-z]{2,6}$")
 RESERVED_SLUGS = frozenset(
     {"admin", "api", "accounts", "static", "www", "app", "help", "support", "new", "settings"}
 )
+# A project's page is /<key>, so a key that is also one of the web app's own pages (router.tsx)
+# would hide the project behind that page. Only words that fit PROJECT_KEY_RE matter.
+RESERVED_PROJECT_KEYS = frozenset(
+    {"ADMIN", "API", "BETA", "FILES", "INBOX", "STAFF", "STATIC", "TERMS"}
+)
 
 
 class ServiceError(Exception):
@@ -205,6 +210,8 @@ def create_project(
         raise ServiceError("Give the project a name.")
     if not PROJECT_KEY_RE.match(key):
         raise ServiceError("The project key is 2 to 6 letters.")
+    if key in RESERVED_PROJECT_KEYS:
+        raise ServiceError("Greenlit uses that word for one of its own pages. Pick another key.")
     if Project.all_objects.filter(org_id=creator.org_id, key=key).exists():
         raise ServiceError("That project key is already used in this organisation.")
 

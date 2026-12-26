@@ -197,6 +197,11 @@ place the system gets louder, and it still uses the app's parts: the real `.btn`
 - **Header.** A sticky pill that tightens and takes a solid surface and hairline once the page moves.
 - Breakpoints are 640 px and 1024 px. Side padding is `--page-pad`, or `--page-pad-phone` under 640 px.
 
+**Beta page** (`/beta`, `web/src/features/beta/`). Same canvas, type, buttons and footer, led by photographs
+instead of the hero object: no gradients and no 3D. Photographs are self-hosted (the security policy allows
+no other source), 18 px corners, no captions; sources and rules are in `photos/CREDITS.md`. The hero photo is
+uncovered once on load; nothing else moves. It states no price, length or number of places until those are decided.
+
 ## 11. Voice in the UI
 Plain words, sentence case, no exclamation marks. Buttons are verbs ("Sign off release",
 "Report a bug"). Status words are fixed in `web/src/design/StatusChip.tsx`: Passed, Failed, Blocked,

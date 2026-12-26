@@ -1,0 +1,255 @@
+/* The public beta page. Canvas, type and buttons come from landing.css; this file only lays out
+   the photographs and the form. No gradients here, and green stays reserved for status. */
+
+.beta ::selection {
+  background: var(--primary);
+  color: var(--fg-on-primary);
+}
+.beta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-4);
+}
+.beta-header .btn {
+  margin-right: -20px; /* the quiet button's own padding: its word lines up with the page edge */
+}
+.beta-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+.beta-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-2xl);
+  background: var(--surface-2);
+}
+
+/* ---------- hero: words across the top, the photograph under them ---------- */
+.beta-hero {
+  padding-top: var(--space-8);
+}
+.beta-hero-words {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  column-gap: 72px;
+  align-items: end;
+}
+.beta-h1 {
+  margin-top: 0;
+  font-size: clamp(44px, 5.6vw, 76px);
+  text-wrap: balance;
+}
+.beta-lead {
+  font-size: var(--text-lead);
+  line-height: 1.55;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+.beta-hero-side .btn {
+  margin-top: var(--space-6);
+}
+.beta-hero-photo {
+  margin-top: var(--space-12);
+  aspect-ratio: 2 / 1;
+  /* Uncovered once, on load, from a photograph that is already mostly showing. */
+  animation: beta-uncover 900ms var(--ease-out) 80ms both;
+}
+@keyframes beta-uncover {
+  from {
+    clip-path: inset(0 0 38% 0 round var(--radius-2xl));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--radius-2xl));
+  }
+}
+
+/* ---------- who it is for ---------- */
+.beta-h2 {
+  margin-top: 0;
+  max-width: 18ch;
+}
+.beta-who {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+.beta-who-photo {
+  height: 420px;
+  margin-bottom: var(--space-5);
+}
+
+.beta-who-table {
+  object-position: 50% 0; /* leaves out the dark shoulder in the bottom corner */
+}
+
+/* ---------- how it works ---------- */
+.beta-next {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 72px;
+  align-items: center;
+}
+.beta-next-photo {
+  aspect-ratio: 1 / 1.05;
+}
+.beta-steps {
+  list-style: none;
+  padding: 0;
+  margin-top: var(--space-10);
+}
+.beta-steps li {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.beta-steps .landing-h3 {
+  margin-top: 0;
+}
+.beta-step-no {
+  font-size: var(--text-h4);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+
+/* ---------- apply ---------- */
+#apply {
+  scroll-margin-top: 0;
+}
+.beta-apply {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 72px;
+  align-items: start;
+}
+.beta-card {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+}
+.beta-form {
+  display: grid;
+  gap: var(--space-5);
+}
+.beta-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.beta-form .input {
+  min-height: var(--tap-min);
+}
+.beta-form .segment span {
+  height: var(--tap-min);
+}
+.beta-form legend {
+  padding-inline: 0; /* the browser insets a legend by 2px */
+}
+.beta-team-error {
+  flex-basis: 100%;
+}
+.beta-submit {
+  justify-self: start;
+}
+.beta-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.beta-done-title {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-snug);
+  outline: none;
+}
+.beta-done strong {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.beta-done {
+  animation: beta-arrive 240ms var(--ease-out);
+}
+@keyframes beta-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.landing-footer-credit {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+.beta .landing-footer-inner {
+  flex-wrap: wrap;
+}
+
+/* ---------- tablets ---------- */
+@media (max-width: 1023.98px) {
+  .beta-hero-words,
+  .beta-next,
+  .beta-apply {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-8);
+  }
+  .beta-lead {
+    max-width: 52ch;
+  }
+  .beta-next-photo {
+    aspect-ratio: 3 / 2;
+  }
+  .beta-who {
+    gap: var(--space-6);
+  }
+  .beta-who-photo {
+    height: 320px;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 639.98px) {
+  .beta-hero {
+    padding-top: var(--space-4);
+  }
+  .beta-hero-photo {
+    margin-top: var(--space-8);
+    aspect-ratio: 4 / 3;
+    object-position: 78% 50%; /* keep both faces in the narrower frame */
+  }
+  .beta-hero-side .btn,
+  .beta-submit {
+    width: 100%;
+  }
+  .beta-who,
+  .beta-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beta-who {
+    gap: var(--space-10);
+  }
+  .beta-who-photo {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .beta-card {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beta-hero-photo,
+  .beta-done {
+    animation: none;
+  }
+}

@@ -22,19 +22,21 @@ export function FinalCta() {
   )
 }
 
-export function LandingFooter() {
+export function LandingFooter({ credit }: { credit?: string }) {
   return (
     <footer className="landing-footer">
       <div className="landing-wrap landing-footer-inner">
         <Logo width={96} />
         <p className="landing-footer-motto">Ship with proof.</p>
         <nav className="landing-footer-links" aria-label="Footer">
+          <Link to="/beta">Beta</Link>
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/security">Security</Link>
           <Link to="/sign-in">Sign in</Link>
           <Link to="/sign-up">Get started</Link>
         </nav>
+        {credit ? <p className="landing-footer-credit">{credit}</p> : null}
       </div>
     </footer>
   )

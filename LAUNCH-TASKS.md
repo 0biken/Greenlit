@@ -81,6 +81,7 @@ Order matters: B1 before B6 (the eval needs the test set); B2 before B3.
 ## Stage E. Private beta (Phase 2)
 
 - [ ] **E1** Pick 3 to 5 design partners (include one agency and one in-house team, ideally one in Nigeria and one in Europe). Sign the data processing agreement before data goes in.
+- [x] **Beta page** Public `/beta` with an application form. Staff read and delete applications in Django admin (Staff → Beta applications). Still to do: replace the stock photos, and add the offer terms once they are decided.
 - [ ] **E2** Onboarding: invite flow, sample project, a one-page "your first release" guide, a feedback channel and a weekly check-in.
 - [ ] **E3** Decide two-step verification for all members if any partner needs it (SEC open question).
 - [ ] **E4** Set usage caps and cost alerts for AI per organisation (risk: AI cost outgrows revenue).

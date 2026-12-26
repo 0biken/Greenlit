@@ -21,6 +21,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/beta/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["beta_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/csrf/": {
         parameters: {
             query?: never;
@@ -2217,6 +2233,20 @@ export interface components {
         AttachEvidence: {
             file_ids: string[];
         };
+        BetaApplication: {
+            name: string;
+            /** Format: email */
+            email: string;
+            company: string;
+            team_type: components["schemas"]["TeamTypeEnum"];
+            /** @default  */
+            note: string;
+            /** @default  */
+            website: string;
+        };
+        BetaApplicationReceived: {
+            received: boolean;
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         Blocker: {
@@ -4022,6 +4052,13 @@ export interface components {
             detail?: string;
             refs?: string[];
         };
+        /**
+         * @description * `agency` - Agency or studio
+         *     * `in_house` - In-house team
+         *     * `other` - Something else
+         * @enum {string}
+         */
+        TeamTypeEnum: "agency" | "in_house" | "other";
         ToPlan: {
             /** @description The plan's number, TP-n or id */
             plan: string;
@@ -4150,6 +4187,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiUsage"];
+                };
+            };
+        };
+    };
+    beta_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetaApplication"];
+                "application/x-www-form-urlencoded": components["schemas"]["BetaApplication"];
+                "multipart/form-data": components["schemas"]["BetaApplication"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetaApplicationReceived"];
                 };
             };
         };
