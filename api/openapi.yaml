@@ -4633,6 +4633,48 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/trash/:
+    get:
+      operationId: trash_list
+      description: List soft-deleted projects and defects eligible for 30-day recovery
+        (M9-07).
+      tags:
+      - trash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrashItem'
+          description: ''
+  /api/trash/restore/:
+    post:
+      operationId: trash_restore_create
+      description: Restore a soft-deleted project or defect inside this organisation
+        (M9-07).
+      tags:
+      - trash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrashRestore'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrashRestore'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrashRestore'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     AcceptInvite:
@@ -6082,6 +6124,14 @@ components:
         * `prd` - Prd
         * `screenshot_set` - Screenshot Set
         * `qa_report` - Qa Report
+    Kind4e9Enum:
+      enum:
+      - project
+      - defect
+      type: string
+      description: |-
+        * `project` - project
+        * `defect` - defect
     KindFe5Enum:
       enum:
       - add_requirement
@@ -9354,6 +9404,42 @@ components:
         * `in_progress` - In Progress
         * `fixed` - Fixed
         * `closed` - Closed
+    TrashItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/Kind4e9Enum'
+        display_id:
+          type: string
+        title:
+          type: string
+        deleted_at:
+          type: string
+          format: date-time
+        purge_at:
+          type: string
+          format: date-time
+      required:
+      - deleted_at
+      - display_id
+      - id
+      - kind
+      - purge_at
+      - title
+    TrashRestore:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind4e9Enum'
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - kind
     Triage:
       type: object
       properties:

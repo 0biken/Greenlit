@@ -2195,6 +2195,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trash/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List soft-deleted projects and defects eligible for 30-day recovery (M9-07). */
+        get: operations["trash_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trash/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Restore a soft-deleted project or defect inside this organisation (M9-07). */
+        post: operations["trash_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2749,6 +2783,12 @@ export interface components {
          * @enum {string}
          */
         Kind452Enum: "prd" | "screenshot_set" | "qa_report";
+        /**
+         * @description * `project` - project
+         *     * `defect` - defect
+         * @enum {string}
+         */
+        Kind4e9Enum: "project" | "defect";
         /**
          * @description * `add_requirement` - Add Requirement
          *     * `change_requirement` - Change Requirement
@@ -4077,6 +4117,22 @@ export interface components {
          * @enum {string}
          */
         TrackerStatusEnum: "open" | "in_progress" | "fixed" | "closed";
+        TrashItem: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["Kind4e9Enum"];
+            display_id: string;
+            title: string;
+            /** Format: date-time */
+            deleted_at: string;
+            /** Format: date-time */
+            purge_at: string;
+        };
+        TrashRestore: {
+            kind: components["schemas"]["Kind4e9Enum"];
+            /** Format: uuid */
+            id: string;
+        };
         Triage: {
             severity: components["schemas"]["SeverityEnum"];
             /** Format: uuid */
@@ -7977,6 +8033,49 @@ export interface operations {
                 "application/json": components["schemas"]["Reason"];
                 "application/x-www-form-urlencoded": components["schemas"]["Reason"];
                 "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    trash_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashItem"][];
+                };
+            };
+        };
+    };
+    trash_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrashRestore"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrashRestore"];
+                "multipart/form-data": components["schemas"]["TrashRestore"];
             };
         };
         responses: {

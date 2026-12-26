@@ -111,6 +111,16 @@ export const sampleHandlers = [
     return HttpResponse.json([])
   }),
 
+  http.get('/api/trash/', async () => {
+    await wait()
+    return HttpResponse.json([])
+  }),
+
+  http.post('/api/trash/restore/', async () => {
+    await wait()
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.get('/api/projects/:key/summary/', async ({ params }) => {
     await wait()
     const key = String(params.key).toUpperCase()

@@ -3,7 +3,7 @@ from django.urls import include, path
 
 from apps.ai import views as ai_views
 from apps.changes import views as change_views
-from apps.core import views_export, views_jobs, views_orgs, views_search
+from apps.core import views_export, views_jobs, views_orgs, views_search, views_trash
 from apps.core.admin_site import greenlit_admin_site
 from apps.core.views import (
     PublicSchemaView,
@@ -42,6 +42,8 @@ urlpatterns = [
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
     path("api/org/export/", views_export.export_organisation, name="org-export"),
+    path("api/trash/", views_trash.trash_list, name="trash-list"),
+    path("api/trash/restore/", views_trash.trash_restore, name="trash-restore"),
     path("api/search/", views_search.search, name="search"),
     path("api/ai/usage/", ai_views.ai_usage, name="ai-usage"),
     path("api/orgs/", views_orgs.create_organisation, name="create-organisation"),

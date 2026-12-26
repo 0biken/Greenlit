@@ -132,6 +132,10 @@ SAMPLES = {
         "api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/evidence/",
         "post",
     ): lambda ctx: {"file_ids": [ctx["file_id"]]},
+    ("api/trash/restore/", "post"): lambda ctx: {
+        "kind": "defect",
+        "id": ctx["fresh_deleted_defect"](),
+    },
     ("api/projects/<str:key>/defects/<str:defect_id>/", "patch"): lambda ctx: {"title": "Renamed"},
     ("api/projects/<str:key>/defects/<str:defect_id>/assign/", "post"): lambda ctx: {
         "assignee_id": None
@@ -378,6 +382,12 @@ def _org_with_a_member_of_each_role():
                 evidence_file_ids=[stored_file(org, project, "error.png").pk],
             )
         return str(defect.display_no)
+
+    def fresh_deleted_defect() -> str:
+        with org_scope(org.id):
+            d = create_defect(project, users[Role.OWNER.value], title="Deleted for restore test")
+            d.delete()
+        return str(d.pk)
 
     def fresh_member() -> str:
         """A viewer on the sample project, for calls that change or remove someone."""
@@ -636,6 +646,7 @@ def _org_with_a_member_of_each_role():
                 signed_release
             ),
         },
+        "fresh_deleted_defect": fresh_deleted_defect,
         "fresh_member": fresh_member,
         "fresh_screenshot": fresh_screenshot,
         "fresh_merge_case": fresh_merge_case,
