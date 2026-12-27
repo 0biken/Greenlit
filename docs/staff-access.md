@@ -18,7 +18,7 @@ No page, link or invite code makes someone an operator. A person signs up as a n
 | Role | Can |
 |---|---|
 | `superadmin` | Everything, including Django admin and changing other operators. |
-| `ops` | Organisations (onboard, suspend, delete, restore), flags, jobs, users, AI controls. Cannot lock out or sign out another operator. |
+| `ops` | Beta requests (accept, decline, re-invite), organisations (onboard, suspend, delete, restore), flags, jobs, users, AI controls. Cannot lock out or sign out another operator. |
 | `billing` | Plan tier, storage limit, comped status, AI allowance and credit grants. |
 | `readonly` | View the portal and the audit log. |
 
@@ -37,7 +37,15 @@ No page, link or invite code makes someone an operator. A person signs up as a n
 3. They sign in at `/sign-in`. On their first visit to `/staff` they are sent to `/two-step/setup` to enrol TOTP and save recovery codes.
 4. After that, `/staff` opens, and so does `/admin/` for a superadmin. Signing in with `?next=/admin/` returns them to the Django admin.
 
+5. While `BETA_INVITE_ONLY` is on, nobody can create an organisation from the welcome page, operators included. The first superadmin sets up their own in **Organisations → New beta org**, with their own address as the owner.
+
 Locally, run the same commands from `api/` with `DATABASE_URL` set to the owner role (see `CLAUDE.md`).
+
+## Beta requests
+
+Applications from the public `/beta` page wait in **Beta requests** in `/staff`, for `ops` and `superadmin` only. Accepting one creates the organisation and emails the applicant an owner invitation. Declining sends nothing and can be undone. If an invitation doesn't arrive or expires, open **Accepted** and send it again; the earlier link stops working.
+
+The reason you give is kept permanently, so leave names and email addresses out of it. To meet a request to be forgotten, a superadmin deletes the application in Django admin (**Staff → Beta applications**).
 
 ## Take access away
 
