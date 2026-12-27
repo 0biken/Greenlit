@@ -320,7 +320,7 @@ Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherw
 - [x] **UI-6.1** Logo and photo storage rules.
 - [x] **UI-6.2** Logo and photo endpoints.
 - [x] **UI-6.3** Logo and photo in the interface.
-- [ ] **UI-7** Page descriptions, social preview, sitemap and robots.txt.
+- [x] **UI-7** Page descriptions, social preview, sitemap and robots.txt.
 
 ## Later (not v1)
 

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /staff
+Disallow: /admin
+Disallow: /api
+Allow: /
+
+Sitemap: https://greenlit.karmagroups.tech/sitemap.xml
