@@ -167,7 +167,7 @@ const screenshot = (label: string) =>
 export function screenSet(id: string): ScreenSet | null {
   const row = SCREEN_ROWS.find((s) => s.id === id)
   if (!row) return null
-  const idea = { kind: 'positive', assumption: false, state: 'draft' as const, reject_reason: '' }
+  const idea = { kind: 'happy', assumption: false, state: 'draft' as const, reject_reason: '' }
   const ready = row.state === 'ready'
   return {
     ...row,
@@ -181,12 +181,12 @@ export function screenSet(id: string): ScreenSet | null {
             id: uid(511), label: 'S1', position: 1, name: 'Basket', purpose: 'Shows the items and the total before payment.', width: 390, height: 640, image_url: screenshot('Basket'),
             ideas: [
               { ...idea, id: uid(521), title: 'The total matches the items', steps: ['Add two items.', 'Open the basket.'], expected: 'The total is the sum of both prices.', region: { x: 0.06, y: 0.15, width: 0.88, height: 0.19 } },
-              { ...idea, id: uid(522), title: 'Checkout is blocked when the basket is empty', kind: 'negative', assumption: true, steps: ['Remove every item.', 'Choose Checkout.'], expected: 'The button is off and the page says the basket is empty.', region: { x: 0.06, y: 0.85, width: 0.88, height: 0.09 } },
+              { ...idea, id: uid(522), title: 'Checkout is blocked when the basket is empty', kind: 'empty', assumption: true, steps: ['Remove every item.', 'Choose Checkout.'], expected: 'The button is off and the page says the basket is empty.', region: { x: 0.06, y: 0.85, width: 0.88, height: 0.09 } },
             ],
           },
           {
             id: uid(512), label: 'S2', position: 2, name: 'Payment', purpose: 'Takes card details.', width: 390, height: 640, image_url: screenshot('Payment'),
-            ideas: [{ ...idea, id: uid(523), state: 'accepted', title: 'A declined card keeps the basket', kind: 'edge', steps: ['Pay with a declined test card.'], expected: 'The shopper sees why it failed and can try again.', region: null }],
+            ideas: [{ ...idea, id: uid(523), state: 'accepted', title: 'A declined card keeps the basket', kind: 'error', steps: ['Pay with a declined test card.'], expected: 'The shopper sees why it failed and can try again.', region: null }],
           },
         ]
       : [],
@@ -238,7 +238,6 @@ export function planDetail(id: string): PlanDetail | null {
     case_drafts: 2,
     version: '1.4',
     versions: [
-      { number: '1.5', state: 'draft', cases: cases + 1, approved_by: null, approved_at: null },
       { number: '1.4', state: 'published', cases, approved_by: 'Ngozi Eze', approved_at: daysAgo(2) },
       { number: '1.3', state: 'superseded', cases: cases - 1, approved_by: ME.name, approved_at: daysAgo(16) },
     ],

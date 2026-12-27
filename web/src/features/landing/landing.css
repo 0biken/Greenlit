@@ -673,3 +673,9 @@
     transition: none;
   }
 }
+
+.landing-footer-credit {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--fg-3);
+}

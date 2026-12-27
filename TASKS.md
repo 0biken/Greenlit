@@ -307,7 +307,7 @@ Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherw
 - [x] **UI-1.2** Record tags never link to a page that does not exist.
 - [x] **UI-1.3** Every page names itself in the browser tab and has one main heading.
 - [x] **UI-1.4** Headings sit clear of their boxes; short words and Inbox titles wrap properly.
-- [ ] **UI-1.5** Every screen has sample data and is in the page checks.
+- [x] **UI-1.5** Every screen has sample data and is in the page checks.
 - [ ] **UI-2.1** "A property of Karma Groups" on every surface.
 - [ ] **UI-2.2** Landing leads to the beta; clearer public copy.
 - [ ] **UI-2.3** Legal pages match the facts, with a cookies page.

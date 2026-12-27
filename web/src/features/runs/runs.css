@@ -57,7 +57,7 @@
 }
 .run-case {
   display: grid;
-  grid-template-columns: 16px auto 1fr auto;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -80,9 +80,8 @@
   opacity: 0.75;
 }
 .run-case-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .save-dot {
   font-size: 11.5px;
@@ -171,8 +170,8 @@
 }
 .outcome-key[data-on] kbd {
   background: transparent;
-  border-color: var(--graphite);
-  color: var(--rule);
+  border-color: color-mix(in oklab, currentColor 40%, transparent);
+  color: inherit;
 }
 .outcome-key:disabled {
   cursor: default;

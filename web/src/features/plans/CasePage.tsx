@@ -95,7 +95,7 @@ export function CasePage() {
           <ul className="history-list">
             {c.revisions.map((r) => (
               <li key={r.revision}>
-                <span className="mono">r{r.revision}</span> {r.title}{' '}
+                <span className="mono">r{r.revision}</span> <span>{r.title}</span>{' '}
                 <span className="faint small">
                   {r.by ? `${r.by}, ` : ''}
                   {when(r.at)}

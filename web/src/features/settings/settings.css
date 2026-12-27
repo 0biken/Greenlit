@@ -160,3 +160,20 @@
   padding-top: 20px;
   border-top: var(--hairline);
 }
+
+/* The margin holds a role name here, not a number: room for "QA engineer" clear of the edge. */
+.settings-list {
+  --margin-col: 112px;
+}
+.settings-list .ledger-margin {
+  padding-left: 12px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .settings-list {
+    --margin-col: 88px;
+  }
+  .settings-list .ledger-margin {
+    padding: 0 8px;
+  }
+}

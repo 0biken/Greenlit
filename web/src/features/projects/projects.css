@@ -55,8 +55,9 @@
 }
 .release-strip-state {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
 }
 
 /* ---------- dashboard grid ---------- */

@@ -202,7 +202,7 @@ function DiffBody({
       {diff.unchanged_count ? (
         <section>
           <button type="button" className="link-button" onClick={onToggle}>
-            {showAll ? 'Hide' : 'Show'} the {diff.unchanged_count} unchanged
+            {showAll ? 'Hide' : 'Show'} {diff.unchanged_count} unchanged {diff.unchanged_count === 1 ? 'case' : 'cases'}
           </button>
           {showAll ? (
             <ul className="plain-list">

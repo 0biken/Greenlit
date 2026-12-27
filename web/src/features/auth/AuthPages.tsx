@@ -395,7 +395,7 @@ export function EnrolTotp() {
 
   return (
     <AuthLayout
-      title="Set up two-step verification"
+      title={'Set up two\u2011step verification'} // a hyphen that never ends a line
       lead="Owners, admins and Greenlit staff need an authenticator app before they can carry on. Scan the code, then enter the 6 digits it shows."
     >
       {loadFailed ? (

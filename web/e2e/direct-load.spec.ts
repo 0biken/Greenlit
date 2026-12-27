@@ -113,3 +113,74 @@ test('Inbox titles wrap to a second line instead of being cut', async ({ page })
     .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
   expect(cut).toEqual([])
 })
+
+test('list rows use the whole width on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/hube/sources')
+  const row = page.locator('.defect-row').first()
+  await expect(row).toBeVisible()
+  // The chip goes under the text instead of squeezing it into a column one word wide.
+  expect((await box(row.locator('.defect-meta'))).width).toBeGreaterThan(180)
+})
+
+test('record titles are not cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  for (const route of ['/hube/plans', '/hube/plans/3/edit', '/hube/runs/19']) {
+    await page.goto(route)
+    const titles = page.locator('.defect-title, .editor-case-title, .run-case-title')
+    await expect(titles.first()).toBeVisible()
+    const cut = await titles.evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2).map((el) => el.textContent),
+    )
+    expect(cut, route).toEqual([])
+  }
+})
+
+test('the key on the chosen result can be read in dark theme', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('greenlit.theme', 'dark'))
+  await page.goto('/hube/runs/19')
+  const chosen = page.locator('.outcome-key[data-on]')
+  await expect(chosen).toBeVisible()
+  // The key takes the button's own text colour, which is set against its fill in both themes.
+  const [button, key] = await chosen.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.querySelector('kbd')!).color])
+  expect(key).toBe(button)
+})
+
+test('project home fits its cards on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/hube')
+  const strip = page.locator('.release-strip')
+  await expect(strip).toBeVisible()
+  const outer = await box(strip)
+  const button = await box(strip.locator('.btn'))
+  expect(button.x + button.width).toBeLessThanOrEqual(outer.x + outer.width - 8)
+  // Text runs on after the tag instead of being squeezed beside it.
+  const text = page.locator('.recs .ledger-body').first()
+  await expect(text).toBeVisible()
+  expect((await box(text)).height).toBeLessThan(110)
+})
+
+test('role names keep clear of the card edge', async ({ page }) => {
+  await page.goto('/settings/members')
+  const roles = page.locator('.ledger-margin')
+  await expect(roles.first()).toBeVisible()
+  const gaps = await roles.evaluateAll((els) =>
+    els.map((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return Math.round(range.getBoundingClientRect().left - el.getBoundingClientRect().left)
+    }),
+  )
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8)
+})
+
+test('member controls stay inside the card on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/settings/members')
+  const card = page.locator('.settings-list').first()
+  const remove = card.getByRole('button', { name: /remove/i }).first()
+  await expect(remove).toBeVisible()
+  const outer = await box(card)
+  const inner = await box(remove)
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
+})

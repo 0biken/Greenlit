@@ -1,13 +1,5 @@
 /* Sources and the draft review screen. */
 
-.source-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.source-notice {
-  margin: 0 0 16px;
-}
 .fast-accepts {
   color: var(--hold-deep);
 }
@@ -110,6 +102,9 @@
 }
 .draft-card[data-on] {
   background: var(--selected);
+  /* The tint takes the third text grey under 4.5:1, so captions step up one. */
+  --fg-3: var(--fg-2);
+  --ink-3: var(--fg-2);
 }
 .draft-card[data-state='rejected'] .draft-card-title {
   color: var(--ink-3);

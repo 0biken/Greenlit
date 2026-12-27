@@ -15,7 +15,7 @@ mkdirSync(OUT, { recursive: true })
 const WIDTHS = [375, 768, 1280] as const
 const THEMES = ['light', 'dark'] as const
 
-type Screen = { name: string; url: string; signedOut?: boolean }
+type Screen = { name: string; url: string; signedOut?: boolean; staff?: boolean }
 
 const SCREENS: Screen[] = [
   { name: 'landing', url: '/', signedOut: true },
@@ -27,6 +27,38 @@ const SCREENS: Screen[] = [
   { name: 'run', url: '/HUBE/runs/19' },
   { name: 'bug', url: '/HUBE/bugs/1042' },
   { name: 'settings', url: '/settings' },
+  { name: 'settings-profile', url: '/settings/profile' },
+  { name: 'settings-ai', url: '/settings/ai' },
+  { name: 'settings-trash', url: '/settings/trash' },
+  { name: 'two-step', url: '/two-step/setup' },
+  { name: 'welcome', url: '/welcome' },
+  { name: 'beta', url: '/beta', signedOut: true },
+  { name: 'privacy', url: '/privacy', signedOut: true },
+  { name: 'terms', url: '/terms', signedOut: true },
+  { name: 'security', url: '/security', signedOut: true },
+  { name: 'sign-up', url: '/sign-up', signedOut: true },
+  { name: 'reset-password', url: '/reset-password', signedOut: true },
+  { name: 'sources', url: '/hube/sources' },
+  { name: 'source', url: '/hube/sources/40000000-0000-4000-8000-000000000001' },
+  { name: 'screens', url: '/hube/screens' },
+  { name: 'screen-set', url: '/hube/screens/40000000-0000-4000-8000-000000000501' },
+  { name: 'requirements', url: '/hube/requirements' },
+  { name: 'requirement', url: '/hube/requirements/101' },
+  { name: 'requirement-new', url: '/hube/requirements/new' },
+  { name: 'plans', url: '/hube/plans' },
+  { name: 'plan', url: '/hube/plans/3' },
+  { name: 'plan-edit', url: '/hube/plans/3/edit' },
+  { name: 'plan-diff', url: '/hube/plans/3/diff' },
+  { name: 'plan-drafts', url: '/hube/plans/3/drafts' },
+  { name: 'case', url: '/hube/cases/15' },
+  { name: 'runs', url: '/hube/runs' },
+  { name: 'bugs', url: '/hube/bugs' },
+  { name: 'bug-new', url: '/hube/bugs/new' },
+  { name: 'bug-report', url: '/hube/bugs/report' },
+  { name: 'changes', url: '/hube/changes' },
+  { name: 'releases', url: '/hube/releases' },
+  { name: 'staff', url: '/staff', staff: true },
+  { name: 'staff-orgs', url: '/staff/orgs', staff: true },
   { name: 'shared-report', url: '/shared/sample-token', signedOut: true },
 ]
 
@@ -120,6 +152,7 @@ for (const screen of SCREENS) {
       test(`${screen.name} ${width} ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
         await prepare(page, theme, !!screen.signedOut, screen.name)
+        if (screen.staff) await page.addInitScript(() => localStorage.setItem('greenlit.mock.staff', '1'))
         await page.goto(screen.url)
         await settle(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

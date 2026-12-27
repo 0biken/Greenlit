@@ -132,22 +132,6 @@
 .report-edit-line .btn {
   justify-self: start;
 }
-.recs {
-  margin-top: 20px;
-}
-.recs ol {
-  display: grid;
-  gap: 0;
-  padding: 0;
-  list-style: none;
-}
-.recs li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-soft);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
 .sign-readiness {
   display: flex;
   align-items: center;

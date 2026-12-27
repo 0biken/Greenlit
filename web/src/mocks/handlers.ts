@@ -274,6 +274,26 @@ export const backendHandlers = [
     localStorage.setItem(SIGNED_OUT_KEY, '1')
     return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
   }),
+  // Two-step setup: allauth answers 404 with a fresh secret until an authenticator is added.
+  http.get('/_allauth/browser/v1/account/authenticators/totp', () =>
+    HttpResponse.json(
+      {
+        status: 404,
+        meta: {
+          secret: 'SAMPLESECRETONLYFORPREVIEW234567',
+          totp_url: 'otpauth://totp/Greenlit:ada%40karmagroups.example?secret=SAMPLESECRETONLYFORPREVIEW234567&issuer=Greenlit',
+        },
+      },
+      { status: 404 },
+    ),
+  ),
+  http.post('/_allauth/browser/v1/account/authenticators/totp', () => HttpResponse.json({ status: 200, data: {} })),
+  http.get('/_allauth/browser/v1/account/authenticators/recovery-codes', () =>
+    HttpResponse.json({
+      status: 200,
+      data: { unused_codes: ['sample-01', 'sample-02', 'sample-03', 'sample-04', 'sample-05', 'sample-06'] },
+    }),
+  ),
   http.get('/api/me/', () =>
     HttpResponse.json(
       mockIsStaff()

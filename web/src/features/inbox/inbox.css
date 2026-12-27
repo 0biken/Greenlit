@@ -245,3 +245,7 @@
     transform: none;
   }
 }
+
+.ledger-group .overline {
+  white-space: nowrap;
+}
