@@ -34,10 +34,10 @@ Fill in these credentials:
 | --- | --- | --- |
 | **Domain** | `APP_DOMAIN`, `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | Point DNS A/AAAA record to the VPS IP |
 | **Django / MFA** | `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEYS` | Generate locally with Python (`secrets` / `Fernet.generate_key()`) |
-| **PostgreSQL** | `POSTGRES_OWNER_PASSWORD`, `POSTGRES_APP_PASSWORD` | Generate two distinct random passwords |
+| **PostgreSQL** | `POSTGRES_SUPERUSER_PASSWORD`, `POSTGRES_OWNER_PASSWORD`, `POSTGRES_APP_PASSWORD` | Generate three distinct random passwords |
 | **Brevo (P0-2)** | `BREVO_API_KEY`, `BREVO_WEBHOOK_SECRET`, `DEFAULT_FROM_EMAIL` | Brevo dashboard -> SMTP & API -> API Keys |
 | **Gemini AI (P1-1)** | `GEMINI_API_KEY`, `GEMINI_MODEL` | Google AI Studio / Vertex API key |
-| **Object Storage** | `FILE_STORAGE_BUCKET`, `FILE_STORAGE_ENDPOINT`, `FILE_STORAGE_REGION`, `FILE_STORAGE_ACCESS_KEY`, `FILE_STORAGE_SECRET_KEY` | S3 / Cloudflare R2 (or use `--profile local-minio`) |
+| **Object Storage** | `FILE_STORAGE_BUCKET`, `FILE_STORAGE_ENDPOINT`, `FILE_STORAGE_ORIGIN`, `FILE_STORAGE_REGION`, `FILE_STORAGE_ACCESS_KEY`, `FILE_STORAGE_SECRET_KEY` | S3 / Cloudflare R2, with the CORS rule in [files.md](files.md) |
 | **Sentry** | `SENTRY_DSN`, `SENTRY_ENVIRONMENT=demo` | Sentry project settings |
 | **Google OAuth** *(optional)* | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console OAuth client |
 
@@ -117,9 +117,37 @@ Restore test (M9-06):
 
 ```bash
 docker compose --env-file /etc/greenlit/.env -f docker/production/docker-compose.prod.yml \
-  exec -T db pg_restore -U greenlit_owner -d greenlit --clean --if-exists < /var/backups/greenlit/greenlit-<stamp>.dump
+  exec -T db pg_restore -U postgres -d greenlit --clean --if-exists < /var/backups/greenlit/greenlit-<stamp>.dump
 ```
+
+Dumps and restores run as the superuser: row-level security is forced, so not even the owner can read every organisation's rows.
 
 ## 7. Staff access
 
 To create operators and reach the Admin Portal (`/staff`) and Django admin (`/admin/`), see [staff-access.md](staff-access.md).
+
+## 8. A database made before the roles were separated
+
+Until December 2026 the first start made `greenlit_owner` the database superuser, and superusers skip row-level security. The app itself was not affected, because it connects as `greenlit_app`. Migrations and the purge functions, which run as the owner, were. Check yours:
+
+```bash
+$COMPOSE exec db psql -U greenlit_owner -d greenlit -tAc "SELECT rolsuper FROM pg_roles WHERE rolname = 'greenlit_owner'"
+```
+
+If it prints `t`, move to a new volume. Postgres does not let its first superuser be demoted. Plan for a few minutes of downtime, and keep the old volume until the new one has been checked.
+
+```bash
+cd /opt/greenlit
+docker/production/backup.sh                                     # 1. note the dump it writes
+$COMPOSE down                                                   # 2. stop everything; volumes stay
+docker volume ls | grep db-data                                 # 3. find the old volume's name
+docker volume create greenlit-db-old
+docker run --rm -v <old-volume>:/from -v greenlit-db-old:/to alpine cp -a /from/. /to/
+docker volume rm <old-volume>                                   # only once the copy is there
+$COMPOSE up -d db                                               # 4. a new volume, with the new roles
+$COMPOSE exec -T db pg_restore -U postgres -d greenlit < /var/backups/greenlit/greenlit-<stamp>.dump
+$COMPOSE run --rm migrate python manage.py migrate --check      # 5. nothing left to apply
+$COMPOSE up -d
+```
+
+`$COMPOSE` and `GREENLIT_ENV_FILE` are as in section 4. Set `POSTGRES_SUPERUSER_PASSWORD` in `/etc/greenlit/.env` first.

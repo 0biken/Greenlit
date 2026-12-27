@@ -20,12 +20,15 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import partial
 from uuid import UUID
 
 import sentry_sdk
 from celery import shared_task
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+from kombu.exceptions import OperationalError
 
 from apps.core.models import Job, JobState, OrgRegistry
 from apps.core.tenancy import org_scope, worker_scope
@@ -35,6 +38,9 @@ log = logging.getLogger("greenlit.jobs")
 MAX_BACKOFF_SECONDS = 600
 # A running job that has not reported for this long is taken to belong to a dead worker.
 STALE_RUNNING_AFTER = timedelta(minutes=30)
+# A job that has waited longer than this may have lost its message, so it is sent again.
+UNSENT_AFTER = timedelta(minutes=10)
+WORKER_STOPPED = "This stopped before it finished. Try again."
 
 
 class JobFailure(Exception):
@@ -70,6 +76,16 @@ def backoff_seconds(attempt: int) -> int:
     return min(10 * 2 ** max(attempt - 1, 0), MAX_BACKOFF_SECONDS)
 
 
+def _send(job_id: str, org_id: str, countdown: int = 0) -> None:
+    """Hand a job to the workers. If the queue cannot be reached the job stays recorded, and
+    `requeue_stuck_jobs` sends it once the queue is back, so the caller's work is not lost."""
+    try:
+        run_job.apply_async((job_id, org_id), countdown=countdown)
+    except OperationalError as exc:
+        log.error("job queue unreachable", extra={"job_id": job_id, "org_id": org_id})
+        sentry_sdk.capture_exception(exc)
+
+
 def enqueue(kind: str, *, org_id: UUID | str, user=None, **args) -> Job:
     """Record a job and send it once the surrounding transaction commits.
 
@@ -85,7 +101,7 @@ def enqueue(kind: str, *, org_id: UUID | str, user=None, **args) -> Job:
             created_by=user if getattr(user, "pk", None) else None,
         )
     job_id, org = str(job.pk), str(org_id)
-    transaction.on_commit(lambda: run_job.delay(job_id, org))
+    transaction.on_commit(lambda: _send(job_id, org))
     return job
 
 
@@ -133,7 +149,7 @@ def run_job(job_id: str, org_id: str) -> None:
                 _finish(job, JobState.FAILED, error, finished=False)
                 retry = backoff_seconds(job.attempts)
                 log.info("job retry", extra={"job_id": job_id, "in_seconds": retry})
-                run_job.apply_async((job_id, org_id), countdown=retry)
+                _send(job_id, org_id, countdown=retry)
             else:
                 _finish(job, JobState.DEAD, error)
             return
@@ -150,15 +166,14 @@ def _finish(job: Job, state: str, error: str, finished: bool = True) -> None:
 
 def rerun(job: Job) -> bool:
     """Queue a failed or dead job again. Returns False if it is not in a state to re-run."""
-    if job.state == JobState.QUEUED:
-        return True  # already waiting
-    if job.state not in (JobState.FAILED, JobState.DEAD):
+    if job.state not in (JobState.QUEUED, JobState.FAILED, JobState.DEAD):
         return False
+    # A queued job is sent again too: its message may be lost, and a second one does no harm.
     Job.objects.filter(pk=job.pk).update(
         state=JobState.QUEUED, attempts=0, error="", finished_at=None, updated_at=timezone.now()
     )
     job_id, org_id = str(job.pk), str(job.org_id)
-    transaction.on_commit(lambda: run_job.delay(job_id, org_id))
+    transaction.on_commit(lambda: _send(job_id, org_id))
     return True
 
 
@@ -169,6 +184,40 @@ def for_each_org(kind: str, **args) -> int:
     for org_id in OrgRegistry.objects.values_list("organisation_id", flat=True):
         with transaction.atomic():
             enqueue(kind, org_id=org_id, **args)
+        count += 1
+    return count
+
+
+@shared_task(name="greenlit.requeue_stuck_jobs")
+def requeue_stuck_jobs() -> int:
+    """Send again every job whose message was lost: the queue was down or was emptied, or the
+    worker died. Sending a job that is only waiting its turn is harmless; it still runs once."""
+    count = 0
+    for org_id in OrgRegistry.objects.values_list("organisation_id", flat=True):
+        with org_scope(org_id):
+            count += _requeue_stuck(org_id)
+    return count
+
+
+def _requeue_stuck(org_id) -> int:
+    now = timezone.now()
+    # A failed job waits up to MAX_BACKOFF_SECONDS for its next try before that try is overdue.
+    retry_overdue = UNSENT_AFTER + timedelta(seconds=MAX_BACKOFF_SECONDS)
+    stuck = Job.objects.select_for_update(skip_locked=True).filter(
+        Q(state=JobState.QUEUED, updated_at__lt=now - UNSENT_AFTER)
+        | Q(state=JobState.FAILED, updated_at__lt=now - retry_overdue)
+        | Q(state=JobState.RUNNING, updated_at__lt=now - STALE_RUNNING_AFTER),
+        org_id=org_id,
+    )
+    count = 0
+    for job in stuck:
+        handler = HANDLERS.get(job.kind)
+        if job.state == JobState.RUNNING and job.attempts > (handler.max_retries if handler else 0):
+            _finish(job, JobState.DEAD, WORKER_STOPPED)  # it may be what stops the worker
+            continue
+        # `updated_at` moves on, so the next sweep does not send it again straight away.
+        Job.objects.filter(pk=job.pk).update(state=JobState.QUEUED, updated_at=now)
+        transaction.on_commit(partial(_send, str(job.pk), str(org_id)))
         count += 1
     return count
 

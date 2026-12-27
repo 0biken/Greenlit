@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from apps.core import audit
 from apps.core.models import Project
+from apps.core.paging import PAGE_PARAMETERS, Page
 from apps.core.policy import Action, requires
 from apps.core.purge import PURGE_AFTER_DAYS
 from apps.defects.models import Defect
@@ -30,12 +31,13 @@ class TrashRestoreSerializer(serializers.Serializer):
     id = serializers.UUIDField()
 
 
-@extend_schema(responses=TrashItemSerializer(many=True))
+@extend_schema(parameters=PAGE_PARAMETERS, responses=TrashItemSerializer(many=True))
 @api_view(["GET"])
 @permission_classes(requires(Action.MANAGE_MEMBERS))
 def trash_list(request):
     """List soft-deleted projects and defects eligible for 30-day recovery (M9-07)."""
     org = request._request.org
+    page = Page(request)
     items: list[dict] = []
 
     for proj in Project.all_objects.filter(org_id=org.pk, deleted_at__isnull=False):
@@ -51,11 +53,10 @@ def trash_list(request):
             }
         )
 
-    for defect in (
-        Defect.all_objects.filter(org_id=org.pk, deleted_at__isnull=False)
-        .select_related("project")
-        .order_by("-deleted_at")[:100]
-    ):
+    defects = Defect.all_objects.filter(org_id=org.pk, deleted_at__isnull=False)
+    page.total = len(items) + defects.count()
+    # No row past the end of this page can move onto it when the two kinds are put together.
+    for defect in defects.select_related("project").order_by("-deleted_at", "pk")[: page.end]:
         assert defect.deleted_at is not None
         items.append(
             {
@@ -69,7 +70,7 @@ def trash_list(request):
         )
 
     items.sort(key=lambda row: row["deleted_at"], reverse=True)
-    return Response(TrashItemSerializer(items, many=True).data)
+    return page.response(TrashItemSerializer(items[page.offset : page.end], many=True).data)
 
 
 @extend_schema(request=TrashRestoreSerializer, responses={204: None})
@@ -97,11 +98,17 @@ def trash_restore(request):
             Project.all_objects.filter(pk=proj.pk).update(deleted_at=None)
             audit.record("trash.restored", "project", proj.pk, actor=request.user)
         else:
-            defect = Defect.all_objects.filter(
-                org_id=org.pk, pk=item_id, deleted_at__isnull=False
-            ).first()
+            defect = (
+                Defect.all_objects.filter(org_id=org.pk, pk=item_id, deleted_at__isnull=False)
+                .select_related("project")
+                .first()
+            )
             if defect is None:
                 raise NotFound()
+            if defect.project.deleted_at is not None:
+                raise ValidationError(
+                    {"detail": f"Restore the project {defect.project.key} first."}
+                )
             Defect.all_objects.filter(pk=defect.pk).update(deleted_at=None)
             audit.record("trash.restored", "defect", defect.pk, actor=request.user)
 

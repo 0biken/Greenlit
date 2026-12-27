@@ -8,7 +8,7 @@ from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.management import call_command
 from django.db import connection
-from django.test import Client, override_settings
+from django.test import Client
 from django.utils import timezone
 from tests.support import seed_spine, stored_file
 
@@ -364,8 +364,8 @@ def test_compliance_tracks_org_exports_and_account_deletions(settings):
     as_app_role()
     owner_client = Client()
     owner_client.force_login(owner)
-    exp = owner_client.get("/api/org/export/", headers={"X-Org": org.slug})
-    assert exp.status_code == 200
+    exp = owner_client.post("/api/org/export/", headers={"X-Org": org.slug})
+    assert exp.status_code == 202
 
     staff_client = Client()
     staff_client.force_login(staff)
@@ -375,8 +375,15 @@ def test_compliance_tracks_org_exports_and_account_deletions(settings):
     assert any(row["org_slug"] == "comp-org" for row in comp["recent_org_exports"])
 
 
-@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 def test_operational_alerts_and_backup_drill_endpoint(settings):
+    # Through the fixture, not @override_settings: mixing the two leaves this cache switched on
+    # for every later test in the process.
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": f"staff-{uuid.uuid4()}",
+        }
+    }
     settings.ENFORCE_STAFF_MFA = False
     ops = make_staff_user("alerts-ops@example.com", group="ops")
     for _ in range(10):

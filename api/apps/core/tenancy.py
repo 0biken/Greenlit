@@ -5,7 +5,7 @@ so they last only for the current transaction. Requests run in one transaction
 (`ATOMIC_REQUESTS`), and jobs must use `org_scope`.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
@@ -73,6 +73,24 @@ def scoped(
         previous = get_scope()
         set_scope(org_id, user_id, invite_hash)
         yield
+        restore_scope(previous)
+
+
+@contextmanager
+def org_switcher() -> Iterator[Callable[[UUID | str], None]]:
+    """Visit many organisations, one after the other, in one transaction:
+
+        with org_switcher() as enter:
+            for org_id in org_ids:
+                enter(org_id)
+                ...  # sees that organisation only
+
+    An `org_scope` for each would add four more statements per organisation. The previous scope
+    is restored on exit.
+    """
+    with transaction.atomic():
+        previous = get_scope()
+        yield set_scope
         restore_scope(previous)
 
 

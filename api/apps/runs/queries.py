@@ -6,6 +6,7 @@ from django.db.models import Count
 
 from apps.core.models import CounterKind, Project, display_name
 from apps.core.numbering import format_display_id
+from apps.core.paging import Page
 from apps.defects import status as defect_status
 from apps.defects.models import Defect
 from apps.plans.models import PlanVersionCase
@@ -85,11 +86,11 @@ def run_row(run: TestRun, results: list[CaseResult]) -> dict:
     }
 
 
-def run_list(project: Project) -> list[dict]:
-    runs = list(
+def run_list(project: Project, page: Page) -> list[dict]:
+    runs = page.take(
         TestRun.objects.filter(project=project)
         .select_related("plan_version__plan", "release", "created_by")
-        .order_by("-created_at")[:200]
+        .order_by("-created_at", "pk")
     )
     by_run: dict = defaultdict(list)
     for result in CaseResult.objects.filter(run__in=runs).only("run_id", "outcome"):

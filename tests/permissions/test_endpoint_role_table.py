@@ -83,6 +83,8 @@ SAMPLES = {
     ("api/members/<uuid:user_id>/", "delete"): lambda ctx: {},
     ("api/invites/<uuid:invite_id>/", "delete"): lambda ctx: {},
     ("api/projects/<str:key>/", "patch"): lambda ctx: {"client_name": "Client X"},
+    ("api/projects/<str:key>/", "delete"): lambda ctx: {},
+    ("api/projects/<str:key>/defects/<str:defect_id>/", "delete"): lambda ctx: {},
     ("api/projects/<str:key>/members/", "post"): lambda ctx: {"user_id": ctx["fresh_member"]()},
     ("api/projects/<str:key>/members/<uuid:user_id>/", "delete"): lambda ctx: {},
     ("api/inbox/<str:item_id>/snooze/", "post"): lambda ctx: {
@@ -132,6 +134,7 @@ SAMPLES = {
         "api/projects/<str:key>/runs/<str:run_id>/results/<uuid:result_id>/evidence/",
         "post",
     ): lambda ctx: {"file_ids": [ctx["file_id"]]},
+    ("api/org/export/", "post"): lambda ctx: {},
     ("api/trash/restore/", "post"): lambda ctx: {
         "kind": "defect",
         "id": ctx["fresh_deleted_defect"](),
@@ -282,6 +285,8 @@ def call(client: Client, route: str, method: str, org_slug: str | None, ctx: dic
     body = body_for(route, method, ctx)
     # A parameter given as a function makes a fresh target for each call.
     params = {**ctx["params"], **ctx.get("route_params", {}).get(route, {})}
+    # A call that uses up its target gets a fresh one, without changing the route's other methods.
+    params.update(ctx.get("method_params", {}).get((route, method), {}))
     params = {k: v() if callable(v) else v for k, v in params.items()}
     if body is not None:
         kwargs.update(data=body, content_type="application/json")
@@ -585,8 +590,19 @@ def _org_with_a_member_of_each_role():
         with org_scope(org.id):
             return str(create_link(signed, None)[0].pk)
 
+    def fresh_project() -> str:
+        """A project everyone is on, so a role that may not delete it gets 403, not 404."""
+        with org_scope(org.id):
+            made = Project.objects.create(
+                org_id=org.id, name="Spare", key="Z" + _letters(next(_counter))
+            )
+            for user in users.values():
+                ProjectMember.objects.create(org_id=org.id, project=made, user=user)
+        return made.key
+
     signed_release = {"version": "6.0", "link_id": fresh_link}
     ctx = {
+        "method_params": {("api/projects/<str:key>/", "delete"): {"key": fresh_project}},
         "route_params": {
             "api/projects/<str:key>/changes/<uuid:change_id>/": {"change_id": fresh_change},
             "api/projects/<str:key>/changes/<uuid:change_id>/replan/": {"change_id": fresh_change},

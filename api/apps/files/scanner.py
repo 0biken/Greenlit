@@ -42,8 +42,8 @@ def _clamav(file: IO[bytes]) -> bool:
             host=settings.CLAMAV_HOST, port=settings.CLAMAV_PORT, timeout=60
         )
         result = client.instream(file)
-    except (clamd.ConnectionError, OSError) as exc:
-        raise ScannerUnavailable("ClamAV is not reachable") from exc
+    except (clamd.ClamdError, OSError) as exc:  # unreachable, or the file is over its limit
+        raise ScannerUnavailable("ClamAV did not scan the file") from exc
     status, _signature = result.get("stream", ("ERROR", None))
     if status == "FOUND":
         return True

@@ -7,7 +7,7 @@ Only `apps.files` touches storage. Other modules store a file's ID and never a p
 ## Flow
 
 1. `POST /api/projects/{key}/files/` with `{kind, name, size}`. Needs the "write cases, record runs, attach evidence" right and a project you can see. Checks the kind, that the name is a type this kind accepts, the size limit and the organisation's quota. Returns the file record and an upload target valid for 15 minutes.
-2. The browser sends the bytes to the target. The target is either `PUT` with the raw bytes and the given `Content-Type`, or `POST` as a multipart form with `fields` and the file last (S3). Storage enforces the size limit.
+2. The browser sends the bytes to the target. The target is `PUT` with the raw bytes and the given `Content-Type`. For object storage the signature fixes the type and the exact size, so the bucket refuses anything else. (Cloudflare R2 has no presigned `POST`, so it is not used; the front end still understands one.)
 3. `POST /api/files/{id}/complete/` queues the `scan_file` job. It is safe to call twice.
 4. The job checks the real size, identifies the content by its bytes, hashes it (SHA-256) and scans it for malware. Only then is the state `available`. A file whose content is not on the kind's list becomes `rejected`, and an infected file becomes `infected`; in both cases the stored bytes are deleted.
 5. `GET /api/files/{id}/` to poll; `GET /api/files/{id}/download/` returns a link valid for 15 minutes. Before the file is available it answers 409.
@@ -33,10 +33,28 @@ The organisation quota is 10 GB on the starter plan (`ORG_STORAGE_QUOTA_BYTES`),
 | --- | --- | --- |
 | `FILE_STORAGE_BACKEND` | `local` (files in `api/var/files`) | `s3`; `manage.py check` refuses anything else (greenlit.E003) |
 | `FILE_STORAGE_BUCKET`, `FILE_STORAGE_ENDPOINT`, `FILE_STORAGE_REGION`, `FILE_STORAGE_ACCESS_KEY`, `FILE_STORAGE_SECRET_KEY` | unused | the private bucket; links are signed with SigV4 |
-| `MALWARE_SCANNER` | `stub` | `clamav`; `manage.py check` refuses the stub (greenlit.E002) |
+| `MALWARE_SCANNER` | `stub` | `clamav`; `manage.py check` warns about the stub (greenlit.W002), which finds no real malware |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | unused | the ClamAV daemon |
 
-If ClamAV cannot be reached, the scan job retries and then waits in the dead-job list for an admin; the file is never released unscanned.
+The ClamAV image is built from `docker/production/Dockerfile.clamav`, which raises its 100 MB limits to fit 200 MB evidence. If ClamAV cannot be reached, the scan job retries and then waits in the dead-job list for an admin; the file is never released unscanned.
+
+## What the bucket and the page need
+
+The browser talks to object storage directly, so two things must allow it. Without either one, every upload fails with "Failed to fetch".
+
+1. **The page's Content-Security-Policy** must name the storage address in `connect-src`, `img-src` and `media-src`. On the VPS, set `FILE_STORAGE_ORIGIN`. On Vercel it is written in `web/vercel.json`, which allows any Cloudflare R2 account address; replace `https://*.r2.cloudflarestorage.com` with your own bucket's address to be stricter, or with your S3 address if you use AWS. `web/e2e/csp.spec.ts` checks an upload under this policy.
+2. **The bucket's CORS rules** must let the app's address send `PUT` with a `Content-Type`. In the R2 dashboard (bucket, Settings, CORS policy):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://app.your-domain.com"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
 ## Testing malware handling
 

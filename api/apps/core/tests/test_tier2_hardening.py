@@ -77,15 +77,6 @@ def test_project_metrics_and_exports(settings):
     assert me_exp.status_code == 200
     assert me_exp.json()["records"]["user"]["email"] == "metrics-owner@example.test"
 
-    org_exp = client.get("/api/org/export/", headers={"X-Org": org.slug})
-    assert org_exp.status_code == 200
-    records = org_exp.json()["records"]
-    assert records["organisation"]["slug"] == "metrics-org"
-    assert records["projects"][0]["stage"] == "pre_launch"
-    assert records["requirements"][0]["display_id"] == "REQ-1"
-    assert records["releases"][0]["deadline"] == "2027-01-31"
-    assert records["audit_log"][0]["at"]
-
 
 def test_escaped_closures_retest_lag_and_72h_reminder_rate():
     from datetime import timedelta

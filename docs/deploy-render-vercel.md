@@ -10,6 +10,7 @@ Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery b
    - **`greenlit-redis`** — Managed Redis (Celery broker + rate-limit cache)
    - **`greenlit-api`** — Django/Gunicorn web service (built from `docker/production/Dockerfile.api`)
    - **`greenlit-worker`** — Celery async worker
+   - **`greenlit-clamav`** — ClamAV malware scanner, private to the other services. It needs a 2 GB plan, which Render charges for. Uploads stay in "scanning" until it is up.
    - **`greenlit-beat`** — Celery scheduled jobs (reminders, digest, stale check, nightly 30-day purge)
 3. Fill the `sync: false` credentials in Render's Blueprint prompt / Environment Groups:
    - **`POSTGRES_APP_PASSWORD`**: strong random password (avoid `@`, `:`, `/`, `?`).
@@ -20,7 +21,7 @@ Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery b
    - **`CSRF_TRUSTED_ORIGINS`** and **`FRONTEND_URL`**: `https://app.your-domain.com` (your Vercel domain).
    - **Brevo**: `BREVO_API_KEY`, `BREVO_WEBHOOK_SECRET` (`username:password`), `DEFAULT_FROM_EMAIL`.
    - **Gemini**: `GEMINI_API_KEY` (`GEMINI_MODEL=gemini-flash-latest`).
-   - **Object Storage (Cloudflare R2 or AWS S3)**: `FILE_STORAGE_BUCKET`, `FILE_STORAGE_ENDPOINT`, `FILE_STORAGE_REGION`, `FILE_STORAGE_ACCESS_KEY`, `FILE_STORAGE_SECRET_KEY`.
+   - **Object Storage (Cloudflare R2 or AWS S3)**: `FILE_STORAGE_BUCKET`, `FILE_STORAGE_ENDPOINT`, `FILE_STORAGE_REGION`, `FILE_STORAGE_ACCESS_KEY`, `FILE_STORAGE_SECRET_KEY`. Add the CORS rule from [files.md](files.md) to the bucket, and check that `web/vercel.json` allows its address.
    - **Sentry**: `SENTRY_DSN`.
 
 > **Tip**: Put shared env vars (`DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEYS`, `DATABASE_URL`, Brevo, Gemini, S3, Sentry) in a Render **Environment Group** attached to `greenlit-api`, `greenlit-worker`, and `greenlit-beat` so you only fill them once.

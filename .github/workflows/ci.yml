@@ -38,8 +38,8 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: api/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: api/requirements*.txt
+      - run: pip install -r requirements-dev.txt
 
       - name: Lint and format
         run: |
@@ -62,7 +62,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           PGPASSWORD=postgres psql -h localhost -U postgres -d greenlit -v ON_ERROR_STOP=1 -f ../docker/postgres-init.sql
       - name: Tests (app unit & API suites)
-        run: pytest -q apps
+        run: pytest -q -n auto apps
 
       - name: Dependency scan
         # CVE-2026-137940 (Pillow 13.0.0, no upstream fix yet): affects PIL.ImageMath on crafted
@@ -94,14 +94,14 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: api/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: api/requirements*.txt
+      - run: pip install -r requirements-dev.txt
       - name: Create database roles
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           PGPASSWORD=postgres_ci_superuser psql -h localhost -U postgres -d greenlit -v ON_ERROR_STOP=1 -f ../docker/postgres-init.sql
       - name: Tests (isolation, permissions, security, ai_eval)
-        run: pytest -q ../tests
+        run: pytest -q -n auto ../tests
 
   api-types:
     runs-on: ubuntu-latest
@@ -115,7 +115,7 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: api/requirements.txt
+          cache-dependency-path: api/requirements*.txt
       - run: pip install -r api/requirements.txt
       - uses: pnpm/action-setup@v4
         with:
@@ -149,10 +149,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
       - name: Dependency scan
         run: pnpm audit --audit-level high
 
+  # In a real browser. Named for what it first covered; branch protection may refer to it.
   accessibility:
     runs-on: ubuntu-latest
     defaults:
@@ -170,8 +172,10 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - name: WCAG landmarks, labels & 375px mobile checks
-        run: pnpm a11y
+      # The security-policy checks load the production build.
+      - run: pnpm build
+      - name: WCAG landmarks, mobile fit, forms, deletion, export, and the production security policy
+        run: pnpm e2e
 
   secrets:
     runs-on: ubuntu-latest

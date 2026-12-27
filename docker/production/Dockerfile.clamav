@@ -1,0 +1,9 @@
+# ClamAV with limits that fit Greenlit's uploads.
+#
+# By default clamd refuses a stream over 100 MB and does not scan a file over 100 MB, but evidence
+# may be 200 MB (UploadKind.EVIDENCE in api/apps/files/types.py). Loading new signatures beside
+# the old ones doubles the memory for a moment, so that is off: scans wait for the reload instead.
+FROM clamav/clamav:stable
+
+RUN sed -i -E '/^(StreamMaxLength|MaxFileSize|MaxScanSize|ConcurrentDatabaseReload)[[:space:]]/d' /etc/clamav/clamd.conf \
+    && printf '\nStreamMaxLength 210M\nMaxFileSize 210M\nMaxScanSize 400M\nConcurrentDatabaseReload no\n' >> /etc/clamav/clamd.conf

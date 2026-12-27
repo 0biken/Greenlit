@@ -212,7 +212,12 @@ def create_project(
         raise ServiceError("The project key is 2 to 6 letters.")
     if key in RESERVED_PROJECT_KEYS:
         raise ServiceError("Greenlit uses that word for one of its own pages. Pick another key.")
-    if Project.all_objects.filter(org_id=creator.org_id, key=key).exists():
+    holder = Project.all_objects.filter(org_id=creator.org_id, key=key).first()
+    if holder is not None and holder.deleted_at is not None:
+        raise ServiceError(
+            "A deleted project still uses that key. Restore it from the trash, or pick another key."
+        )
+    if holder is not None:
         raise ServiceError("That project key is already used in this organisation.")
 
     member_ids = list(dict.fromkeys(member_ids))
@@ -243,6 +248,20 @@ def create_project(
             },
         )
     return project
+
+
+def delete_project(actor: Membership, project: Project) -> None:
+    """Move a project to the trash. Everything in it is hidden with it, can be restored for 30
+    days, and is then erased (decision 017)."""
+    with transaction.atomic():
+        project.delete()
+        audit.record(
+            "project.deleted",
+            "project",
+            project.pk,
+            actor=actor.user,
+            before={"name": project.name, "key": project.key},
+        )
 
 
 # --- Managing members (M1-19) ----------------------------------------------------------------

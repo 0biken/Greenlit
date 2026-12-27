@@ -1,13 +1,11 @@
 """The file service (M1-14, PRD §9 file types, SEC §6 and §8, UX §9), end to end through local
 storage, as the restricted app role."""
 
-import base64
 import hashlib
 import io
-import json
 import uuid
 import zipfile
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 from django.core import signing
@@ -383,18 +381,21 @@ def test_outside_development_local_storage_is_refused_and_the_stub_scanner_warns
     assert checks.production_file_handling(None) == []
 
 
-def test_s3_upload_links_carry_the_size_limit_and_downloads_are_attachments(settings):
+def test_s3_upload_links_fix_the_size_and_type_and_downloads_are_attachments(settings):
     settings.FILE_STORAGE_BUCKET = "greenlit-test"
     settings.FILE_STORAGE_ENDPOINT = "https://s3.example.test"
     settings.FILE_STORAGE_REGION = "eu-west-1"
     settings.FILE_STORAGE_ACCESS_KEY, settings.FILE_STORAGE_SECRET_KEY = "AKIATEST", "secret"
     storage = S3Storage()  # nothing is sent: links are signed locally
 
-    target = storage.upload_target("org/project/file", "image/png", 1234)
-    assert target.method == "POST" and target.fields["key"] == "org/project/file"
-    policy = json.loads(base64.b64decode(target.fields["policy"]))
-    assert ["content-length-range", 1, 1234] in policy["conditions"]
-    assert {"Content-Type": "image/png"} in policy["conditions"]
+    target = storage.upload_target("org/project/file", "image/png", 1234, 5000)
+    # PUT, because Cloudflare R2 has no presigned POST.
+    assert (target.method, target.fields) == ("PUT", {})
+    assert target.headers == {"Content-Type": "image/png"}
+    link = urlsplit(target.url)
+    assert link.netloc == "s3.example.test"  # the one origin the page's CSP must allow
+    assert link.path == "/greenlit-test/org/project/file"
+    assert parse_qs(link.query)["X-Amz-SignedHeaders"] == ["content-length;content-type;host"]
 
     url = storage.download_url("org/project/file", "evidence.png", "image/png")
     assert "response-content-disposition=attachment" in url

@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
+import type { OrgExport } from '../api/queries'
 import type { InboxItem, ReleaseDetail } from '../api/records'
 import {
   HUBE_BLOCKERS,
@@ -25,6 +26,30 @@ const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
+
+// An export takes a few seconds to prepare, like the real one.
+let exportStartedAt = 0
+function orgExport(startedAt: number): OrgExport {
+  if (!startedAt) return { job: null, url: null, ready_at: null, expires_at: null }
+  const running = Date.now() - startedAt < 4000
+  const job = {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    kind: 'org_export',
+    state: running ? 'running' : 'succeeded',
+    running,
+    progress: running ? 'Adding the files' : '',
+    done: 0,
+    total: 0,
+    error: '',
+  }
+  if (running) return { job, url: null, ready_at: null, expires_at: null }
+  return {
+    job,
+    url: '/files/sample-export.zip',
+    ready_at: new Date(startedAt + 4000).toISOString(),
+    expires_at: new Date(startedAt + 7 * 86_400_000).toISOString(),
+  }
+}
 
 /** Sample versions of the Inbox, dashboard, release, retest and sign-off endpoints. */
 export const sampleHandlers = [
@@ -109,6 +134,17 @@ export const sampleHandlers = [
   http.get('/api/search/', async () => {
     await wait()
     return HttpResponse.json([])
+  }),
+
+  http.get('/api/org/export/', async () => {
+    await wait()
+    return HttpResponse.json(orgExport(exportStartedAt))
+  }),
+
+  http.post('/api/org/export/', async () => {
+    await wait()
+    exportStartedAt = Date.now()
+    return HttpResponse.json(orgExport(exportStartedAt), { status: 202 })
   }),
 
   http.get('/api/trash/', async () => {
@@ -326,6 +362,8 @@ export const workHandlers = [
     const d = defectDetail(String(params.no))
     return d ? HttpResponse.json(d) : notFound()
   }),
+  http.delete('/api/projects/:key/defects/:no/', () => new HttpResponse(null, { status: 204 })),
+  http.delete('/api/projects/:key/', () => new HttpResponse(null, { status: 204 })),
   http.get('/api/projects/:key/releases/', () =>
     HttpResponse.json([
       { version: '2.4.1', due: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), state: 'open', runs: 2 },

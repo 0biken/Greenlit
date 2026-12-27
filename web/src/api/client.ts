@@ -98,6 +98,21 @@ async function parse(response: Response): Promise<unknown> {
 
 /** App API call: resolves with the JSON body, or throws ApiError. */
 export async function api<T>(path: string, options?: Options): Promise<T> {
+  return (await call<T>(path, options)).body
+}
+
+export type Page<T> = { rows: T[]; total: number; offset: number }
+
+/** One page of a list. The server says how many rows match in all in X-Total-Count. */
+export async function apiPage<T>(path: string, query: URLSearchParams, offset: number, limit: number): Promise<Page<T>> {
+  const params = new URLSearchParams(query)
+  params.set('limit', String(limit))
+  if (offset) params.set('offset', String(offset))
+  const { body: rows, response } = await call<T[]>(`${path}?${params}`)
+  return { rows, total: Number(response.headers.get('X-Total-Count') ?? offset + rows.length), offset }
+}
+
+async function call<T>(path: string, options?: Options): Promise<{ body: T; response: Response }> {
   const response = await send(path, options)
   const body = await parse(response)
   if (!response.ok) {
@@ -105,7 +120,7 @@ export async function api<T>(path: string, options?: Options): Promise<T> {
       body && typeof body === 'object' && 'code' in body ? String((body as { code: unknown }).code) : undefined
     throw new ApiError(response.status, body, code)
   }
-  return body as T
+  return { body: body as T, response }
 }
 
 /** Fetch a file (a PDF) and hand it to the browser as a download. */

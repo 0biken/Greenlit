@@ -5,6 +5,7 @@ from django.db.models import Q
 from apps.core.choices import ReviewState
 from apps.core.models import AuditEvent, CounterKind, Membership, Project, display_name
 from apps.core.numbering import format_display_id
+from apps.core.paging import Page
 from apps.core.policy import Action, can
 from apps.inbox.derived import current_case_pointers
 from apps.plans.models import CaseRequirement
@@ -56,7 +57,13 @@ def _row(requirement: Requirement, links: list) -> dict:
 
 
 def requirement_list(
-    project: Project, *, q: str = "", priority: str = "", coverage: str = "", state: str = ""
+    project: Project,
+    page: Page,
+    *,
+    q: str = "",
+    priority: str = "",
+    coverage: str = "",
+    state: str = "",
 ) -> list[dict]:
     """Rejected drafts are left out unless asked for: they are kept for quality review, not
     as requirements."""
@@ -75,10 +82,12 @@ def requirement_list(
             match |= Q(display_no=int(number))
         rows = rows.filter(match)
     links = _links(project)
-    out = [_row(r, links.get(r.pk, [])) for r in rows.order_by("display_no")[:500]]
-    if coverage in ("covered", "uncovered"):
-        out = [r for r in out if r["covered"] == (coverage == "covered")]
-    return out
+    # Before the page is cut, so that every page is full and the total is right.
+    if coverage == "covered":
+        rows = rows.filter(pk__in=links)
+    elif coverage == "uncovered":
+        rows = rows.exclude(pk__in=links)
+    return [_row(r, links.get(r.pk, [])) for r in page.take(rows.order_by("display_no"))]
 
 
 def detail(requirement: Requirement, membership: Membership) -> dict:

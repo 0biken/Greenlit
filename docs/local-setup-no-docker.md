@@ -36,7 +36,7 @@ There are deliberately no default privileges: each migration grants `greenlit_ap
 ```bash
 cd api
 python -m venv .venv
-./.venv/Scripts/python -m pip install -r requirements.txt
+./.venv/Scripts/python -m pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 

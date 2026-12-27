@@ -16,7 +16,7 @@ Run against a **separate staging/scratch database** (never overwrite live produc
 3. Provision empty DB + roles (`docker/postgres-init.sql` for `greenlit_owner` and `greenlit_app`).
 4. Restore:
    ```bash
-   pg_restore -U greenlit_owner -d greenlit_restore --clean --if-exists greenlit-<timestamp>.dump
+   pg_restore -U postgres -d greenlit_restore --clean --if-exists greenlit-<timestamp>.dump
    ```
 5. Verify schema & integrity:
    - Run `DATABASE_URL=...greenlit_owner... python manage.py migrate --check` -> 0 unapplied migrations.

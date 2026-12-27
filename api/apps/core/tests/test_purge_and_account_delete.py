@@ -228,13 +228,11 @@ def test_purge_keeps_expired_rows_that_other_rows_still_point_at():
             merged_into=target, review_state=DefectReviewState.MERGED
         )
         _expire(Defect, target)
-        _expire(Project, project)  # its defects and counters are still there
 
         as_app_role()
 
         assert purge_org_deleted(org.pk) == {}
         assert Defect.all_objects.filter(pk=target.pk).exists()
-        assert Project.all_objects.filter(pk=project.pk).exists()
         assert Retest.all_objects.filter(pk=retest.pk).exists()  # its defect is staying
 
         _expire(Defect, draft)

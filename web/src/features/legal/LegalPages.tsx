@@ -119,8 +119,8 @@ export function PrivacyPage() {
         <p>
           Deleted workspace records enter a 30-day soft-delete recovery window, after which an automated nightly purge
           permanently removes them. You can download your personal account data or permanently delete your account at
-          any time from <strong>Settings → Profile</strong>. Organisation owners can export all workspace records and
-          audit logs from <strong>Settings → Members</strong>.
+          any time from <strong>Settings → Profile</strong>. Organisation owners and admins can export all workspace
+          records, files and audit logs from <strong>Settings → Members</strong>.
         </p>
       </section>
 

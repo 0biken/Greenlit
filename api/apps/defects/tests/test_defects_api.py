@@ -177,6 +177,7 @@ def test_the_detail_offers_only_what_the_caller_may_do(lab):
         "set_status": [],
         "retest": False,
         "decide": False,
+        "delete": False,
     }
     assert actions[Role.DEVELOPER]["set_status"] == ["open", "in_progress", "closed"]
     assert (actions[Role.DEVELOPER]["retest"], actions[Role.DEVELOPER]["decide"]) == (False, False)
@@ -191,6 +192,7 @@ def test_the_detail_offers_only_what_the_caller_may_do(lab):
         "set_status": ["open", "in_progress", "closed"],
         "retest": True,
         "decide": True,
+        "delete": False,  # owners and admins, who can restore it from the trash
     }
 
 

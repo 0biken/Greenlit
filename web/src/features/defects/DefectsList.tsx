@@ -5,6 +5,7 @@ import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { ShowMore } from '../../design/ShowMore'
 import { useListEnter } from '../../design/useListEnter'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
@@ -106,7 +107,7 @@ export function DefectsList() {
         <SkeletonRows rows={6} />
       ) : defects.isError && !defects.data ? (
         <ErrorState message="Couldn't load the defects." onRetry={() => defects.refetch()} />
-      ) : !defects.data.length ? (
+      ) : !defects.data.rows.length ? (
         state || q ? (
           <EmptyState
             title="No defects match these filters."
@@ -138,7 +139,7 @@ export function DefectsList() {
         )
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>
-          {defects.data.map((d) => (
+          {defects.data.rows.map((d) => (
             <li key={d.id} className="ledger-row">
               <span className="ledger-margin">
                 <span>{d.age_days === 0 ? 'new' : `${d.age_days}d`}</span>
@@ -162,6 +163,7 @@ export function DefectsList() {
           ))}
         </ul>
       )}
+      <ShowMore list={defects} noun="defects" />
     </div>
   )
 }

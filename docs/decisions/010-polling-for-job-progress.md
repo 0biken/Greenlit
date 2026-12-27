@@ -13,7 +13,7 @@ Users wait for parsing, AI drafting and file scans to finish (M1-17, M8-01). The
 
 ## Decision
 
-Polling. Jobs record progress (`job.set_progress(step, total, label)`), and the front end's TanStack Query hooks (`web/src/api/queries.ts`) refetch every 2 seconds only while a job is running, then stop. This works through any proxy, needs no long-lived connections on the web workers, and keeps every read on the normal request path, so row-level security and the permission table apply unchanged.
+Polling. Jobs record progress (`job.set_progress(step, total, label)`), and the front end's TanStack Query hooks (`web/src/api/queries/`) refetch every 2 seconds only while a job is running, then stop. This works through any proxy, needs no long-lived connections on the web workers, and keeps every read on the normal request path, so row-level security and the permission table apply unchanged.
 
 ## Revisit when
 

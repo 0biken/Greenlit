@@ -4,6 +4,7 @@ Throttle and lockout tests switch on a real cache explicitly (see tests/security
 """
 
 from .local import *  # noqa: F403
+from .local import PASSWORD_HASHERS as REAL_PASSWORD_HASHERS  # noqa: F401
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 
@@ -19,6 +20,10 @@ GEMINI_API_KEY = ""
 
 # No waiting between tries when a test makes the AI provider fail.
 AI_RETRY_WAITS = (0, 0, 0)
+
+# Tests create thousands of accounts, and Argon2 is slow on purpose. The one test of how passwords
+# are stored puts the real hasher back (tests/security/test_auth_flows.py).
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Uploaded files go to a throwaway folder, never the developer's api/var/files.
 import tempfile  # noqa: E402

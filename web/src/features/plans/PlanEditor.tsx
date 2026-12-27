@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
-import { serverMessage, useDraftCase, usePlan, usePlanVersion, useRequirements } from '../../api/queries'
+import { serverMessage, useDraftCase, usePlan, usePlanVersion, useAllRequirements } from '../../api/queries'
 import type { PlanCase, Severity } from '../../api/records'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -177,7 +177,7 @@ export function CaseForm({
   onRemove?: () => void
   onCancel: () => void
 }) {
-  const requirements = useRequirements(projectKey.toUpperCase())
+  const requirements = useAllRequirements(projectKey.toUpperCase())
   const [priority, setPriority] = useState<Severity>(item?.priority ?? 'medium')
   const [linked, setLinked] = useState<number[]>(() => item?.requirements.map((r) => r.number) ?? [])
   const stale = item?.requirements.filter((r) => r.stale) ?? []

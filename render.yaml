@@ -1,4 +1,4 @@
-# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + PostgreSQL 16 + Redis).
+# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + PostgreSQL 16 + Redis + ClamAV).
 # Pair with Vercel (web/vercel.json) for the React SPA.
 #
 # How PostgreSQL RLS works on Render:
@@ -37,7 +37,12 @@ services:
       - key: FILE_STORAGE_BACKEND
         value: s3
       - key: MALWARE_SCANNER
-        value: stub
+        value: clamav
+      - key: CLAMAV_HOST
+        fromService:
+          type: pserv
+          name: greenlit-clamav
+          property: host
       - key: SENTRY_ENVIRONMENT
         value: production
       - key: MIGRATION_DATABASE_URL
@@ -111,7 +116,12 @@ services:
       - key: FILE_STORAGE_BACKEND
         value: s3
       - key: MALWARE_SCANNER
-        value: stub
+        value: clamav
+      - key: CLAMAV_HOST
+        fromService:
+          type: pserv
+          name: greenlit-clamav
+          property: host
       - key: REDIS_URL
         fromService:
           type: redis
@@ -172,6 +182,15 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+
+  # Scans every upload before anyone can download it. Reachable only from the services above. It
+  # holds the virus signatures in memory (about 1.5 GB), so a 512 MB plan cannot run it.
+  - type: pserv
+    name: greenlit-clamav
+    runtime: docker
+    dockerfilePath: ./docker/production/Dockerfile.clamav
+    dockerContext: .
+    plan: standard
 
   - type: redis
     name: greenlit-redis

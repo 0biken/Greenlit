@@ -74,6 +74,30 @@ test('the drawer library styles apply to bottom sheets', async ({ page }) => {
   expect(touchAction).toBe('none')
 })
 
+test('files can be sent to and shown from object storage', async ({ page }) => {
+  // The address signed links use: FILE_STORAGE_ENDPOINT, then the bucket (api/apps/files/storage.py).
+  const storage = 'https://account.r2.cloudflarestorage.com/greenlit-files/file'
+  await page.route(`${storage}*`, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5"/>' })
+      : route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'PUT' } }),
+  )
+  await page.goto(`${ORIGIN}/`)
+  await rendered(page)
+  const result = await page.evaluate(async (url) => {
+    const sent = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: new Blob(['x']) })
+    const shown = await new Promise((resolve) => {
+      const img = new Image()
+      img.onload = () => resolve(true)
+      img.onerror = () => resolve(false)
+      img.src = url
+    })
+    const elsewhere = await fetch('https://elsewhere.test/').then(() => true, () => false)
+    return { sent: sent.ok, shown, elsewhere }
+  }, storage)
+  expect(result).toEqual({ sent: true, shown: true, elsewhere: false })
+})
+
 test('the beta page shows its photographs', async ({ page }) => {
   await page.goto(`${ORIGIN}/beta`)
   await rendered(page)

@@ -9,6 +9,9 @@ cannot roll back the whole organisation's purge. Retests are the exception: they
 soft-deleted and go with their defect (decision 015). The database refuses to delete one before
 its defect has been deleted for `PURGE_AFTER_DAYS` days.
 
+A deleted project goes as a whole, with everything in it, through `purge_expired_project`
+(decision 017).
+
 When an entire organisation is more than `PURGE_AFTER_DAYS` days past soft deletion,
 `purge_expired_organisation` (a SECURITY DEFINER function) clears all mutable and frozen tenant
 content, uploaded `StoredFile` blobs are deleted from object storage, and the `Organisation` is
@@ -24,8 +27,9 @@ from django.db.models import PROTECT, Exists, OuterRef
 from django.db.models.deletion import get_candidate_relations_to_delete
 from django.utils import timezone
 
+from apps.core import export
 from apps.core.jobs import job_handler
-from apps.core.models import Job, Organisation
+from apps.core.models import Job, Organisation, Project
 from apps.files.models import StoredFile
 from apps.files.storage import get_storage
 
@@ -38,7 +42,7 @@ def _purge_models():
     """Mutable tenant models ordered from leaf tables up to parents."""
     from apps.ai.models import AiCall, AiDraft, AiDroppedItem
     from apps.changes.models import ChangeRequest, ChangeTask
-    from apps.core.models import Invitation, Project, ProjectCounter, ProjectMember
+    from apps.core.models import Invitation, ProjectCounter, ProjectMember
     from apps.defects.models import Defect, Retest
     from apps.inbox.models import Notification, Snooze
     from apps.plans.models import TestPlan
@@ -74,7 +78,6 @@ def _purge_models():
         ProjectCounter,
         ProjectMember,
         TestPlan,
-        Project,
         Invitation,
     )
 
@@ -125,7 +128,7 @@ def purge_org_deleted(
     if org_expired:
         storage_keys = list(
             StoredFile.all_objects.filter(org_id=org_id).values_list("storage_key", flat=True)
-        )
+        ) + export.all_keys(org_id)
 
     with transaction.atomic():
         if org_expired and org is not None:
@@ -151,10 +154,11 @@ def purge_org_deleted(
             org.save(update_fields=["name", "ai_enabled", "suspended_at", "updated_at"])
             removed["core.Organisation.purged"] = 1
         else:
+            storage_keys = _purge_expired_projects(org_id, cutoff, removed)
             for model in _purge_models():
                 rows = _purgeable(model, org_id, cutoff)
                 if model is StoredFile:
-                    storage_keys = list(rows.values_list("storage_key", flat=True))
+                    storage_keys += rows.values_list("storage_key", flat=True)
                 deleted_count, _ = rows.delete()
                 if deleted_count:
                     removed[model._meta.label] = deleted_count
@@ -162,6 +166,25 @@ def purge_org_deleted(
     _delete_blobs(org_id, storage_keys)
 
     return removed
+
+
+def _purge_expired_projects(org_id, cutoff: datetime, removed: dict[str, int]) -> list[str]:
+    """Erase each project deleted before `cutoff`, count what went, and return its files' keys."""
+    storage_keys: list[str] = []
+    expired = Project.all_objects.filter(org_id=org_id, deleted_at__lte=cutoff)
+    for project_id in list(expired.values_list("pk", flat=True)):
+        files = StoredFile.all_objects.filter(project_id=project_id)
+        keys = list(files.values_list("storage_key", flat=True))
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT purge_expired_project(%s, %s)", [str(project_id), cutoff])
+            payload = cursor.fetchone()[0]
+        if isinstance(payload, str):
+            payload = json.loads(payload)
+        for table, count in payload.items():
+            removed[table] = removed.get(table, 0) + int(count)
+        if payload:
+            storage_keys += keys
+    return storage_keys
 
 
 def _delete_blobs(org_id, storage_keys: list[str]) -> None:
@@ -184,5 +207,6 @@ def _delete_blobs(org_id, storage_keys: list[str]) -> None:
 def run_purge(job) -> None:
     """Celery beat entry point: purge expired soft-deleted records for this organisation."""
     removed = purge_org_deleted(job.org_id, current_job_id=job.pk)
+    export.remove_expired(job.org_id)
     total = sum(removed.values())
     job.set_progress(total, total, f"Purged {total} expired records")

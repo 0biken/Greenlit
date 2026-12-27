@@ -7,6 +7,7 @@ import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { ShowMore } from '../../design/ShowMore'
 import { useListEnter } from '../../design/useListEnter'
 import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
@@ -109,7 +110,7 @@ export function RequirementsList() {
         <SkeletonRows rows={6} />
       ) : requirements.isError && !requirements.data ? (
         <ErrorState message="Couldn't load the requirements." onRetry={() => requirements.refetch()} />
-      ) : !requirements.data.length ? (
+      ) : !requirements.data.rows.length ? (
         coverage || q || drafts ? (
           <EmptyState
             title="No requirements match these filters."
@@ -143,7 +144,7 @@ export function RequirementsList() {
         )
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>
-          {requirements.data.map((r) => (
+          {requirements.data.rows.map((r) => (
             <li key={r.id} className="ledger-row">
               <span className="ledger-margin">
                 <span>r{r.revision}</span>
@@ -177,6 +178,7 @@ export function RequirementsList() {
           ))}
         </ul>
       )}
+      <ShowMore list={requirements} noun="requirements" />
     </div>
   )
 }

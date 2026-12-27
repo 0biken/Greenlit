@@ -10,6 +10,7 @@ from apps.ai.serializers import AcceptManySerializer, ReviewSerializer
 from apps.core.choices import Origin, Priority, ReviewState
 from apps.core.flags import flag_required
 from apps.core.models import Project
+from apps.core.paging import PAGE_PARAMETERS, Page
 from apps.core.policy import Action, project_or_404, requires
 from apps.core.views_jobs import JobProgressSerializer
 from apps.core.views_orgs import _run
@@ -136,6 +137,7 @@ def _detail(request, document: SourceDocument) -> Response:
 
 
 @extend_schema(
+    parameters=PAGE_PARAMETERS,
     request=SourceCreateSerializer,
     responses={200: SourceRowSerializer(many=True), 201: SourceDetailSerializer},
 )
@@ -147,7 +149,9 @@ def sources(request, key: str):
     """GET: project sources. POST: add pasted/uploaded PRD text or an ordered screenshot set."""
     project = project_or_404(request, key)
     if request.method == "GET":
-        return Response(SourceRowSerializer(queries.source_list(project), many=True).data)
+        page = Page(request)
+        rows = queries.source_list(project, page)
+        return page.response(SourceRowSerializer(rows, many=True).data)
     body = SourceCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data

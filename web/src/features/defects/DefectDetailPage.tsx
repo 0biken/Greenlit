@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { can } from '../../app/roles'
 import {
@@ -7,6 +7,7 @@ import {
   useAssignDefect,
   useDecideDefect,
   useDefect,
+  useDeleteDefect,
   useEditDefect,
   useProjectMembers,
   useSetDefectStatus,
@@ -47,6 +48,7 @@ export function DefectDetailPage() {
   const [retesting, setRetesting] = useState(false)
   const [deciding, setDeciding] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const base = `/${projectKey.toLowerCase()}`
 
   if (defect.error instanceof ApiError && defect.error.isNotFound) return <NotFound />
@@ -100,11 +102,18 @@ export function DefectDetailPage() {
         }
         subtitleClassName="defect-facts"
         actions={
-          d.actions.edit ? (
-            <Button variant="quiet" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-          ) : null
+          <>
+            {d.actions.delete ? (
+              <Button variant="quiet" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            ) : null}
+            {d.actions.edit ? (
+              <Button variant="quiet" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+            ) : null}
+          </>
         }
       />
       <ProjectNav projectKey={projectKey} />
@@ -227,6 +236,7 @@ export function DefectDetailPage() {
       />
       <DecisionDialog projectKey={key} defect={d} open={deciding} onOpenChange={setDeciding} />
       <EditDefectDialog projectKey={key} defect={d} open={editing} onOpenChange={setEditing} />
+      <DeleteDefectDialog projectKey={key} defect={d} open={deleting} onOpenChange={setDeleting} />
     </div>
   )
 }
@@ -319,6 +329,52 @@ function Actions({
         </p>
       ) : null}
     </div>
+  )
+}
+
+function DeleteDefectDialog({
+  projectKey,
+  defect,
+  open,
+  onOpenChange,
+}: {
+  projectKey: string
+  defect: DefectDetail
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const navigate = useNavigate()
+  const remove = useDeleteDefect(projectKey, defect.display_id)
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) remove.reset()
+        onOpenChange(o)
+      }}
+      title={`Delete ${defect.display_id}?`}
+      description="It leaves every list and count. An owner or admin can restore it from Settings, Trash, for 30 days. After that it is erased."
+    >
+      {remove.isError ? (
+        <p className="field-error" role="alert">
+          {serverMessage(remove.error) ?? "Couldn't delete the defect. Try again."}
+        </p>
+      ) : null}
+      <div className="dialog-actions">
+        <DialogClose asChild>
+          <Button variant="quiet">Cancel</Button>
+        </DialogClose>
+        <Button
+          variant="danger"
+          disabled={remove.isPending}
+          onClick={() =>
+            remove.mutate(undefined, { onSuccess: () => navigate(`/${projectKey.toLowerCase()}/bugs`, { replace: true }) })
+          }
+        >
+          {remove.isPending ? 'Deleting…' : 'Delete defect'}
+        </Button>
+      </div>
+    </Dialog>
   )
 }
 
