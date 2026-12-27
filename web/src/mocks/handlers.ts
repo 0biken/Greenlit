@@ -763,8 +763,18 @@ export const workHandlers = [
           cross_org_404_probes_24h: 0,
           login_lockouts_24h: 0,
           rls_errors_24h: 0,
-          ai_cap_alerts: [],
-          operational_alerts: [],
+          ai_cap_alerts: [
+            { org_id: ORG.id, slug: ORG.slug, name: ORG.name, used_credits: 1720, allowance: 2000, pct_used: 86 },
+          ],
+          operational_alerts: [
+            {
+              code: 'dead_jobs',
+              severity: 'warn',
+              title: 'Background jobs failed',
+              count: 1,
+              detail: 'Open Jobs to see why, and retry them.',
+            },
+          ],
         })
       }),
       http.get('/api/staff/orgs/', () => staffOnly() ?? HttpResponse.json(staffOrgs)),
@@ -886,11 +896,22 @@ export const workHandlers = [
       http.get('/api/staff/compliance/', () =>
         staffOnly() ??
         HttpResponse.json({
-          soft_deleted_orgs: [],
+          soft_deleted_orgs: [
+            {
+              ...staffOrgs[0],
+              id: '00000000-0000-4000-8000-0000000000d1',
+              name: 'Old Pilot',
+              slug: 'old-pilot',
+              deleted_at: daysAgo(12),
+              days_until_purge: 18,
+            },
+          ],
           inactive_users: 0,
           deleted_accounts: 0,
-          org_exports_30d: 0,
-          recent_org_exports: [],
+          org_exports_30d: 1,
+          recent_org_exports: [
+            { org_id: ORG.id, org_name: ORG.name, org_slug: ORG.slug, exported_at: daysAgo(3) },
+          ],
           recent_compliance_events: staffAudit,
         }),
       ),

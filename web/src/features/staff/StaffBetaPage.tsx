@@ -143,25 +143,25 @@ function RequestTable({
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td>
+              <td data-label="Applicant">
                 <strong>{row.name}</strong>
                 <div className="caption">{row.email}</div>
               </td>
-              <td>
+              <td data-label="Company">
                 {row.company}
                 <div className="caption">{TEAM_LABELS[row.team_type]}</div>
               </td>
-              <td className="staff-beta-note">{row.note || <span className="caption">No note</span>}</td>
-              <td>
+              <td data-label="What they told us" className="staff-beta-note">{row.note || <span className="caption">No note</span>}</td>
+              <td data-label={status === 'waiting' ? 'Applied' : 'Decided'}>
                 {formatDate(status === 'waiting' ? row.created_at : row.decided_at)}
                 {row.decided_by_email ? <div className="caption">{row.decided_by_email}</div> : null}
               </td>
               {status === 'accepted' ? (
-                <td>
+                <td data-label="Organisation">
                   <OrganisationState organisation={row.organisation} />
                 </td>
               ) : null}
-              <td>
+              <td data-label="Actions">
                 <div className="staff-actions-row" style={{ justifyContent: 'flex-start', marginTop: 0 }}>
                   {status === 'waiting' ? (
                     <>
@@ -248,7 +248,7 @@ function AcceptDialog({ application, onClose, onDone }: DecisionProps) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={accept.isPending}>
-            {accept.isPending ? 'Creating...' : 'Create & send invitation'}
+            {accept.isPending ? 'Creating…' : 'Create and send invitation'}
           </Button>
         </div>
       </form>
@@ -336,7 +336,7 @@ function ReasonDialog({
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving...' : confirm}
+            {mutation.isPending ? 'Saving…' : confirm}
           </Button>
         </div>
       </form>

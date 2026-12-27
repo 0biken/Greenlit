@@ -23,7 +23,7 @@ test('accepting a request moves it to Accepted', async ({ page }) => {
   await expect(dialog.getByText("Kept permanently. Don't include names or email addresses.")).toBeVisible()
 
   await dialog.getByLabel(/^Reason/).fill(REASON)
-  await dialog.getByRole('button', { name: 'Create & send invitation' }).click()
+  await dialog.getByRole('button', { name: 'Create and send invitation' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('status')).toHaveText(
     "Agency Example is set up and the invitation is on its way to ada@agency.example. If it doesn't arrive, send it again from Accepted.",
@@ -62,7 +62,7 @@ test('a request someone else decided shows the error and refreshes', async ({ pa
   await row(page, 'Harbour Labs').getByRole('button', { name: 'Accept' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Reason/).fill(REASON)
-  await dialog.getByRole('button', { name: 'Create & send invitation' }).click()
+  await dialog.getByRole('button', { name: 'Create and send invitation' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('Someone has already decided on this request.')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(row(page, 'Harbour Labs')).toHaveCount(0)
@@ -113,6 +113,6 @@ test('the Organisations page does not claim an owner invitation was delivered', 
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Owner email').fill('owner@agency.example')
   await dialog.locator('#owner-inv-reason').fill(REASON)
-  await dialog.getByRole('button', { name: 'Send owner invite' }).click()
+  await dialog.getByRole('button', { name: 'Send owner invitation' }).click()
   await expect(dialog.getByRole('status')).toContainText("If it doesn't arrive, send it again.")
 })
