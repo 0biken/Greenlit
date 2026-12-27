@@ -81,6 +81,18 @@
   overflow-wrap: anywhere;
 }
 
+.setup-pictures {
+  display: grid;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-soft);
+}
+/* The form's own buttons fill its width; these stay beside each other. */
+.auth-form .setup-pictures .btn {
+  width: auto;
+  margin-top: 0;
+}
+
 /* ---------- the picture ---------- */
 .setup-preview {
   display: none;

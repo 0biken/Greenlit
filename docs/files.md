@@ -12,7 +12,7 @@ Only `apps.files` touches storage. Other modules store a file's ID and never a p
 4. The job checks the real size, identifies the content by its bytes, hashes it (SHA-256) and scans it for malware. Only then is the state `available`. A file whose content is not on the kind's list becomes `rejected`, and an infected file becomes `infected`; in both cases the stored bytes are deleted.
 5. `GET /api/files/{id}/` to poll; `GET /api/files/{id}/download/` returns a link valid for 15 minutes. Before the file is available it answers 409.
 
-Keys are `{org_id}/{project_id}/{uuid}`. Downloads are always attachments with `nosniff`, and never rendered inside the app.
+Keys are `{org_id}/{project_id}/{uuid}`. Downloads are always attachments with `nosniff`, and never rendered inside the app. Logos and photos are the one exception, below.
 
 ## What each kind accepts
 
@@ -26,6 +26,16 @@ Keys are `{org_id}/{project_id}/{uuid}`. Downloads are always attachments with `
 HTML and SVG are refused whatever they are called. A renamed file is judged by its content. The refusal message names the accepted types (UX §9), for example "This file type isn't supported here. Use PDF or DOCX."
 
 The organisation quota is 10 GB on the starter plan (`ORG_STORAGE_QUOTA_BYTES`), counting pending, scanning and available files.
+
+## Logos and photos
+
+An organisation can have a logo, and each member a photo. They are the only uploads shown inside the app, so they follow stricter rules (`identity.py`, tests in `test_identity.py`):
+
+- **The original is never stored.** It is checked by its bytes (PNG, JPEG or WebP, up to 5 MB), scanned for malware, refused above 40 megapixels before it is decoded, then redrawn as a new 256 x 256 WebP. Names, location and colour profiles do not survive.
+- **`PUT` and `DELETE` on `/api/org/logo/`** (owners and admins) and **`/api/org/my-photo/`** (any member, their own only). The picture is sent to the API as a form, not straight to the bucket, and the answer waits for the scan. If the scanner cannot be reached the answer is 503 and nothing is kept.
+- **Pictures belong to one organisation.** Someone in two organisations adds a photo to each. Keys are `{org_id}/identity/{uuid}.webp`, and links last 15 minutes like any other.
+- **They are deleted at once**, with their file, when replaced or removed, when the person is removed or deletes their account, and when the organisation is erased. If storage refuses the delete, it is logged by key and the file stays behind with nothing pointing at it.
+- They are in the organisation's export, under `images/`, and do not count towards its storage quota.
 
 ## Settings
 
@@ -61,5 +71,7 @@ The browser talks to object storage directly, so two things must allow it. Witho
 The stub scanner flags the standard EICAR test file and Greenlit's own `TEST_MARKER` (`apps/files/scanner.py`). Desktop antivirus, including Windows Defender, quarantines EICAR as soon as it is written to disk. That is why the tests write the marker and check EICAR only in memory.
 
 ## Not yet proven
+
+Logos and photos up to 5 MB pass through whatever sits in front of the API. Check one of nearly 5 MB on the deployed site: a proxy with a smaller limit would refuse it first.
 
 The S3 and ClamAV paths are tested only as far as can be done without the services: S3 links are signed and inspected locally, and an unreachable scanner is shown to hold files back. Neither has run against MinIO or ClamAV, which need Docker or a staging environment.

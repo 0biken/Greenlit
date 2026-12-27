@@ -3,8 +3,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useOrg } from '../../app/Gate'
 import { ROLE_WORD, type Role } from '../../app/roles'
 import { ApiError } from '../../api/client'
-import { serverMessage, useInviteMember, useProjects } from '../../api/queries'
+import { serverMessage, useInviteMember, useOrgIdentity, useProjects } from '../../api/queries'
 import { Button } from '../../design/Button'
+import { LogoPicker, PhotoPicker } from '../settings/pictures'
 import { SetupLayout } from './SetupLayout'
 import { SetupPreview } from './SetupPreview'
 import { clearSetup, isSettingUp } from './setupSteps'
@@ -22,6 +23,7 @@ export function SetupTeam() {
   const [params] = useSearchParams()
   const projects = useProjects()
   const invite = useInviteMember()
+  const identity = useOrgIdentity()
   const form = useRef<HTMLFormElement>(null)
   const [settingUp] = useState(() => isSettingUp(membership.organisation.slug))
   const [rows, setRows] = useState<Row[]>(() => [blank(), blank()])
@@ -84,6 +86,8 @@ export function SetupTeam() {
           projectName={project?.name}
           projectKey={project?.key}
           teammates={rows.filter((r) => r.email.trim())}
+          logo={identity.data?.logo_url}
+          photo={identity.data?.photo_url}
         />
       }
     >
@@ -137,6 +141,11 @@ export function SetupTeam() {
             </Button>
           </div>
         ) : null}
+        <div className="setup-pictures">
+          <p className="faint small">Optional. You can change both later in Settings.</p>
+          <LogoPicker />
+          <PhotoPicker />
+        </div>
         <div className="setup-actions">
           <Button type="submit" variant="primary" disabled={busy || !rows.some((r) => !r.sent && r.email.trim())}>
             {busy ? 'Sending…' : 'Send invitations'}

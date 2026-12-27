@@ -419,6 +419,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description PUT: set or replace the organisation's logo. DELETE: remove it. */
+        put: operations["org_logo_update"];
+        post?: never;
+        /** @description PUT: set or replace the organisation's logo. DELETE: remove it. */
+        delete: operations["org_logo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/my-photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description PUT: set or replace your own photo in this organisation. DELETE: remove it. */
+        put: operations["org_my_photo_update"];
+        post?: never;
+        /** @description PUT: set or replace your own photo in this organisation. DELETE: remove it. */
+        delete: operations["org_my_photo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/": {
         parameters: {
             query?: never;
@@ -2477,6 +2513,10 @@ export interface components {
             slug: string;
             name: string;
             role: string;
+            /** @description A link valid for 15 minutes */
+            logo_url: string | null;
+            /** @description The caller's own photo here */
+            photo_url: string | null;
         };
         Decision: {
             decision: string;
@@ -2836,6 +2876,10 @@ export interface components {
             /** @description Written against an older text of the requirement */
             stale: boolean;
         };
+        Logo: {
+            /** @description A link valid for 15 minutes */
+            logo_url: string;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -2858,6 +2902,7 @@ export interface components {
             role: string;
             status: string;
             readonly email_delivery_blocked: boolean | null;
+            readonly photo_url: string | null;
         };
         MembershipSummary: {
             organisation: components["schemas"]["OrganisationSummary"];
@@ -3030,6 +3075,17 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        Photo: {
+            /** @description A link valid for 15 minutes */
+            photo_url: string;
+        };
+        PictureUpload: {
+            /**
+             * Format: uri
+             * @description PNG, JPEG or WebP, up to 5 MB
+             */
+            image: string;
         };
         PlanActions: {
             edit: boolean;
@@ -4912,6 +4968,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrgExport"];
                 };
+            };
+        };
+    };
+    org_logo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PictureUpload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Logo"];
+                };
+            };
+        };
+    };
+    org_logo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    org_my_photo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PictureUpload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+        };
+    };
+    org_my_photo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

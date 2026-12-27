@@ -14,7 +14,7 @@ A deleted project goes as a whole, with everything in it, through `purge_expired
 
 When an entire organisation is more than `PURGE_AFTER_DAYS` days past soft deletion,
 `purge_expired_organisation` (a SECURITY DEFINER function) clears all mutable and frozen tenant
-content, uploaded `StoredFile` blobs are deleted from object storage, and the `Organisation` is
+content, uploaded files, logos and photos are deleted from object storage, and the `Organisation` is
 tombstoned. The append-only `AuditEvent` / `StaffAuditEvent` ledgers are kept.
 """
 
@@ -30,6 +30,7 @@ from django.utils import timezone
 from apps.core import export
 from apps.core.jobs import job_handler
 from apps.core.models import Job, Organisation, Project
+from apps.files import identity
 from apps.files.models import StoredFile
 from apps.files.storage import get_storage
 
@@ -126,9 +127,11 @@ def purge_org_deleted(
 
     storage_keys: list[str] = []
     if org_expired:
-        storage_keys = list(
-            StoredFile.all_objects.filter(org_id=org_id).values_list("storage_key", flat=True)
-        ) + export.all_keys(org_id)
+        storage_keys = [
+            *StoredFile.all_objects.filter(org_id=org_id).values_list("storage_key", flat=True),
+            *identity.all_keys(org_id),
+            *export.all_keys(org_id),
+        ]
 
     with transaction.atomic():
         if org_expired and org is not None:

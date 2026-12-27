@@ -16,6 +16,7 @@ from apps.core.views import (
 )
 from apps.defects import views as defect_views
 from apps.files import views as file_views
+from apps.files import views_identity
 from apps.inbox import views as inbox_views
 from apps.plans import views as plan_views
 from apps.reports import views as report_views
@@ -41,6 +42,8 @@ urlpatterns = [
     path("api/me/delete/", views_export.delete_me, name="me-delete"),
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
+    path("api/org/logo/", views_identity.org_logo, name="org-logo"),
+    path("api/org/my-photo/", views_identity.my_photo, name="org-my-photo"),
     path("api/org/export/", views_export.export_organisation, name="org-export"),
     path("api/trash/", views_trash.trash_list, name="trash-list"),
     path("api/trash/restore/", views_trash.trash_restore, name="trash-restore"),

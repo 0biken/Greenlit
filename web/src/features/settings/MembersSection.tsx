@@ -11,10 +11,12 @@ import {
 } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can, ROLE_WORD, type Role } from '../../app/roles'
+import { Avatar } from '../../design/Avatar'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { useRowExit } from '../../design/useRowExit'
+import { LogoPicker } from './pictures'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
 
@@ -37,6 +39,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
 
   return (
     <>
+      {canManageMembers ? <LogoPicker /> : null}
       <section ref={memberBox} className="row-exit" aria-labelledby="members-h">
         <h2 id="members-h" className="overline dash-h">
           Members
@@ -58,6 +61,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                 <li key={m.user_id} className="ledger-row">
                   <span className="ledger-margin">{ROLE_WORD[m.role] ?? m.role}</span>
                   <span className="ledger-body settings-member-row">
+                    <Avatar name={m.name || m.email} src={m.photo_url} />
                     <span className="settings-member-info">
                       <span className="settings-member-name">
                         {m.name || m.email}

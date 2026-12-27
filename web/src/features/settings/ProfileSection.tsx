@@ -7,6 +7,7 @@ import { ROLE_WORD } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { useForgetSession } from '../auth/session'
+import { PhotoPicker } from './pictures'
 
 const COMMON_TIME_ZONES = [
   'UTC',
@@ -60,6 +61,7 @@ export function ProfileSection() {
         Your profile
       </h2>
       <form className="settings-form" onSubmit={submit}>
+        <PhotoPicker />
         <dl className="settings-kv">
           <div>
             <dt className="overline">Email</dt>

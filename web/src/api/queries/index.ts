@@ -2,7 +2,7 @@
 export { queryClient, keys, serverMessage } from './shared'
 export { useMe, useUpdateMe, useSearch, useJobProgress } from './account'
 export type { Me, SearchResult } from './account'
-export { useAiUsage, useTrash, useRestoreTrash, useOrgExport, useStartOrgExport, useMembers, useInvites, useInviteMember, useRevokeInvite, useChangeMemberRole, useRemoveMember } from './organisation'
+export { useAiUsage, useTrash, useRestoreTrash, useOrgExport, useStartOrgExport, useMembers, useInvites, useInviteMember, useRevokeInvite, useChangeMemberRole, useRemoveMember, useOrgIdentity, usePicture } from './organisation'
 export type { AiUsage, TrashItem, OrgExport, Member, Invitation } from './organisation'
 export { useProjects, useProjectMetrics, useProjectSummary, useProjectMembers, useProjectDetail, useCreateProject, useUpdateProject, useDeleteProject } from './projects'
 export type { Project, ProjectMetrics, ProjectMember, ProjectSettings, ProjectDetail } from './projects'

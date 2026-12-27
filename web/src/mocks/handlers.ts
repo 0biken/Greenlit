@@ -51,6 +51,7 @@ type MockSetup = {
   role?: string
   projects?: { id: string; key: string; name: string; client_name: string }[]
 }
+const pictures: Record<'logo_url' | 'photo_url', string | null> = { logo_url: null, photo_url: null }
 const mockSetup = (): MockSetup | null => JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null')
 const saveSetup = (more: MockSetup) => localStorage.setItem(SETUP_KEY, JSON.stringify({ ...mockSetup(), ...more }))
 const mockMe = () => {
@@ -350,7 +351,30 @@ export const backendHandlers = [
     if (mockSetup()) saveSetup({ org })
     return HttpResponse.json(mockSetup() ? { ...ORG, ...org } : ORG)
   }),
-  http.get('/api/org/', () => HttpResponse.json({ ...ORG, ...mockSetup()?.org, role: 'owner' })),
+  http.get('/api/org/', () => HttpResponse.json({ ...ORG, ...mockSetup()?.org, role: 'owner', ...pictures })),
+  ...(['logo', 'my-photo'] as const).flatMap((path) => {
+    const field = path === 'logo' ? 'logo_url' : 'photo_url'
+    return [
+      http.put(`/api/org/${path}/`, async ({ request }) => {
+        await wait()
+        const file = (await request.formData()).get('image') as File
+        // The server goes by the bytes, not the name (api/apps/files/identity.py).
+        const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+        if (![0x89, 0xff, 0x52].includes(head[0])) {
+          return HttpResponse.json({ detail: 'Use a PNG, JPEG or WebP picture.', code: 'unsupported_type' }, { status: 400 })
+        }
+        pictures[field] = URL.createObjectURL(file)
+        return HttpResponse.json({ [field]: pictures[field] })
+      }),
+      http.delete(`/api/org/${path}/`, async () => {
+        await wait()
+        pictures[field] = null
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ]
+  }),
+  // What a file link answers once its 15 minutes are up.
+  http.get('/files/local/download/expired/', () => new HttpResponse(null, { status: 403 })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
   ...(() => {
     const defaultSettings = {
@@ -363,7 +387,7 @@ export const backendHandlers = [
     const projectStore = PROJECTS.map((p) => ({ ...p, settings: structuredClone(defaultSettings) }))
     const memberStore = [
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner', status: 'active' },
-      { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active' },
+      { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active', photo_url: '/files/local/download/expired/' },
       { user_id: 'u3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer', status: 'active' },
     ]
     const inviteStore = [
@@ -412,7 +436,9 @@ export const backendHandlers = [
         }
         return HttpResponse.json(p)
       }),
-      http.get('/api/members/', () => HttpResponse.json(memberStore)),
+      http.get('/api/members/', () =>
+        HttpResponse.json(memberStore.map((m) => ({ photo_url: m.user_id === ME.id ? pictures.photo_url : null, ...m }))),
+      ),
       http.patch('/api/members/:userId/', async ({ params, request }) => {
         const m = memberStore.find((x) => x.user_id === params.userId)
         if (!m) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })

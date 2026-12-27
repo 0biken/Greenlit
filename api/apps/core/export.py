@@ -3,6 +3,7 @@
     records/<table>.json   every row of every table that belongs to the organisation
     people.json            who the user IDs in those rows are
     files/<PROJECT>/...    every available upload
+    images/...             the organisation's logo and its members' photos
 
 It is built by a background job, because an organisation can hold gigabytes, and kept in object
 storage for `KEEP_DAYS` days. Tables are found from the models, so a new one is exported without
@@ -23,7 +24,7 @@ from django.utils import timezone
 
 from apps.core.jobs import IN_HAND, enqueue, job_handler
 from apps.core.models import AuditEvent, Job, JobState, Organisation, TenantModel, User
-from apps.files.models import FileState, StoredFile
+from apps.files.models import FileState, IdentityImage, StoredFile
 from apps.files.storage import get_storage, safe_filename
 
 KIND = "org_export"
@@ -40,6 +41,8 @@ records/    One JSON file per kind of record, each a list of rows. A column endi
 people.json The people those records mention.
 files/      Uploaded files, by project. Each name starts with the id of its row in
             records/files_storedfile.json.
+images/     The organisation's logo and people's photos, named by the id of their row in
+            records/files_identityimage.json.
 
 records/core_auditevent.json is the complete audit log.
 """
@@ -98,7 +101,8 @@ def build_export(job: Job) -> None:
 def _write_zip(job: Job, org: Organisation, handle: IO[bytes]) -> None:
     models = exported_models()
     files = StoredFile.all_objects.filter(org_id=org.pk, state=FileState.AVAILABLE)
-    total = len(models) + files.count()
+    images = IdentityImage.all_objects.filter(org_id=org.pk)
+    total = len(models) + files.count() + images.count()
     done = 0
     people: set = set()
     with zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -112,6 +116,12 @@ def _write_zip(job: Job, org: Organisation, handle: IO[bytes]) -> None:
         for pk, name, key, project in rows.order_by("project__key", "created_at"):
             job.set_progress(done, total, "Adding files")  # type: ignore[attr-defined]
             if not _write_file(archive, f"files/{project}/{pk}-{safe_filename(name)}", key):
+                missing.append(str(pk))
+            done += 1
+
+        for pk, kind, key in images.values_list("pk", "kind", "storage_key").order_by("created_at"):
+            job.set_progress(done, total, "Adding files")  # type: ignore[attr-defined]
+            if not _write_file(archive, f"images/{kind}-{pk}.webp", key):
                 missing.append(str(pk))
             done += 1
 

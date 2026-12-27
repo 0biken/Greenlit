@@ -172,6 +172,37 @@ class Browser:
 PNG_BYTES = bytes.fromhex("89504e470d0a1a0a") + b"0" * 32
 
 
+def picture_form() -> tuple[bytes, str]:
+    """A form holding one real picture, and its content type."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (20, 20), (90, 90, 90)).save(out, "PNG")
+    form = {"image": SimpleUploadedFile("picture.png", out.getvalue())}
+    return encode_multipart(BOUNDARY, form), MULTIPART_CONTENT
+
+
+def identity_images(org, member) -> list:
+    """A logo for the organisation and a photo of one member."""
+    from apps.files.models import IdentityImage, IdentityKind
+    from apps.files.storage import get_storage
+
+    made = []
+    for kind, user in ((IdentityKind.ORG_LOGO, None), (IdentityKind.MEMBER_PHOTO, member)):
+        key = f"{org.pk}/identity/{kind}.webp"
+        get_storage().put_bytes(key, f"{org.slug} {kind}".encode())
+        made.append(
+            IdentityImage.objects.create(
+                org_id=org.pk, kind=kind, user=user, storage_key=key, size_bytes=10
+            )
+        )
+    return made
+
+
 def stored_file(org, project, name: str, data: bytes = PNG_BYTES, kind: str = "evidence"):
     """An uploaded, scanned, available file with its bytes in storage. Call in the org's scope."""
     import hashlib as _hashlib

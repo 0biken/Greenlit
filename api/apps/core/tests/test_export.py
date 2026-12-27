@@ -10,7 +10,7 @@ import pytest
 from django.db import connection
 from django.test import Client
 from django.utils import timezone
-from tests.support import PNG_BYTES, seed_spine, stored_file
+from tests.support import PNG_BYTES, identity_images, seed_spine, stored_file
 
 from apps.core import audit, export
 from apps.core.models import (
@@ -45,6 +45,7 @@ def _world(slug):
         ProjectMember.objects.create(org_id=org.pk, project=project, user=tester)
         upload = stored_file(org, project, "evidence.png")
         spine = seed_spine(org, project, owner, tester, upload, label=slug)
+        identity_images(org, tester)
     return SimpleNamespace(
         org=org, owner=owner, tester=tester, project=project, upload=upload, **spine
     )
@@ -111,6 +112,8 @@ def test_the_export_holds_every_row_and_file_the_organisation_has(
     assert len([n for n in names if n.startswith("files/")]) == len(
         [f for f in _rows(archive, "files_storedfile") if f["state"] == "available"]
     )
+    images = {n: archive.read(n) for n in names if n.startswith("images/")}
+    assert sorted(images.values()) == [b"alpha member_photo", b"alpha org_logo"]
     people = {p["email"] for p in json.loads(archive.read("people.json"))}
     assert {world.owner.email, world.tester.email} <= people
     everything = b"".join(archive.read(n) for n in names)
@@ -132,6 +135,7 @@ def test_no_credential_or_storage_address_is_exported(world, django_capture_on_c
     archive = _export(_client(world.owner, world.org), django_capture_on_commit_callbacks)
     assert "token_hash" not in _rows(archive, "reports_sharelink")[0]
     assert "storage_key" not in _rows(archive, "files_storedfile")[0]
+    assert "storage_key" not in _rows(archive, "files_identityimage")[0]
     assert set(json.loads(archive.read("people.json"))[0]) == {"id", "name", "email"}
 
 

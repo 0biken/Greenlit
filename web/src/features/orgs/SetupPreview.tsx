@@ -1,5 +1,6 @@
 import { FolderKanban, Inbox, Settings } from 'lucide-react'
 import { ROLE_WORD } from '../../app/roles'
+import { Avatar } from '../../design/Avatar'
 import { Logo } from '../../design/Logo'
 
 export type Teammate = { email: string; role: string }
@@ -10,6 +11,8 @@ type Props = {
   projectName?: string
   projectKey?: string
   teammates?: Teammate[]
+  logo?: string | null
+  photo?: string | null
 }
 
 /** Typed text, or a grey stand-in until there is some. */
@@ -18,13 +21,14 @@ function Typed({ text = '', empty }: { text?: string; empty: string }) {
 }
 
 /** The workspace as it will look, filling in as people type. A picture: hidden from screen readers. */
-export function SetupPreview({ personName, orgName, projectName, projectKey, teammates = [] }: Props) {
+export function SetupPreview({ personName, orgName, projectName, projectKey, teammates = [], logo, photo }: Props) {
   return (
     <div className="setup-preview" aria-hidden="true">
       <div className="setup-window">
         <div className="setup-window-side">
           <Logo width={72} />
           <div className="setup-window-org">
+            {logo ? <Avatar square name={orgName} src={logo} /> : null}
             <Typed text={orgName} empty="Your organisation" />
             <span className="setup-window-role">Owner</span>
           </div>
@@ -49,6 +53,7 @@ export function SetupPreview({ personName, orgName, projectName, projectKey, tea
           <p className="setup-window-title">People</p>
           <div className="setup-window-card">
             <div className="setup-window-row">
+              {photo ? <Avatar size="sm" name={personName} src={photo} /> : null}
               <Typed text={personName} empty="You" />
               <span className="setup-window-role">Owner</span>
             </div>

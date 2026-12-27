@@ -30,6 +30,7 @@ from django.test import Client
 from tests.support import (
     api_endpoints,
     declared,
+    identity_images,
     methods_of,
     seed_spine,
     stored_file,
@@ -87,6 +88,7 @@ def world():
             job = Job.objects.create(org_id=org.id, kind="sample", state=JobState.DEAD)
             upload = stored_file(org, shared, f"{display} evidence.png")
             spine = seed_spine(org, shared, owner, engineer, upload, label=display)
+            identity_images(org, engineer)
         setattr(w, tag, org)
         setattr(w, f"{tag}_change", change)
         setattr(w, f"{tag}_task", change_task)

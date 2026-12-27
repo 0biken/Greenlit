@@ -87,6 +87,11 @@ export function PrivacyPage() {
             identifier).
           </li>
           <li>
+            <strong>Photos and logos:</strong> optional. We keep a small square copy without the original's name,
+            location or other hidden details. Your photo is seen only in the organisation you add it to. You can remove
+            it at any time, and it is deleted when you leave.
+          </li>
+          <li>
             <strong>Workspace QA records:</strong> projects, requirements, test plans, test cases, test runs, defects,
             retests, change requests, release reports, and uploaded evidence (PRDs, screenshots, recordings, QA
             reports).
