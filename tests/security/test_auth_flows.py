@@ -39,7 +39,8 @@ def flow_ids(response) -> list[str]:
 # --- Sign-up and email verification -----------------------------------------------------------
 
 
-def test_sign_up_then_verify_then_sign_in():
+def test_sign_up_then_verify_then_sign_in(settings):
+    settings.PASSWORD_HASHERS = settings.REAL_PASSWORD_HASHERS  # the rest of the suite uses a fast one
     browser = Browser()
     response = browser.sign_up("ada@example.com", name="Ada Lovelace")
     assert response.status_code == 401
@@ -66,6 +67,15 @@ def test_sign_up_then_verify_then_sign_in():
     assert user.password.startswith("argon2$")
     address = EmailAddress.objects.get(user=user)
     assert address.verified and address.primary
+
+
+def test_emails_name_the_address_people_use_not_the_stored_site_record(settings):
+    """The record was written by a migration, so it can hold an old or a development address."""
+    settings.FRONTEND_URL = "https://greenlit.example"
+    Browser().sign_up("ada@example.com")
+    body = mail.outbox[0].body
+    assert "register an account on greenlit.example." in body
+    assert body.rstrip().endswith("greenlit.example")
 
 
 def test_an_address_cannot_be_registered_twice_without_saying_so():
