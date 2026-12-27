@@ -49,6 +49,9 @@ export const StaffOverviewPage = lazy(() =>
 export const StaffOrgsPage = lazy(() =>
   import('../features/staff/StaffOrgsPage').then((m) => ({ default: m.StaffOrgsPage })),
 )
+export const StaffBetaPage = lazy(() =>
+  import('../features/staff/StaffBetaPage').then((m) => ({ default: m.StaffBetaPage })),
+)
 export const StaffAiPage = lazy(() =>
   import('../features/staff/StaffAiPage').then((m) => ({ default: m.StaffAiPage })),
 )

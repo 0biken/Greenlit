@@ -21,6 +21,46 @@ const STEPS = [
   },
 ]
 
+// Everything a beta team gets, in the order a release goes through it. Only what the product does.
+const FEATURES = [
+  {
+    stage: 'Plan the release',
+    items: [
+      ['Requirements from your PRD', 'Upload a PDF, DOCX or Markdown file, or paste the text. Greenlit drafts the requirements and you approve them.'],
+      ['Test plans and cases', 'Write them or have them drafted, linked to requirements, with every approved version kept.'],
+      ['Screens and user flows', 'Upload screenshots to get test ideas and flows, and turn them into cases.'],
+      ['Change requests', 'When the scope changes, see what has to be planned and tested again.'],
+      ['Past QA reports', 'Bring in an earlier report and review its defects before they count.'],
+    ],
+  },
+  {
+    stage: 'Test and fix',
+    items: [
+      ['Test runs', 'Record results from the keyboard. They are kept and sent later if the connection drops.'],
+      ['Bug reports from a screenshot', 'Attach a screenshot or recording and get a written report to check.'],
+      ['Defects and retests', 'A fix is not done until it is retested, with evidence.'],
+      ['The QA Inbox', 'What still needs a test, a retest or a decision, with a daily email.'],
+      ['Coverage', 'See which requirements have no test, and which tests are out of date.'],
+    ],
+  },
+  {
+    stage: 'Sign off',
+    items: [
+      ['Release readiness', 'What is blocking the release, and what to do next.'],
+      ['Named sign-off', 'Who approved the release, when, and why, kept as it was.'],
+      ['Reports you can share', 'A release report as a private link or a PDF.'],
+    ],
+  },
+  {
+    stage: 'For your team',
+    items: [
+      ['Roles and two-step verification', 'Each person can do what their role allows; owners and admins use a second step.'],
+      ['Your data stays yours', 'Each organisation is kept apart, with an audit log, a full export and 30 days to undo a deletion.'],
+      ['Search', 'Find any requirement, case, defect or release by name or number.'],
+    ],
+  },
+]
+
 // The public page at /beta. It borrows the landing page's canvas and type, and leads with
 // photographs. They are stock: nothing here calls the people in them customers or staff.
 export default function BetaPage() {
@@ -96,6 +136,30 @@ export default function BetaPage() {
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="landing-section" aria-labelledby="beta-features">
+          <div className="landing-wrap">
+            <h2 id="beta-features" className="landing-h2 beta-h2">
+              What you get in the beta.
+            </h2>
+            {FEATURES.map(({ stage, items }) => (
+              <div key={stage} className="beta-stage">
+                <h3 className="landing-h3">{stage}</h3>
+                <ul className="beta-features">
+                  {items.map(([title, text]) => (
+                    <li key={title}>
+                      <h4>{title}</h4>
+                      <p className="landing-body">{text}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <a href="#apply" className="btn btn-primary landing-btn beta-features-cta">
+              Apply for the beta
+            </a>
           </div>
         </section>
 

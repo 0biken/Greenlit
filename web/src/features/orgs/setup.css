@@ -212,7 +212,7 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: 8px;
   }
-  .setup-invite select,
+  .setup-invite .select-trigger,
   .setup-head .link-button {
     min-height: var(--tap-min);
   }

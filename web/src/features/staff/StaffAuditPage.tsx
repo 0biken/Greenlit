@@ -11,6 +11,7 @@ import { PageHeader } from '../../design/PageHeader'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError } from './StaffControls'
 import { formatDate } from './staffFormat'
+import { Select } from '../../design/Select'
 
 type AuditTab = 'audit' | 'access-review' | 'compliance'
 
@@ -120,7 +121,7 @@ export function StaffAuditPage() {
               value={action}
               onChange={(e) => setAction(e.target.value)}
             />
-            <select
+            <Select
               className="staff-select"
               aria-label="Filter audit by organisation"
               value={orgId}
@@ -132,7 +133,7 @@ export function StaffAuditPage() {
                   {o.name} (/{o.slug})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {events.isPending ? (

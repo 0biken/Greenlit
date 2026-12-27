@@ -45,6 +45,7 @@ import {
   SourcesList,
   StaffAiPage,
   StaffAuditPage,
+  StaffBetaPage,
   StaffFlagsPage,
   StaffJobsPage,
   StaffOrgsPage,
@@ -103,6 +104,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: page(<StaffOverviewPage />) },
       { path: 'orgs', element: page(<StaffOrgsPage />) },
+      { path: 'beta', element: page(<StaffBetaPage />) },
       { path: 'ai', element: page(<StaffAiPage />) },
       { path: 'flags', element: page(<StaffFlagsPage />) },
       { path: 'jobs', element: page(<StaffJobsPage />) },

@@ -12,6 +12,7 @@ import { ShowMore } from '../../design/ShowMore'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
+import { Checkbox } from '../../design/Checkbox'
 import '../review/review.css'
 
 // Sources (UX screen 5, M2-01): the documents requirements are drafted from. Upload a PRD or
@@ -279,7 +280,7 @@ function ScreenshotSetDialog({
           </ol>
         ) : null}
         <label className="source-test-data-confirm">
-          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+          <Checkbox checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
           These screenshots use test data and contain no real customer details.
         </label>
         {selectionError || error ? <p className="field-error" role="alert">{selectionError || error}</p> : null}

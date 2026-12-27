@@ -8,8 +8,8 @@ import { lastInputWasKeyboard } from './useListEnter'
 // the keyboard is never left on something that has gone.
 
 const PIECES = '.ledger-row, .ledger-group'
-// Not a select: on Windows an arrow key would change it at once.
-const CONTROL = 'button:not(:disabled), a[href]'
+// Not a dropdown: a letter or an arrow typed on one can change its value at once.
+const CONTROL = 'button:not(:disabled):not(.select-trigger), a[href]'
 
 type Leaving = { row: HTMLElement; ghost: HTMLElement; tops: Map<HTMLElement, number>; rows: HTMLElement[] }
 

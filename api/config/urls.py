@@ -384,6 +384,31 @@ urlpatterns = [
         staff_views.org_notify_export,
         name="staff-org-notify-export",
     ),
+    path(
+        "api/staff/beta-applications/",
+        staff_views.beta_applications,
+        name="staff-beta-applications",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/accept/",
+        staff_views.beta_application_accept,
+        name="staff-beta-application-accept",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/decline/",
+        staff_views.beta_application_decline,
+        name="staff-beta-application-decline",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/reopen/",
+        staff_views.beta_application_reopen,
+        name="staff-beta-application-reopen",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/resend-invite/",
+        staff_views.beta_application_resend_invite,
+        name="staff-beta-application-resend-invite",
+    ),
     path("api/staff/jobs/", staff_views.jobs_list, name="staff-jobs"),
     path("api/staff/jobs/<uuid:job_id>/rerun/", staff_views.job_rerun, name="staff-job-rerun"),
     path("api/staff/users/", staff_views.users_list, name="staff-users"),

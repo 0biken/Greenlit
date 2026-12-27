@@ -23,6 +23,7 @@ test('a defect is deleted only after confirming, then the list is shown', async 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('30 days')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden() // it fades out before it goes
   expect(await sent(page)).toEqual([])
 
   await page.getByRole('button', { name: 'Delete' }).click()

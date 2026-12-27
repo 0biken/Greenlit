@@ -13,6 +13,7 @@ HANDLED = ("get", "post", "put", "patch", "delete")
 # Placeholders for URL parameters; suites that need a real record pass their own.
 PARAMS = {
     "key": "SAMPLE",
+    "application_id": "00000000-0000-0000-0000-000000000000",
     "job_id": "00000000-0000-0000-0000-000000000000",
     "file_id": "00000000-0000-0000-0000-000000000000",
     "user_id": "00000000-0000-0000-0000-000000000000",

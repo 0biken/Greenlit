@@ -11,6 +11,7 @@ import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Checkbox } from '../../design/Checkbox'
 import './plans.css'
 
 // The draft editor (M3-02, M3-10). Cases on the left in run order; the case being written on
@@ -282,8 +283,7 @@ export function CaseForm({
         ) : (
           choices.map((r) => (
             <label key={r.number} className="check-row">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={linked.includes(r.number)}
                 onChange={(e) =>
                   setLinked((l) => (e.target.checked ? [...l, r.number] : l.filter((n) => n !== r.number)))

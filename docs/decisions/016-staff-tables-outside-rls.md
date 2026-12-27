@@ -17,6 +17,8 @@ Putting them under RLS would mean opening an `org_scope` per organisation for ev
 
 **Only the staff app and `apps/core/flags.py` may read them.** The flag resolver reads one organisation's overrides by that organisation's own ID. `tests/security/test_staff_only_tables.py` fails the build if any other module imports either model.
 
+**A third staff table, `staff.BetaApplication`, holds contact details** (2026-12-27). Applicants belong to no organisation, so there is nothing to scope by. Once a request is accepted, `target_org_id` records the organisation made for it. The app role may insert, read and delete rows, and update only the four decision columns; the applicant's own answers cannot be changed. Names, addresses and notes never go into the staff audit log or the logs, because those cannot be erased.
+
 ## Consequences
 
 - Code running as the app role can read every organisation's usage and flags. The import test stops a mistake, not a compromised app.

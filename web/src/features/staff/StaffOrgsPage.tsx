@@ -14,9 +14,13 @@ import { Button } from '../../design/Button'
 import { PageHeader } from '../../design/PageHeader'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { OnboardOrgFields } from './OnboardOrgFields'
 import { MutationError, ReasonField, StatusBanner } from './StaffControls'
+import { newOrgValues, onboardBody } from './onboardOrg'
 import { useStaff } from './staffContext'
-import { MODULE_CODES, formatBytes, formatDate, formatUsd } from './staffFormat'
+import { formatBytes, formatDate, formatUsd } from './staffFormat'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
 
 export function StaffOrgsPage() {
   const { canMutate } = useStaff()
@@ -52,7 +56,7 @@ export function StaffOrgsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <Select
           className="staff-select"
           aria-label="Filter by status"
           value={status}
@@ -62,8 +66,8 @@ export function StaffOrgsPage() {
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="deleted">Soft-deleted</option>
-        </select>
-        <select
+        </Select>
+        <Select
           className="staff-select"
           aria-label="Filter by plan tier"
           value={tier}
@@ -74,7 +78,7 @@ export function StaffOrgsPage() {
           <option value="starter">starter</option>
           <option value="team">team</option>
           <option value="enterprise">enterprise</option>
-        </select>
+        </Select>
       </div>
 
       {orgs.isPending ? (
@@ -163,35 +167,18 @@ export function StaffOrgsPage() {
 
 function OnboardOrgDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const onboard = useOnboardBetaOrg()
-  const [name, setName] = useState('')
-  const [slug, setSlug] = useState('')
-  const [planTier, setPlanTier] = useState('design_partner')
-  const [aiAllowance, setAiAllowance] = useState('2000')
+  const [values, setValues] = useState(() => newOrgValues())
   const [ownerEmail, setOwnerEmail] = useState('')
-  const [flags, setFlags] = useState<string[]>([...MODULE_CODES])
   const [reason, setReason] = useState('')
-
-  function toggleFlag(code: string) {
-    setFlags((prev) => (prev.includes(code) ? prev.filter((f) => f !== code) : [...prev, code]))
-  }
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const parsedAllowance = Number.parseInt(aiAllowance, 10)
     onboard.mutate(
-      {
-        name,
-        slug: slug.trim() || undefined,
-        plan_tier: planTier,
-        ai_allowance: Number.isNaN(parsedAllowance) ? 2000 : parsedAllowance,
-        owner_email: ownerEmail,
-        enabled_flags: flags,
-        reason,
-      },
+      { ...onboardBody(values), owner_email: ownerEmail, reason },
       {
         onSuccess: () => {
-          setName('')
-          setSlug('')
+          // The plan, credits and modules stay as chosen, for the next one.
+          setValues((last) => ({ ...last, name: '', slug: '' }))
           setOwnerEmail('')
           setReason('')
           onOpenChange(false)
@@ -204,79 +191,19 @@ function OnboardOrgDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Dialog open={open} onOpenChange={onOpenChange} title="Onboard beta organisation" size="md">
       <form className="staff-form" onSubmit={submit}>
         <MutationError error={onboard.error} />
-        <div className="staff-field">
-          <label htmlFor="new-org-name">Organisation name</label>
-          <input
-            id="new-org-name"
-            className="staff-input"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div className="staff-field">
-          <label htmlFor="new-org-slug">Slug (optional)</label>
-          <input
-            id="new-org-slug"
-            className="staff-input mono"
-            placeholder="auto-generated if blank"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-          />
-        </div>
-        <div className="staff-field">
-          <label htmlFor="new-org-email">Initial owner email</label>
-          <input
-            id="new-org-email"
-            type="email"
-            className="staff-input"
-            required
-            value={ownerEmail}
-            onChange={(e) => setOwnerEmail(e.target.value)}
-          />
-        </div>
-        <div className="staff-toolbar" style={{ marginBottom: 0 }}>
-          <div className="staff-field" style={{ flex: 1 }}>
-            <label htmlFor="new-org-tier">Plan tier</label>
-            <select
-              id="new-org-tier"
-              className="staff-select"
-              value={planTier}
-              onChange={(e) => setPlanTier(e.target.value)}
-            >
-              <option value="design_partner">design_partner</option>
-              <option value="starter">starter</option>
-              <option value="team">team</option>
-              <option value="enterprise">enterprise</option>
-            </select>
-          </div>
-          <div className="staff-field" style={{ flex: 1 }}>
-            <label htmlFor="new-org-credits">Monthly AI credits</label>
+        <OnboardOrgFields values={values} onChange={setValues}>
+          <div className="staff-field">
+            <label htmlFor="new-org-email">Initial owner email</label>
             <input
-              id="new-org-credits"
-              type="number"
-              min={0}
-              className="staff-input mono"
-              value={aiAllowance}
-              onChange={(e) => setAiAllowance(e.target.value)}
+              id="new-org-email"
+              type="email"
+              className="staff-input"
+              required
+              value={ownerEmail}
+              onChange={(e) => setOwnerEmail(e.target.value)}
             />
           </div>
-        </div>
-        <div className="staff-field">
-          <label>Enabled module flags</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {MODULE_CODES.map((code) => (
-              <label key={code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 400 }}>
-                <input
-                  type="checkbox"
-                  checked={flags.includes(code)}
-                  onChange={() => toggleFlag(code)}
-                />
-                <span className="mono">{code}</span>
-              </label>
-            ))}
-          </div>
-        </div>
+        </OnboardOrgFields>
         <ReasonField id="new-org-reason" value={reason} onChange={setReason} />
         <div className="staff-actions-row">
           <Button variant="quiet" onClick={() => onOpenChange(false)}>
@@ -368,7 +295,7 @@ function ManageOrgDialog({
         onSuccess: () => {
           setInviteEmail('')
           setInviteReason('')
-          setNotice('Owner invitation queued.')
+          setNotice("The owner invitation is on its way. If it doesn't arrive, send it again.")
         },
       },
     )
@@ -461,8 +388,7 @@ function ManageOrgDialog({
                   </div>
                 </div>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isComped}
                     onChange={(e) => setIsComped(e.target.checked)}
                   />
@@ -473,8 +399,7 @@ function ManageOrgDialog({
 
             {canOrg ? (
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={suspended}
                   onChange={(e) => setSuspended(e.target.checked)}
                 />
