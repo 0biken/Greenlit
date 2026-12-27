@@ -83,10 +83,6 @@
   margin-bottom: var(--space-5);
 }
 
-.beta-who-table {
-  object-position: 50% 0; /* leaves out the dark shoulder in the bottom corner */
-}
-
 /* ---------- how it works ---------- */
 .beta-next {
   display: grid;
