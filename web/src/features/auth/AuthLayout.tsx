@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PageTitle } from '../../design/PageTitle'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
 import { Mark } from '../../design/Mark'
 import { STATUS, type Status } from '../../design/StatusChip'
@@ -36,13 +37,14 @@ export function AuthLayout({ title, lead, children, footer }: { title: string; l
         </div>
       </aside>
       <main className="auth-main">
-        <Link to="/sign-in" className="auth-logo" aria-label="Greenlit">
+        <Link to="/" className="auth-logo" aria-label="Greenlit home">
           <Logo width={132} />
         </Link>
         <PageTitle className="auth-title">{title}</PageTitle>
         {lead ? <p className="auth-lead">{lead}</p> : null}
         {children}
         {footer ? <div className="auth-footer">{footer}</div> : null}
+        <KarmaCredit className="page-credit" />
       </main>
     </div>
   )

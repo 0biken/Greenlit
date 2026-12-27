@@ -512,6 +512,20 @@ select.input {
   }
 }
 
+/* ---------- who owns Greenlit: the last line of a page ---------- */
+.karma-credit {
+  font-size: 13px;
+  color: var(--fg-3);
+}
+.karma-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.page-credit {
+  margin-top: 48px;
+}
+
 /* ---------- touch targets ---------- */
 @media (pointer: coarse) {
   .filter,

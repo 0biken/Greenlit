@@ -6,6 +6,7 @@ const DEMO_ROUTES = [
   '/privacy',
   '/terms',
   '/security',
+  '/cookies',
   '/sign-in',
   '/inbox',
   '/projects',

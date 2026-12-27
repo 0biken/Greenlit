@@ -11,7 +11,7 @@ import './landing.css'
 
 const TITLE = 'Greenlit · Release QA with proof'
 const DESCRIPTION =
-  'Greenlit keeps requirements, test cases, runs, evidence and defects in one record, and ends every release with a named sign-off your client can read.'
+  'Greenlit keeps your requirements, tests, evidence and bugs in one record. Every release ends with a named sign-off you can send to a client.'
 
 // The public page at "/" for signed-out visitors (Gate renders it). Loaded on its own chunk;
 // the three.js hero loads later still, and only when motion is allowed.

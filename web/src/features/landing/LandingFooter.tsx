@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
 
 export function FinalCta() {
@@ -8,10 +9,12 @@ export function FinalCta() {
         <h2 id="cta-title" className="landing-h2 landing-cta-title">
           Run your next release through Greenlit.
         </h2>
-        <p className="landing-lead">Start with one project and the PRD you already have.</p>
+        <p className="landing-lead">
+          We are inviting teams a few at a time. Bring one release and the PRD you already have.
+        </p>
         <div className="landing-actions">
-          <Link to="/sign-up" className="btn btn-primary landing-btn">
-            Get started
+          <Link to="/beta" className="btn btn-primary landing-btn">
+            Apply for the beta
           </Link>
           <Link to="/sign-in" className="btn btn-secondary landing-btn">
             Sign in
@@ -33,10 +36,11 @@ export function LandingFooter({ credit }: { credit?: string }) {
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/security">Security</Link>
+          <Link to="/cookies">Cookies</Link>
           <Link to="/sign-in">Sign in</Link>
-          <Link to="/sign-up">Get started</Link>
         </nav>
         {credit ? <p className="landing-footer-credit">{credit}</p> : null}
+        <KarmaCredit className="landing-footer-owner" />
       </div>
     </footer>
   )

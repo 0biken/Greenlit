@@ -28,8 +28,8 @@ export function ChainSection() {
             One record from requirement to sign-off.
           </h2>
           <p className="landing-lead">
-            Each step links to the one before it. When a link is missing, a fix with no retest, a run with no
-            evidence, Greenlit puts it in the QA Inbox instead of letting it slip.
+            Every step links to the one before it. If a fix has no retest, or a run has no evidence, it shows up in
+            your QA Inbox.
           </p>
         </div>
         <ol ref={ref} className="landing-ledger" data-shown={shown || undefined}>

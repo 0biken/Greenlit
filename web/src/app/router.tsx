@@ -13,6 +13,7 @@ import {
   CaseDrafts,
   CasePage,
   ChangesPage,
+  CookiesPage,
   DefectDetailPage,
   DefectsList,
   DraftReview,
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
   { path: '/privacy', element: page(<PrivacyPage />) },
   { path: '/terms', element: page(<TermsPage />) },
   { path: '/security', element: page(<SecurityPage />) },
+  { path: '/cookies', element: page(<CookiesPage />) },
   // A share link: no sign-in, the token in the address is the credential.
   { path: '/shared/:token', element: page(<SharedReportPage />) },
   { path: '/sign-in', element: <SignIn /> },

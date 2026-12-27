@@ -36,6 +36,7 @@ const SCREENS: Screen[] = [
   { name: 'privacy', url: '/privacy', signedOut: true },
   { name: 'terms', url: '/terms', signedOut: true },
   { name: 'security', url: '/security', signedOut: true },
+  { name: 'cookies', url: '/cookies', signedOut: true },
   { name: 'sign-up', url: '/sign-up', signedOut: true },
   { name: 'reset-password', url: '/reset-password', signedOut: true },
   { name: 'sources', url: '/hube/sources' },

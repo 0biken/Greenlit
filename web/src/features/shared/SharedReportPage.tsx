@@ -4,6 +4,7 @@ import { PageTitle } from '../../design/PageTitle'
 import { downloadSharedPdf, useSharedReport } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
 import { Mark, type MarkKind } from '../../design/Mark'
 import { ReportSections } from '../../design/report/ReportSections'
@@ -49,6 +50,7 @@ export function SharedReportPage() {
           <p className="muted">
             It may have expired or been withdrawn. Ask whoever sent it to you for a new one.
           </p>
+          <KarmaCredit />
         </main>
       </div>
     )
@@ -153,6 +155,7 @@ export function SharedReportPage() {
           This is the signed copy. It does not change after sign-off. The link works until{' '}
           {new Date(r.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.
         </footer>
+        <KarmaCredit />
       </main>
     </div>
   )

@@ -43,12 +43,12 @@ export default function BetaPage() {
         <section className="landing-wrap beta-hero" aria-labelledby="beta-title">
           <div className="beta-hero-words" data-enter>
             <h1 id="beta-title" className="landing-h1 beta-h1">
-              Run a real release through Greenlit first.
+              Bring your next release. Leave with proof.
             </h1>
             <div className="beta-hero-side">
               <p className="beta-lead">
-                We are opening a private beta for product teams that ship their own software. Bring a release you are
-                about to ship, and take it from requirement to a named sign-off.
+                We are opening a private beta for product teams that ship their own software. Take one
+                real release from requirement to a named sign-off.
               </p>
               <a href="#apply" className="btn btn-primary landing-btn">
                 Apply for the beta

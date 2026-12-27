@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
 import { TitleSection } from '../../design/usePageTitle'
 import { useStaff } from './staffContext'
@@ -115,6 +116,7 @@ export function StaffShell() {
           <TitleSection value="Admin">
             <Outlet />
           </TitleSection>
+          <KarmaCredit className="page-credit" />
         </main>
       </div>
     </div>

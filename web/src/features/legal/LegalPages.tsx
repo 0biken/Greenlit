@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { PageTitle } from '../../design/PageTitle'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
 import './legal.css'
+
+const CONTACT = 'hello@karmagroups.tech'
+const Contact = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 
 function LegalLayout({
   title,
@@ -32,6 +36,9 @@ function LegalLayout({
             <NavLink to="/security" className={({ isActive }) => (isActive ? 'legal-link is-active' : 'legal-link')}>
               Security
             </NavLink>
+            <NavLink to="/cookies" className={({ isActive }) => (isActive ? 'legal-link is-active' : 'legal-link')}>
+              Cookies
+            </NavLink>
             <Link to="/sign-in" className="legal-link">
               Sign in
             </Link>
@@ -55,7 +62,9 @@ function LegalLayout({
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms</Link>
             <Link to="/security">Security</Link>
+            <Link to="/cookies">Cookies</Link>
           </div>
+          <KarmaCredit className="legal-owner" />
         </div>
       </footer>
     </div>
@@ -67,7 +76,7 @@ export function PrivacyPage() {
     <LegalLayout
       title="Privacy Policy"
       updated="December 2026"
-      lead="How Greenlit collects, stores, processes, and deletes account and workspace data."
+      lead="What Greenlit collects, why, who helps us run it, and how to have it deleted. Greenlit is operated by Karma Groups."
     >
       <section>
         <h2>1. Data we collect</h2>
@@ -85,7 +94,7 @@ export function PrivacyPage() {
           <li>
             <strong>Beta applications:</strong> the name, work email, company, team type and note you send on the{' '}
             <Link to="/beta">beta page</Link>. We use them only to decide on your application and contact you about it.
-            Email privacy@greenlit.app to have them deleted.
+            Email <Contact /> to have them deleted.
           </li>
           <li>
             <strong>Operational logs:</strong> audit trail events (who changed a record and when) and delivery status
@@ -101,12 +110,13 @@ export function PrivacyPage() {
           <li>
             <strong>AI drafting:</strong> when you explicitly trigger an AI drafting action (requirements, test cases,
             screenshot ideas, bug write-ups, release reports, or change plans), only the relevant document or release
-            facts are sent to our configured AI provider. Customer content is never used to train foundation models.
+            facts are sent to our AI provider, Google. Greenlit does not train AI models on your content. Google
+            handles it under its own terms for the Gemini API.
           </li>
           <li>
             <strong>Transactional email:</strong> verification links, password resets, invitations, critical alerts,
             assignment notices, and daily digests are sent via Brevo. Product emails carry only display IDs, titles,
-            and links — never document text, reproduction steps, or uploaded evidence.
+            and links, never document text, reproduction steps, or uploaded evidence.
           </li>
           <li>
             <strong>Error monitoring:</strong> crash reports scrub request payloads, credentials, and document text
@@ -137,8 +147,12 @@ export function PrivacyPage() {
             </thead>
             <tbody>
               <tr>
-                <td>Render / Managed PostgreSQL &amp; Redis</td>
-                <td>API hosting, background workers, database, and rate-limit cache</td>
+                <td>Railway</td>
+                <td>Hosting for the Greenlit API</td>
+              </tr>
+              <tr>
+                <td>Managed PostgreSQL &amp; Redis hosting</td>
+                <td>Database, background work and rate-limit counters</td>
               </tr>
               <tr>
                 <td>Vercel</td>
@@ -154,7 +168,14 @@ export function PrivacyPage() {
               </tr>
               <tr>
                 <td>Google Gemini API</td>
-                <td>On-demand AI drafting for QA workflows (no training on customer data)</td>
+                <td>AI drafting, only when someone asks for a draft</td>
+              </tr>
+              <tr>
+                <td>Have I Been Pwned</td>
+                <td>
+                  Checks new passwords against known leaks. It receives only the first five characters of a scrambled
+                  form (a hash) of the password, never the password or your email address
+                </td>
               </tr>
               <tr>
                 <td>Sentry</td>
@@ -169,7 +190,7 @@ export function PrivacyPage() {
         <h2>5. Contact</h2>
         <p>
           For privacy requests, data processing agreements, or questions about your data, contact{' '}
-          <a href="mailto:privacy@greenlit.app">privacy@greenlit.app</a>.
+          <Contact />.
         </p>
       </section>
     </LegalLayout>
@@ -181,13 +202,13 @@ export function TermsPage() {
     <LegalLayout
       title="Terms of Service"
       updated="December 2026"
-      lead="The terms governing your use of the Greenlit workspace and hosted release-readiness platform."
+      lead="The terms for using Greenlit. Greenlit is operated by Karma Groups."
     >
       <section>
         <h2>1. Your workspace &amp; ownership</h2>
         <p>
           You retain full ownership of all requirements, test plans, defects, screenshots, recordings, and reports you
-          upload or create in Greenlit. You grant Greenlit only the limited license required to store, process, and
+          upload or create in Greenlit. You grant Greenlit only the limited licence required to store, process, and
           display that content to members of your organisation.
         </p>
       </section>
@@ -204,8 +225,8 @@ export function TermsPage() {
       <section>
         <h2>3. Acceptable use</h2>
         <ul>
-          <li>Upload only documents, screenshots, and recordings you are authorized to use (prefer test data in demos).</li>
-          <li>Do not attempt to bypass tenant isolation, rate limits, malware scanning, or authentication controls.</li>
+          <li>Upload only documents, screenshots, and recordings you are authorised to use (prefer test data in demos).</li>
+          <li>Do not attempt to get around the separation between organisations, rate limits, malware scanning, or authentication controls.</li>
           <li>Keep your credentials and two-step verification codes confidential.</li>
         </ul>
       </section>
@@ -213,9 +234,9 @@ export function TermsPage() {
       <section>
         <h2>4. Availability &amp; beta features</h2>
         <p>
-          During private beta and hosted demos, features may evolve and specific modules are controlled via feature
-          flags. We maintain daily encrypted backups and aim for high availability, but provide the beta service on an
-          &ldquo;as-is&rdquo; basis.
+          Greenlit is in private beta. Features may change, and some may be switched off for your organisation. We work
+          to keep it available, but the beta is provided &ldquo;as is&rdquo;. Keep your own copy of anything you cannot
+          afford to lose.
         </p>
       </section>
 
@@ -224,6 +245,13 @@ export function TermsPage() {
         <p>
           You may export your organisation data or delete your account at any time from Settings. Upon account
           deletion, active sessions are terminated immediately and personal details are erased.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Contact</h2>
+        <p>
+          Questions about these terms: <Contact />.
         </p>
       </section>
     </LegalLayout>
@@ -235,61 +263,114 @@ export function SecurityPage() {
     <LegalLayout
       title="Security"
       updated="December 2026"
-      lead="How Greenlit isolates customer tenants, protects credentials and files, and hardens AI workflows."
+      lead="How Greenlit keeps organisations apart, protects accounts and files, and limits what AI can do."
     >
       <section>
-        <h2>1. Database-enforced tenant isolation</h2>
+        <h2>1. Each organisation kept apart</h2>
         <p>
-          Every tenant-owned table carries an <code>org_id</code> protected by PostgreSQL Row-Level Security (RLS).
-          The running API and background workers connect exclusively as a restricted database role
-          (<code>greenlit_app</code>, with <code>NOBYPASSRLS</code>), while schema migrations run separately under an
-          isolated owner role. Our CI suite proves cross-tenant isolation on every pull request.
+          The database itself checks which organisation every record belongs to, so one organisation cannot read
+          another&rsquo;s records even if a screen has a fault. The running service has no permission to switch that
+          check off. We test the separation on every change to Greenlit.
         </p>
       </section>
 
       <section>
-        <h2>2. Authentication &amp; sessions</h2>
+        <h2>2. Accounts &amp; sessions</h2>
         <ul>
-          <li>Passwords require at least 12 characters, are checked against breached-password lists, and are hashed with Argon2id.</li>
-          <li>Mandatory email verification and 30-minute password recovery links.</li>
-          <li>Two-step verification (TOTP + recovery codes) is enforced for organisation owners, admins, and Greenlit staff, with TOTP secrets encrypted at rest using Fernet keys.</li>
-          <li>Cookies are <code>Secure</code>, <code>HttpOnly</code>, and <code>SameSite=Lax</code>, with 12-hour idle and 30-day absolute session limits plus one-click &ldquo;Sign out everywhere&rdquo;.</li>
+          <li>
+            Passwords need at least 12 characters and are checked against known leaks. We store only a scrambled form
+            (an Argon2id hash) that cannot be turned back into the password.
+          </li>
+          <li>You must confirm your email address. Password reset links work for 30 minutes.</li>
+          <li>
+            Two-step verification is required for organisation owners, admins and Greenlit staff. The secret behind your
+            codes is encrypted.
+          </li>
+          <li>
+            You are signed out after 12 hours without activity, and after 30 days in any case. &ldquo;Sign out
+            everywhere&rdquo; ends all your sessions at once.
+          </li>
         </ul>
       </section>
 
       <section>
-        <h2>3. Operator access</h2>
+        <h2>3. What Greenlit staff can see</h2>
         <p>
-          Greenlit support and operations tools show metadata only. Operators never see customer documents, defect
-          write-ups, screenshots, or evidence downloads, and every operator action is written to an append-only audit
-          trail.
+          Staff tools show account and usage details only. They do not show your documents, defect write-ups, screenshots
+          or evidence. Every staff action is written to a log that cannot be edited.
         </p>
       </section>
 
       <section>
-        <h2>4. Files &amp; transport security</h2>
+        <h2>4. Files &amp; connections</h2>
         <ul>
-          <li>Uploaded files are stored in a private bucket and served only via short-lived (15-minute) signed URLs.</li>
-          <li>Files are validated by detected content type and scanned before becoming available.</li>
-          <li>Strict transport and browser security headers: HSTS preload, strict Content-Security-Policy, <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, and per-IP/user/org rate limits.</li>
+          <li>Uploaded files are kept in private storage. Links to them stop working after 15 minutes.</li>
+          <li>Each file&rsquo;s real type is checked, and it is scanned for malware before anyone can open it.</li>
+          <li>
+            Connections are always encrypted. The browser is told to run only Greenlit&rsquo;s own code and never to show
+            Greenlit inside another site. Repeated requests are limited.
+          </li>
         </ul>
       </section>
 
       <section>
-        <h2>5. AI prompt-injection hardening</h2>
+        <h2>5. AI drafting</h2>
         <p>
-          Untrusted document text is stripped of zero-width/format characters, markup-escaped, and isolated inside
-          delimited prompt sections. Every AI reply is schema-validated before reaching the database, and CI runs a
-          prompt-injection evaluation pack across hostile inputs.
+          Text inside your documents is treated as content, not as instructions to the AI. Every AI reply is checked
+          before it is saved, and it stays a draft until a person accepts it. We test this with documents written to
+          mislead the AI.
         </p>
       </section>
 
       <section>
         <h2>6. Reporting a vulnerability</h2>
         <p>
-          If you discover a security issue, please email{' '}
-          <a href="mailto:security@greenlit.app">security@greenlit.app</a> with steps to reproduce. We investigate all
-          reports promptly and never defer tenant-isolation issues.
+          If you find a security problem, email <Contact /> with the steps to reproduce it. We investigate every report,
+          and problems with the separation between organisations come first.
+        </p>
+      </section>
+    </LegalLayout>
+  )
+}
+
+const COOKIES = [
+  { name: 'sessionid', kind: 'Cookie', purpose: 'Keeps you signed in.', lasts: '12 hours after you last used Greenlit, 30 days at most' },
+  { name: 'csrftoken', kind: 'Cookie', purpose: 'Stops other sites sending requests as you.', lasts: 'one year' },
+  { name: 'messages', kind: 'Cookie', purpose: 'Carries a short notice between two pages while you sign in.', lasts: 'until the notice is shown' },
+  { name: 'greenlit.theme', kind: 'Browser storage', purpose: 'Remembers light or dark theme.', lasts: 'until you clear it' },
+  { name: 'greenlit.org', kind: 'Browser storage', purpose: 'Remembers the organisation you last opened.', lasts: 'until you clear it' },
+  { name: 'greenlit.outbox', kind: 'Browser storage', purpose: 'Holds test results that have not reached us yet, such as when you are offline.', lasts: 'until they are sent' },
+]
+
+export function CookiesPage() {
+  return (
+    <LegalLayout
+      title="Cookies"
+      updated="December 2026"
+      lead="What Greenlit, operated by Karma Groups, stores in your browser. There are no advertising or analytics cookies."
+    >
+      <section>
+        <h2>1. What we store</h2>
+        <p>We store only what Greenlit needs to work and to remember your choices.</p>
+        <ul>
+          {COOKIES.map((c) => (
+            <li key={c.name}>
+              <strong className="mono">{c.name}</strong> ({c.kind.toLowerCase()}): {c.purpose} Lasts {c.lasts}.
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>2. Signing in with Google</h2>
+        <p>If you choose to sign in with Google, Google sets its own cookies on its own pages, under its own policy.</p>
+      </section>
+
+      <section>
+        <h2>3. Clearing them</h2>
+        <p>
+          You can clear all of these in your browser settings. You will be signed out, and any test results still waiting
+          to be sent will be lost. Questions: <Contact />.
         </p>
       </section>
     </LegalLayout>

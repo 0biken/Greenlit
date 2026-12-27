@@ -179,7 +179,7 @@ export function SignUp() {
   return (
     <AuthLayout
       title="Create your account"
-      lead="One record of what was tested, found and fixed."
+      lead="Greenlit is in private beta. If you were invited, use the email address your invitation went to."
       footer={
         <>
           Already have an account? <Link to="/sign-in">Sign in</Link>
@@ -206,6 +206,10 @@ export function SignUp() {
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </Button>
+        <p className="auth-consent">
+          By creating an account you agree to the <Link to="/terms">Terms</Link> and the{' '}
+          <Link to="/privacy">Privacy Policy</Link>.
+        </p>
       </form>
     </AuthLayout>
   )
