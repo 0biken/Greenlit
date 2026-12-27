@@ -83,6 +83,43 @@
   margin-bottom: var(--space-5);
 }
 
+/* ---------- what you get ---------- */
+.beta-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: var(--space-8);
+  margin-top: var(--space-10);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+.beta-stage .landing-h3 {
+  margin-top: 0;
+}
+.beta-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-6) var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+.beta-features h4 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+.beta-features p {
+  margin-top: 4px;
+}
+.beta-features-cta {
+  margin-top: var(--space-10);
+}
+@media (max-width: 1023.98px) {
+  .beta-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
 /* ---------- how it works ---------- */
 .beta-next {
   display: grid;
@@ -181,14 +218,6 @@
     opacity: 0;
     transform: translateY(6px);
   }
-}
-.landing-footer-credit {
-  flex-basis: 100%;
-  font-size: 13px;
-  color: var(--fg-3);
-}
-.beta .landing-footer-inner {
-  flex-wrap: wrap;
 }
 
 /* ---------- tablets ---------- */

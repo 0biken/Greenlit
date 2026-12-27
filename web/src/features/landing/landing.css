@@ -549,6 +549,7 @@
 }
 .landing-footer-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-6);
 }
@@ -672,4 +673,13 @@
   .landing-poster {
     transition: none;
   }
+}
+
+.landing-footer-owner {
+  flex-basis: 100%;
+}
+.landing-footer-credit {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--fg-3);
 }

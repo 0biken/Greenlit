@@ -122,3 +122,6 @@
 .legal-footer-links a:hover {
   color: var(--ink);
 }
+.legal-owner {
+  flex-basis: 100%;
+}

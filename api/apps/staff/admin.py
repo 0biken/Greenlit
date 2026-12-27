@@ -8,11 +8,23 @@ class BetaApplicationAdmin(AuditedModelAdmin):
     """Read and delete only. Deleting is how an applicant's request for removal is met, so the
     audit log records the ID and who deleted it, never the personal details."""
 
-    list_display = ("created_at", "name", "email", "company", "team_type")
-    list_filter = ("team_type",)
+    list_display = ("created_at", "name", "email", "company", "team_type", "status")
+    list_filter = ("status", "team_type")
     search_fields = ("name", "email", "company")
     ordering = ("-created_at",)
-    readonly_fields = ("id", "name", "email", "company", "team_type", "note", "created_at")
+    readonly_fields = (
+        "id",
+        "name",
+        "email",
+        "company",
+        "team_type",
+        "note",
+        "created_at",
+        "status",
+        "decided_at",
+        "decided_by",
+        "target_org_id",
+    )
     audit_excluded_fields = (
         *AuditedModelAdmin.audit_excluded_fields,
         "name",

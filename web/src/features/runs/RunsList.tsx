@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, usePlans, useReleases, useRuns, useStartRun } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
@@ -11,6 +12,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ShowMore } from '../../design/ShowMore'
 import { useListEnter } from '../../design/useListEnter'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Select } from '../../design/Select'
 import './runs.css'
 
 // Test runs (UX screen 9): newest first, each with its plan version, release and counts.
@@ -35,7 +37,7 @@ export function RunsList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Runs</h1>
+          <PageTitle>Runs</PageTitle>
         </div>
         {canTest ? (
           <Button variant="primary" onClick={() => setStarting(true)}>
@@ -154,25 +156,25 @@ function StartRunDialog({
             <label className="field-label" htmlFor="run-plan">
               Plan
             </label>
-            <select className="input" id="run-plan" name="plan" required>
+            <Select className="input" id="run-plan" name="plan" required>
               {plans.data?.map((p) => (
                 <option key={p.number} value={p.number}>
                   {p.display_id} {p.title} (v{p.version}, {p.cases} {p.cases === 1 ? 'case' : 'cases'})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="run-release">
               Release
             </label>
-            <select className="input" id="run-release" name="release" required>
+            <Select className="input" id="run-release" name="release" required>
               {openReleases.map((r) => (
                 <option key={r.version} value={r.version}>
                   {r.version}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="form-pair">
             <div className="field">
@@ -197,7 +199,7 @@ function StartRunDialog({
             <DialogClose asChild>
               <Button variant="quiet">Cancel</Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={start.isPending || plans.isPending}>
+            <Button type="submit" variant="primary" disabled={start.isPending || plans.isPending || releases.isPending}>
               {start.isPending ? 'Starting…' : 'Start run'}
             </Button>
           </div>

@@ -2,7 +2,10 @@ import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, useRouteError } from 'react-router'
 import { ErrorState, SkeletonRows } from '../design/states'
 import { EnrolTotp, RequestReset, ResetPassword, SignIn, SignUp, TwoStep, VerifyEmail } from '../features/auth/AuthPages'
-import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
+import { AcceptInvite } from '../features/orgs/AcceptInvite'
+import { SetupProject } from '../features/orgs/SetupProject'
+import { SetupTeam } from '../features/orgs/SetupTeam'
+import { Welcome } from '../features/orgs/Welcome'
 import { NotFound } from '../features/NotFound'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
@@ -13,6 +16,7 @@ import {
   CaseDrafts,
   CasePage,
   ChangesPage,
+  CookiesPage,
   DefectDetailPage,
   DefectsList,
   DraftReview,
@@ -41,6 +45,7 @@ import {
   SourcesList,
   StaffAiPage,
   StaffAuditPage,
+  StaffBetaPage,
   StaffFlagsPage,
   StaffJobsPage,
   StaffOrgsPage,
@@ -54,6 +59,7 @@ function RouteError() {
   console.error(error)
   return (
     <ErrorState
+      as="h1"
       message="Something went wrong on this screen. Reload the page to try again."
       retryLabel="Reload the page"
       onRetry={() => window.location.reload()}
@@ -73,6 +79,7 @@ export const router = createBrowserRouter([
   { path: '/privacy', element: page(<PrivacyPage />) },
   { path: '/terms', element: page(<TermsPage />) },
   { path: '/security', element: page(<SecurityPage />) },
+  { path: '/cookies', element: page(<CookiesPage />) },
   // A share link: no sign-in, the token in the address is the credential.
   { path: '/shared/:token', element: page(<SharedReportPage />) },
   { path: '/sign-in', element: <SignIn /> },
@@ -83,6 +90,8 @@ export const router = createBrowserRouter([
   { path: '/reset-password/:key', element: <ResetPassword /> },
   { path: '/two-step/setup', element: <SignedInOnly><EnrolTotp /></SignedInOnly> },
   { path: '/welcome', element: <SignedInOnly><Welcome /></SignedInOnly> },
+  { path: '/welcome/project', element: <Gate><SetupProject /></Gate> },
+  { path: '/welcome/team', element: <Gate><SetupTeam /></Gate> },
   { path: '/invite/:token', element: <SignedInOnly><AcceptInvite /></SignedInOnly> },
   {
     path: '/staff',
@@ -95,6 +104,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: page(<StaffOverviewPage />) },
       { path: 'orgs', element: page(<StaffOrgsPage />) },
+      { path: 'beta', element: page(<StaffBetaPage />) },
       { path: 'ai', element: page(<StaffAiPage />) },
       { path: 'flags', element: page(<StaffFlagsPage />) },
       { path: 'jobs', element: page(<StaffJobsPage />) },

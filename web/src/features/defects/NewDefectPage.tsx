@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useCreateDefect, useProjectMembers } from '../../api/queries'
 import type { Severity } from '../../api/records'
 import { can } from '../../app/roles'
@@ -7,6 +8,7 @@ import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { ProjectNav } from '../projects/ProjectNav'
 import { SEVERITY_WORD } from './DefectsList'
+import { Select } from '../../design/Select'
 import './defects.css'
 
 // File a defect (FR-DEF-01). Opened from a failed result in a run it arrives pre-filled with
@@ -69,7 +71,7 @@ export function NewDefectPage() {
             <span aria-hidden="true">/</span>
             <Link to={`${base}/bugs`}>Defects</Link>
           </p>
-          <h1 className="page-title">File a defect</h1>
+          <PageTitle>File a defect</PageTitle>
           {prefill ? (
             <p className="page-sub">
               Found in <IdTag id={prefill.run} /> on <IdTag id={prefill.caseId} />. Its evidence comes with it.
@@ -129,14 +131,14 @@ export function NewDefectPage() {
             <label className="field-label" htmlFor="owner">
               Owner
             </label>
-            <select className="input" id="owner" name="owner" defaultValue="">
+            <Select className="input" id="owner" name="owner" defaultValue="">
               <option value="">No owner yet</option>
               {members.data?.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
                   {m.name || m.email}
                 </option>
               ))}
-            </select>
+            </Select>
             <span className="field-hint">The person who retests it once it is fixed.</span>
           </div>
         </div>
@@ -145,7 +147,7 @@ export function NewDefectPage() {
             <label className="field-label" htmlFor="assignee">
               Developer
             </label>
-            <select className="input" id="assignee" name="assignee" defaultValue="">
+            <Select className="input" id="assignee" name="assignee" defaultValue="">
               <option value="">Not assigned yet</option>
               {members.data
                 ?.filter((m) => can(m.role, 'set_fixed'))
@@ -154,7 +156,7 @@ export function NewDefectPage() {
                     {m.name || m.email}
                   </option>
                 ))}
-            </select>
+            </Select>
             <span className="field-hint">The person who fixes it. They are told it is theirs.</span>
           </div>
           <div className="field">

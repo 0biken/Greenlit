@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { queryClient } from '../../api/queries'
 import {
   keys,
@@ -21,6 +22,7 @@ import { Button } from '../../design/Button'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Select } from '../../design/Select'
 import './changes.css'
 
 const STATES: Record<ChangeRequest['state'], string> = {
@@ -58,7 +60,7 @@ export function ChangesPage() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Change requests</h1>
+          <PageTitle>Change requests</PageTitle>
         </div>
         {canRaise ? <Button variant="primary" onClick={() => setAdding(true)}>Raise a change</Button> : null}
       </header>
@@ -134,12 +136,12 @@ function NewChangeDialog({
         </div>
         <div className="field">
           <label className="field-label" htmlFor="change-release">Related release <span className="faint">(optional)</span></label>
-          <select className="input" id="change-release" name="release" defaultValue="">
+          <Select className="input" id="change-release" name="release" defaultValue="">
             <option value="">No release selected</option>
             {(releases.data ?? []).filter((release) => release.state === 'open').map((release) => (
               <option key={release.version} value={release.version}>{release.version}</option>
             ))}
-          </select>
+          </Select>
         </div>
         {create.isError ? <p className="field-error" role="alert">{serverMessage(create.error) ?? "Couldn't raise this change. Try again."}</p> : null}
         <div className="dialog-actions">
@@ -234,9 +236,9 @@ function ChangeCard({ change, projectKey }: { change: ChangeRequest; projectKey:
         {taskForm ? (
           <form className="change-task-form" onSubmit={addManualTask}>
             <label className="field"><span className="field-label">Task type</span>
-              <select className="input" name="kind" defaultValue="dev_task">
+              <Select className="input" name="kind" defaultValue="dev_task">
                 {Object.entries(TASK_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="field"><span className="field-label">Task</span><input className="input" name="title" required maxLength={200} /></label>
             <label className="field"><span className="field-label">Details <span className="faint">(optional)</span></span><textarea className="textarea" name="detail" rows={2} /></label>
@@ -293,10 +295,10 @@ function TaskRow({
       {canAssign && task.kind === 'dev_task' && change.state !== 'rejected' && change.state !== 'done' ? (
         <label className="change-assign">
           <span className="faint">Developer</span>
-          <select className="input" aria-label={`Assign ${task.title}`} value={task.assignee_id ?? ''} disabled={assign.isPending} onChange={(event) => assign.mutate(event.target.value || null)}>
+          <Select className="input" aria-label={`Assign ${task.title}`} value={task.assignee_id ?? ''} disabled={assign.isPending} onChange={(event) => assign.mutate(event.target.value || null)}>
             <option value="">Unassigned</option>
             {developers.map((developer) => <option key={developer.user_id} value={developer.user_id}>{developer.name || developer.email}</option>)}
-          </select>
+          </Select>
         </label>
       ) : task.assignee ? <span className="task-assignee">Assigned to {task.assignee}</span> : null}
       <div className="change-task-actions">

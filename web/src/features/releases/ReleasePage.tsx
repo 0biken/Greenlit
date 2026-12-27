@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import type { Blocker, BlockerType, ReleaseDetail } from '../../api/records'
 import { ApiError } from '../../api/client'
 import {
@@ -125,9 +126,9 @@ export function ReleasePage() {
             <span aria-hidden="true">/</span>
             <span>Releases</span>
           </p>
-          <h1 className="page-title">
+          <PageTitle>
             Release <span className="mono-title">{version}</span>
-          </h1>
+          </PageTitle>
           {release.data ? <Deadline projectKey={key} release={release.data} /> : null}
         </div>
       </header>

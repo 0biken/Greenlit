@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import {
   serverMessage,
@@ -19,6 +20,7 @@ import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
 import { CaseView } from './CaseView'
+import { Checkbox } from '../../design/Checkbox'
 import './plans.css'
 
 // One plan (M3-10): the cases of the version being looked at, the version history, the draft
@@ -33,7 +35,7 @@ export function PlanPage() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState as="h1" message="Couldn't load the plan." onRetry={() => plan.refetch()} />
   return <PlanRecord projectKey={projectKey} plan={plan.data} />
 }
 
@@ -75,10 +77,10 @@ function PlanRecord({ projectKey, plan }: { projectKey: string; plan: PlanDetail
             <span aria-hidden="true">/</span>
             <Link to={`${base}/plans`}>Test plans</Link>
           </p>
-          <h1 className="page-title defect-heading">
+          <PageTitle className="page-title defect-heading">
             <IdTag id={plan.display_id} /> {plan.title}{' '}
             {plan.version ? <span className="plan-version mono">v{plan.version}</span> : null}
-          </h1>
+          </PageTitle>
           {plan.scope ? <p className="page-sub">{plan.scope}</p> : null}
         </div>
         {plan.actions.edit && plan.uncovered.length && !plan.case_drafts ? (
@@ -302,7 +304,7 @@ function PlanRecord({ projectKey, plan }: { projectKey: string; plan: PlanDetail
       >
         {confirm?.action.do === 'approve' && plan.version ? (
           <label className="check-row">
-            <input type="checkbox" checked={major} onChange={(e) => setMajor(e.target.checked)} />
+            <Checkbox checked={major} onChange={(e) => setMajor(e.target.checked)} />
             <span>This is a major change: number it {Number(plan.version.split('.')[0]) + 1}.0</span>
           </label>
         ) : null}

@@ -43,8 +43,8 @@ export function LandingHeader() {
             <Link to="/sign-in" className="btn btn-quiet btn-sm">
               Sign in
             </Link>
-            <Link to="/sign-up" className="btn btn-primary btn-sm">
-              Get started
+            <Link to="/beta" className="btn btn-primary btn-sm">
+              Apply for the beta
             </Link>
           </div>
         </div>

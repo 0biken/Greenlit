@@ -1,6 +1,7 @@
 /* Settings page: members, invitations, and per-project thresholds */
 
 .settings-tabs {
+  --tab-pill: var(--ink);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -13,19 +14,18 @@
   align-items: center;
   min-height: 34px;
   padding: 6px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-2);
   text-decoration: none;
   transition: background 140ms ease, color 140ms ease;
 }
-.settings-tab:hover {
+.settings-tab:not(.is-active):hover {
   background: var(--sheet);
   color: var(--ink);
 }
 .settings-tab.is-active {
-  background: var(--ink);
   color: var(--paper);
 }
 .settings-kv {
@@ -44,13 +44,13 @@
 }
 .settings-meter {
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--sheet);
   overflow: hidden;
 }
 .settings-meter-fill {
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--ink);
   transition: width 240ms ease;
 }
@@ -66,7 +66,6 @@
   list-style: none;
   padding: 0;
   border-top: 0;
-  margin-top: -20px;
 }
 .settings-member-row {
   justify-content: space-between;
@@ -160,4 +159,21 @@
   margin-top: 28px;
   padding-top: 20px;
   border-top: var(--hairline);
+}
+
+/* The margin holds a role name here, not a number: room for "QA engineer" clear of the edge. */
+.settings-list {
+  --margin-col: 112px;
+}
+.settings-list .ledger-margin {
+  padding-left: 12px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .settings-list {
+    --margin-col: 88px;
+  }
+  .settings-list .ledger-margin {
+    padding: 0 8px;
+  }
 }

@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField } from './StaffControls'
 import { useStaff } from './staffContext'
 import { MODULE_CODES } from './staffFormat'
+import { Select } from '../../design/Select'
 
 export function StaffFlagsPage() {
   const { canMutate } = useStaff()
@@ -32,7 +33,7 @@ export function StaffFlagsPage() {
             <label htmlFor="flags-org-select" className="overline">
               Organisation
             </label>
-            <select
+            <Select
               id="flags-org-select"
               className="staff-select"
               value={effectiveId ?? ''}
@@ -43,7 +44,7 @@ export function StaffFlagsPage() {
                   {o.name} (/{o.slug})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {effectiveId ? <OrgFlagsLoader key={effectiveId} orgId={effectiveId} canEdit={canMutate('flags')} /> : null}
@@ -106,7 +107,7 @@ function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boole
                   Default: {defaultOn ? 'on' : 'off'} · Effective: {effectiveOn ? 'on' : 'off'}
                 </div>
               </div>
-              <select
+              <Select
                 aria-label={`Override for ${code}`}
                 className="staff-select"
                 disabled={!canEdit}
@@ -122,7 +123,7 @@ function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boole
                 <option value="default">Default</option>
                 <option value="on">Force On</option>
                 <option value="off">Force Off</option>
-              </select>
+              </Select>
             </div>
           )
         })}

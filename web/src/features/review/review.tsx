@@ -190,7 +190,7 @@ export function AcceptAll({ waiting, busy, onAccept }: { waiting: number; busy: 
       <Button size="sm" disabled={busy} onClick={onAccept}>
         Accept {waiting > ACCEPT_ALL ? `the next ${ACCEPT_ALL}` : `all ${waiting}`}
       </Button>
-      <span className="faint small">
+      <span className="faint small key-hints">
         <kbd>A</kbd> accept <kbd>R</kbd> reject <kbd>Enter</kbd> edit <kbd>J</kbd> <kbd>K</kbd> move
       </span>
     </div>

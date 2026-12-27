@@ -1,0 +1,207 @@
+/* Guided setup: one step at a time, with a picture of the workspace beside it. */
+.setup {
+  display: grid;
+  min-height: 100dvh;
+}
+.setup-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-6) var(--page-pad-phone);
+}
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.setup-main {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.setup-count {
+  font-size: 13px;
+  color: var(--fg-2);
+}
+.setup-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0 var(--space-8);
+}
+.setup-bar span {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.setup-bar [data-done] {
+  background: var(--fg);
+}
+/* Each step after the first arrives from the right: the way forward. */
+.setup-step[data-moved] {
+  animation: setup-step var(--dur-enter) var(--ease-out) backwards;
+}
+@keyframes setup-step {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- invitations ---------- */
+.setup-invites {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 4px 8px;
+}
+.setup-invite .field-error {
+  grid-column: 1 / -1;
+}
+.setup-invite.is-sent {
+  grid-column: 1 / -1;
+}
+.setup-invite.is-sent {
+  display: block;
+  font-size: 14px;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the picture ---------- */
+.setup-preview {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .setup {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .setup-side {
+    padding: var(--space-8) var(--space-10);
+  }
+  .setup-preview {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: var(--space-10);
+    background: var(--surface-2);
+    border-left: 1px solid var(--border);
+  }
+}
+.setup-window {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  width: 100%;
+  max-width: 600px;
+  min-height: 380px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
+}
+.setup-window-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.setup-window-org {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 12px 0 8px;
+  font-weight: var(--weight-semibold);
+}
+.setup-window-role {
+  flex: none;
+  font-size: 12px;
+  font-weight: var(--weight-regular);
+  color: var(--fg-3);
+}
+.setup-window-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  color: var(--fg-2);
+}
+.setup-window-nav.is-active {
+  background: var(--selected);
+  color: var(--fg);
+}
+.setup-window-main {
+  min-width: 0;
+  padding: 22px 20px;
+}
+.setup-window-title {
+  margin: 0 0 8px;
+  font-weight: var(--weight-medium);
+}
+.setup-window-card {
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.setup-window-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 12px;
+}
+.setup-window-row + .setup-window-row {
+  border-top: 1px solid var(--border-soft);
+}
+.setup-window-key {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.setup-window-key.is-empty,
+.setup-typed.is-empty {
+  color: var(--fg-3);
+}
+.setup-typed {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-step[data-moved] {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .setup-invite {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .setup-invite .select-trigger,
+  .setup-head .link-button {
+    min-height: var(--tap-min);
+  }
+}

@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
@@ -47,7 +48,15 @@ class OrganisationCreatedSerializer(serializers.Serializer):
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def create_organisation(request):
-    """Create an organisation. The caller becomes its owner."""
+    """Create an organisation. The caller becomes its owner. Closed while the beta is private."""
+    if settings.BETA_INVITE_ONLY:
+        return Response(
+            {
+                "detail": "Greenlit is in private beta. Apply at /beta and we'll invite you.",
+                "code": "invite_only",
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
     body = OrganisationCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     org = _run(
@@ -114,7 +123,13 @@ class AcceptInviteSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=200)
 
 
-@extend_schema(request=AcceptInviteSerializer, responses={200: OrganisationCreatedSerializer})
+class InviteAcceptedSerializer(OrganisationCreatedSerializer):
+    needs_setup = serializers.BooleanField(
+        help_text="The person joined as owner and the organisation has no project yet"
+    )
+
+
+@extend_schema(request=AcceptInviteSerializer, responses={200: InviteAcceptedSerializer})
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def accept_invite(request):
@@ -127,8 +142,13 @@ def accept_invite(request):
 
     with org_scope(membership.org_id, request.user.pk):
         org = Organisation.objects.get(pk=membership.org_id)
+        needs_setup = (
+            membership.role == Role.OWNER and not Project.objects.filter(org_id=org.pk).exists()
+        )
     return Response(
-        OrganisationCreatedSerializer({"id": org.pk, "slug": org.slug, "name": org.name}).data
+        InviteAcceptedSerializer(
+            {"id": org.pk, "slug": org.slug, "name": org.name, "needs_setup": needs_setup}
+        ).data
     )
 
 

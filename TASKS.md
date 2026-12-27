@@ -301,6 +301,27 @@ Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherw
 - [ ] **AP-F9** AI credit grants expire with the month, as the PRD says, instead of raising the allowance for good.
 - [ ] **AP-F10** Retry or list storage blobs whose delete failed after a purge (now logged by key).
 
+## UI audit (2026-12-27; findings and "done when" in `docs/superpowers/plans/2026-12-27-ui-audit.md`)
+
+- [x] **UI-1.1** Filters are styled on every page that uses them.
+- [x] **UI-1.2** Record tags never link to a page that does not exist.
+- [x] **UI-1.3** Every page names itself in the browser tab and has one main heading.
+- [x] **UI-1.4** Headings sit clear of their boxes; short words and Inbox titles wrap properly.
+- [x] **UI-1.5** Every screen has sample data and is in the page checks.
+- [x] **UI-2.1** "A property of Karma Groups" on every surface.
+- [x] **UI-2.2** Landing leads to the beta; clearer public copy.
+- [x] **UI-2.3** Legal pages match the facts, with a cookies page.
+- [ ] **UI-3.1** Beta applications API for staff.
+- [ ] **UI-3.2** Beta applications page.
+- [ ] **UI-3.3** Admin Portal in plain words, readable on a phone.
+- [x] **UI-4.1** Guided setup that survives leaving and coming back.
+- [x] **UI-4.2** Live preview beside the setup form.
+- [x] **UI-5** Tab indicator, copy tick and row removal motion.
+- [ ] **UI-6.1** Logo and photo storage rules.
+- [ ] **UI-6.2** Logo and photo endpoints.
+- [ ] **UI-6.3** Logo and photo in the interface.
+- [ ] **UI-7** Page descriptions, social preview, sitemap and robots.txt.
+
 ## Later (not v1)
 
 - **Phase 2:** Jira sync (read-only first, then two-way, with the conflict rules in DATA §7 and "Reopen in tracker"); Figma import; CSV and JSON result import; weighted QA debt score; organisation-wide two-step policy; field-level encryption for integration tokens; automatic blurring of personal data in screenshots; external penetration test.

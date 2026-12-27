@@ -4,6 +4,13 @@ All tenant queries run inside explicit organisation scopes using the restricted 
 role, and every change is written to `StaffAuditEvent`.
 """
 
+from apps.staff.services.beta_requests import (
+    accept_beta_application,
+    decline_beta_application,
+    list_beta_applications,
+    reopen_beta_application,
+    resend_beta_invite,
+)
 from apps.staff.services.compliance import (
     AUDIT_CSV_LIMIT,
     csv_safe,
@@ -38,8 +45,10 @@ from apps.staff.services.users import (
 
 __all__ = [
     "AUDIT_CSV_LIMIT",
+    "accept_beta_application",
     "clear_user_bounce",
     "csv_safe",
+    "decline_beta_application",
     "end_user_sessions",
     "get_access_review_rows",
     "get_compliance_summary",
@@ -48,6 +57,7 @@ __all__ = [
     "get_organisation_summary",
     "get_platform_overview",
     "grant_ai_credits",
+    "list_beta_applications",
     "list_cross_org_jobs",
     "list_global_users",
     "list_organisations",
@@ -57,7 +67,9 @@ __all__ = [
     "record_backup_drill",
     "render_access_review_csv",
     "render_staff_audit_csv",
+    "reopen_beta_application",
     "rerun_staff_job",
+    "resend_beta_invite",
     "restore_org",
     "send_owner_invite",
     "serialize_user_detail",

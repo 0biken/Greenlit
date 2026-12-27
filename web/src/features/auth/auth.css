@@ -109,6 +109,10 @@
   color: var(--ink);
   font-weight: var(--weight-medium);
 }
+.auth-consent {
+  font-size: 13px;
+  color: var(--ink-2);
+}
 .auth-row {
   display: flex;
   justify-content: space-between;

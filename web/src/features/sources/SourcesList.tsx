@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useAddScreenshotSet, useAddSource, useSources } from '../../api/queries'
 import type { SourceRow } from '../../api/records'
 import { useOrg } from '../../app/Gate'
@@ -11,6 +12,7 @@ import { ShowMore } from '../../design/ShowMore'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
+import { Checkbox } from '../../design/Checkbox'
 import '../review/review.css'
 
 // Sources (UX screen 5, M2-01): the documents requirements are drafted from. Upload a PRD or
@@ -64,7 +66,7 @@ export function SourcesList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Sources</h1>
+          <PageTitle>Sources</PageTitle>
         </div>
         {canWrite ? (
           <div className="source-add">
@@ -278,7 +280,7 @@ function ScreenshotSetDialog({
           </ol>
         ) : null}
         <label className="source-test-data-confirm">
-          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+          <Checkbox checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
           These screenshots use test data and contain no real customer details.
         </label>
         {selectionError || error ? <p className="field-error" role="alert">{selectionError || error}</p> : null}

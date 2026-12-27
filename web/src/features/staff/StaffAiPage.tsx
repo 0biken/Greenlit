@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField } from './StaffControls'
 import { useStaff } from './staffContext'
 import { formatUsd } from './staffFormat'
+import { Checkbox } from '../../design/Checkbox'
 
 export function StaffAiPage() {
   const { canMutate } = useStaff()
@@ -177,8 +178,7 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
         <form className="staff-form" onSubmit={submit}>
           <MutationError error={update.error} />
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={aiEnabled}
               onChange={(e) => setAiEnabled(e.target.checked)}
             />

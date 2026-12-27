@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useAddScreenSet, useScreenSets, type ScreenSetRow } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
@@ -52,7 +53,7 @@ export function ScreensList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Screens</h1>
+          <PageTitle>Screens</PageTitle>
         </div>
         {canWrite ? (
           <div className="source-add">
