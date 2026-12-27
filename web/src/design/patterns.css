@@ -537,6 +537,43 @@ select.input {
   }
 }
 
+/* ---------- the selected tab's pill, which slides on a click (useTabIndicator) ----------
+   The pill is drawn behind the current tab, and the current tab behind the others, so their words
+   stay readable as it passes. Set --tab-pill to its colour. */
+.tab-slide > a {
+  position: relative;
+  z-index: 1;
+}
+.tab-slide > :is(.active, .is-active) {
+  z-index: 0;
+}
+.tab-slide > :is(.active, .is-active)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tab-pill);
+  border-radius: inherit;
+  box-shadow: var(--tab-pill-shadow, none);
+  transform-origin: left;
+}
+
+/* ---------- a row leaving its list (useRowExit): the copy that fades ---------- */
+.row-exit {
+  position: relative;
+}
+.row-ghost {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* ---------- copy button ---------- */
+.copy {
+  display: grid;
+  gap: 8px;
+}
+
 /* ---------- reduced motion: the one block for this file ---------- */
 @media (prefers-reduced-motion: reduce) {
   .list-enter > * {

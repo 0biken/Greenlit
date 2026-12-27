@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, useParams } from 'react-router'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { KarmaCredit } from '../../design/KarmaCredit'
 import { PageHeader } from '../../design/PageHeader'
+import { useTabIndicator } from '../../design/useTabIndicator'
 import { AiUsageSection } from './AiUsageSection'
 import { ExportSection } from './ExportSection'
 import { MembersSection } from './MembersSection'
@@ -26,6 +27,8 @@ export function SettingsPage() {
       : 'members'
 
   const [inviting, setInviting] = useState(false)
+  const tabsRef = useRef<HTMLElement>(null)
+  const onClickCapture = useTabIndicator(tabsRef, 'settings', active)
 
   const tabs: { key: SettingsSection; label: string; to: string; visible: boolean }[] = [
     { key: 'members', label: 'Members', to: '/settings/members', visible: true },
@@ -53,7 +56,7 @@ export function SettingsPage() {
         }
       />
 
-      <nav className="settings-tabs" aria-label="Settings sections">
+      <nav ref={tabsRef} className="settings-tabs tab-slide" aria-label="Settings sections" onClickCapture={onClickCapture}>
         {tabs
           .filter((t) => t.visible)
           .map((t) => (

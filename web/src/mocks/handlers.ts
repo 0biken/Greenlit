@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
-import type { OrgExport } from '../api/queries'
+import type { OrgExport, TrashItem } from '../api/queries'
 import type { Blocker, InboxItem, ReleaseDetail } from '../api/records'
 import {
   HUBE_BLOCKERS,
@@ -32,6 +32,11 @@ import { DEFECT_ROWS, RUN_DETAILS, RUN_ROWS, defectDetail, sharedReport } from '
 // In-memory state so actions (snooze, retest, sign-off) change what later requests return.
 let items: InboxItem[] = structuredClone(INBOX_ITEMS)
 let blockers = structuredClone(HUBE_BLOCKERS)
+const daysFrom = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+let trash: TrashItem[] = [
+  { kind: 'defect', id: '50000000-0000-4000-8000-000000000001', display_id: 'BUG-1029', title: 'Duplicate of the discount bug', deleted_at: daysAgo(3), purge_at: daysFrom(27) },
+  { kind: 'project', id: '50000000-0000-4000-8000-000000000002', display_id: 'PILO', title: 'Pilot project', deleted_at: daysAgo(12), purge_at: daysFrom(18) },
+]
 let signOff: ReleaseDetail['sign_off'] = null
 
 const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
@@ -195,11 +200,13 @@ export const sampleHandlers = [
 
   http.get('/api/trash/', async () => {
     await wait()
-    return HttpResponse.json([])
+    return HttpResponse.json(trash)
   }),
 
-  http.post('/api/trash/restore/', async () => {
+  http.post('/api/trash/restore/', async ({ request }) => {
     await wait()
+    const { id } = (await request.json()) as { id: string }
+    trash = trash.filter((t) => t.id !== id)
     return new HttpResponse(null, { status: 204 })
   }),
 

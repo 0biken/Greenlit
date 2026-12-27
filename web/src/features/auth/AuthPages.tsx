@@ -5,6 +5,7 @@ import { renderSVG } from 'uqr'
 import { auth, authError, getCurrentOrg, type AuthResult } from '../../api/client'
 import { keys, useMe } from '../../api/queries'
 import { Button } from '../../design/Button'
+import { CopyButton } from '../../design/CopyButton'
 import { SetupLayout } from '../orgs/SetupLayout'
 import { SetupPreview } from '../orgs/SetupPreview'
 import { isSettingUp, SETUP_PROJECT } from '../orgs/setupSteps'
@@ -407,9 +408,11 @@ export function EnrolTotp() {
               <span key={c}>{c}</span>
             ))}
           </div>
-          <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(codes.join('\n'))}>
-            Copy codes
-          </Button>
+          <CopyButton
+            text={codes.join('\n')}
+            label="Copy codes"
+            failed="Couldn't copy. Select the codes and copy them."
+          />
           <Button variant="primary" onClick={() => goNext(next)}>
             I've saved them, continue
           </Button>

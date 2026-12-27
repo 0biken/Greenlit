@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   serverMessage,
   useChangeMemberRole,
@@ -14,6 +14,7 @@ import { can, ROLE_WORD, type Role } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
+import { useRowExit } from '../../design/useRowExit'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
 
@@ -27,11 +28,16 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
   const removeMember = useRemoveMember()
   const revokeInvite = useRevokeInvite()
   const [removing, setRemoving] = useState<Member | null>(null)
+  const memberBox = useRef<HTMLElement>(null)
+  const memberLeaving = useRowExit(memberBox)
+  const removingRow = useRef<HTMLElement | null>(null)
+  const inviteBox = useRef<HTMLElement>(null)
+  const inviteLeaving = useRowExit(inviteBox)
   const memberError = serverMessage(changeRole.error) ?? serverMessage(removeMember.error)
 
   return (
     <>
-      <section aria-labelledby="members-h">
+      <section ref={memberBox} className="row-exit" aria-labelledby="members-h">
         <h2 id="members-h" className="overline dash-h">
           Members
         </h2>
@@ -80,7 +86,14 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                             </option>
                           ))}
                         </select>
-                        <Button size="sm" variant="quiet" onClick={() => setRemoving(m)}>
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          onClick={(e) => {
+                            removingRow.current = e.currentTarget.closest('li')
+                            setRemoving(m)
+                          }}
+                        >
                           Remove
                         </Button>
                       </span>
@@ -95,7 +108,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
 
       {/* 2. Pending invitations */}
       {canManageMembers ? (
-        <section aria-labelledby="invites-h">
+        <section ref={inviteBox} className="row-exit" aria-labelledby="invites-h">
           <h2 id="invites-h" className="overline dash-h">
             Pending invitations
           </h2>
@@ -122,7 +135,10 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                       size="sm"
                       variant="danger"
                       disabled={revokeInvite.isPending}
-                      onClick={() => revokeInvite.mutate(inv.id)}
+                      onClick={(e) => {
+                        inviteLeaving(e.currentTarget.closest('li'))
+                        revokeInvite.mutate(inv.id, { onError: () => inviteLeaving(null) })
+                      }}
                     >
                       Revoke
                     </Button>
@@ -150,7 +166,11 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
             disabled={removeMember.isPending}
             onClick={() => {
               if (!removing) return
-              removeMember.mutate(removing.user_id, { onSuccess: () => setRemoving(null) })
+              memberLeaving(removingRow.current)
+              removeMember.mutate(removing.user_id, {
+                onSuccess: () => setRemoving(null),
+                onError: () => memberLeaving(null),
+              })
             }}
           >
             {removeMember.isPending ? 'Removing…' : 'Remove member'}

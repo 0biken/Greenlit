@@ -57,6 +57,22 @@ registered, that a release just turned ready.
 - Switching project while the same list stays mounted (Back or Forward between two projects'
   Defects, say) does not replay the entrance; the page component is not remounted.
 
+- **A row leaving** (`useRowExit()`, web/src/design/useRowExit.ts): a row someone snoozes,
+  restores, revokes or removes fades out over `--dur-fast` while the rows below slide up into its place
+  over `--dur-collapse`, both `--ease-out`, `transform` and `opacity` only. It waits for the
+  refreshed list, so a refused request moves nothing. Focus goes to the next row, then the one
+  before, then the heading. A row that goes for any other reason simply goes.
+
+## Tabs
+- The selected tab's pill slides from the last tab over `--dur-enter` with `--ease-out`
+  (`useTabIndicator()`, web/src/design/useTabIndicator.ts; project sections and Settings). Only a
+  click or tap moves it. Enter on a tab, Back and shortcuts change it at once.
+
+## Copy button
+- `CopyButton` (web/src/design/CopyButton.tsx) swaps its icon for a tick for 2 s and announces
+  "Copied". The swap is instant and the tick takes the text colour: green is for verified work. If
+  the browser refuses, it says what to do instead.
+
 ## Landing page
 The public landing page (`web/src/features/landing/landing.css`) is the one place with larger,
 slower motion. It still uses the tokens above.

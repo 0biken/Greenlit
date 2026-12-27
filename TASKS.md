@@ -316,7 +316,7 @@ Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherw
 - [ ] **UI-3.3** Admin Portal in plain words, readable on a phone.
 - [x] **UI-4.1** Guided setup that survives leaving and coming back.
 - [x] **UI-4.2** Live preview beside the setup form.
-- [ ] **UI-5** Tab indicator, copy tick and row removal motion.
+- [x] **UI-5** Tab indicator, copy tick and row removal motion.
 - [ ] **UI-6.1** Logo and photo storage rules.
 - [ ] **UI-6.2** Logo and photo endpoints.
 - [ ] **UI-6.3** Logo and photo in the interface.

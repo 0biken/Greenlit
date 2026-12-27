@@ -1,6 +1,7 @@
 /* Settings page: members, invitations, and per-project thresholds */
 
 .settings-tabs {
+  --tab-pill: var(--ink);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -20,12 +21,11 @@
   text-decoration: none;
   transition: background 140ms ease, color 140ms ease;
 }
-.settings-tab:hover {
+.settings-tab:not(.is-active):hover {
   background: var(--sheet);
   color: var(--ink);
 }
 .settings-tab.is-active {
-  background: var(--ink);
   color: var(--paper);
 }
 .settings-kv {

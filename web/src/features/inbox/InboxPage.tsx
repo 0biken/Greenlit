@@ -13,6 +13,7 @@ import { Mark } from '../../design/Mark'
 import { Menu, MenuItem } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { useListEnter } from '../../design/useListEnter'
+import { useRowExit } from '../../design/useRowExit'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { RetestDialog } from '../defects/RetestDialog'
 import { SnoozeDialog } from './SnoozeDialog'
@@ -65,6 +66,8 @@ export function InboxPage() {
   const [snoozing, setSnoozing] = useState<InboxItem | null>(null)
   const [retesting, setRetesting] = useState<InboxItem | null>(null)
   const rowRefs = useRef<(HTMLLIElement | null)[]>([])
+  const box = useRef<HTMLDivElement>(null)
+  const leaving = useRowExit(box)
 
   const { membership } = useOrg()
   const canRetest = can(membership.role, 'write_testing')
@@ -125,12 +128,13 @@ export function InboxPage() {
         onFocus={() => setCursor(i)}
         onAct={() => act(item)}
         onSnooze={() => setSnoozing(item)}
+        onLeaving={leaving}
       />
     )
   }
 
   return (
-    <div className="inbox">
+    <div ref={box} className="inbox row-exit">
       <header className="page-head">
         <div>
           <PageTitle>Inbox</PageTitle>
@@ -226,7 +230,13 @@ export function InboxPage() {
         </section>
       </div>
 
-      <SnoozeDialog item={snoozing} onClose={() => setSnoozing(null)} />
+      <SnoozeDialog
+        item={snoozing}
+        onLeaving={(going) =>
+          leaving(going ? rowRefs.current[ordered.findIndex((i) => i.id === snoozing?.id)] : null)
+        }
+        onClose={() => setSnoozing(null)}
+      />
       <RetestDialog
         defect={
           retesting
@@ -256,6 +266,7 @@ function InboxRow({
   onFocus,
   onAct,
   onSnooze,
+  onLeaving,
 }: {
   item: InboxItem
   current: boolean
@@ -264,6 +275,7 @@ function InboxRow({
   onFocus: () => void
   onAct: () => void
   onSnooze: () => void
+  onLeaving: (row: HTMLElement | null) => void
 }) {
   const unsnooze = useUnsnooze()
   const def = STATUS[item.status]
@@ -297,7 +309,14 @@ function InboxRow({
         </span>
         <span className="inbox-actions">
           {snoozedView ? (
-            <Button size="sm" disabled={unsnooze.isPending} onClick={() => unsnooze.mutate(item.id)}>
+            <Button
+              size="sm"
+              disabled={unsnooze.isPending}
+              onClick={(e) => {
+                onLeaving(e.currentTarget.closest('li'))
+                unsnooze.mutate(item.id, { onError: () => onLeaving(null) })
+              }}
+            >
               Unsnooze
             </Button>
           ) : (

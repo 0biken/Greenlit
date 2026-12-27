@@ -217,6 +217,8 @@
   margin-bottom: 28px;
   padding: 4px;
   background: var(--surface-2);
+  --tab-pill: var(--surface);
+  --tab-pill-shadow: var(--shadow-sm);
   border-radius: var(--radius-full);
   overflow-x: auto;
   scrollbar-width: none;
@@ -242,9 +244,7 @@
   transform: scale(0.97);
 }
 .project-nav a.active {
-  background: var(--surface);
   color: var(--fg);
-  box-shadow: var(--shadow-sm);
 }
 @media (hover: hover) and (pointer: fine) {
   .project-nav a:not(.active):hover {

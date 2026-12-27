@@ -7,6 +7,7 @@ import {
   useShareLinks,
 } from '../../api/queries'
 import { Button } from '../../design/Button'
+import { CopyButton } from '../../design/CopyButton'
 
 // After sign-off: download the frozen report as a PDF, and share a read-only link to it
 // (FR-RPT-04). A link's address is shown once, when it is made; it can be revoked and expires.
@@ -88,9 +89,13 @@ export function SignedActions({ projectKey, version, canShare }: { projectKey: s
               value={address}
               onFocus={(e) => e.target.select()}
             />
-            <Button size="sm" onClick={() => copy(address)}>
-              Copy
-            </Button>
+            <CopyButton
+              key={address}
+              size="sm"
+              text={address}
+              label="Copy"
+              failed="Couldn't copy. Select the link and copy it."
+            />
           </div>
           <p className="faint small">This address is shown only now. If you lose it, make a new link.</p>
         </div>

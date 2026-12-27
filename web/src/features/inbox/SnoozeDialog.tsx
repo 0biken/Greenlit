@@ -11,7 +11,16 @@ const PRESETS = [
   { label: '1 week', days: 7 },
 ]
 
-export function SnoozeDialog({ item, onClose }: { item: InboxItem | null; onClose: () => void }) {
+export function SnoozeDialog({
+  item,
+  onLeaving,
+  onClose,
+}: {
+  item: InboxItem | null
+  /** True as the request is sent, false if it is refused. */
+  onLeaving: (going: boolean) => void
+  onClose: () => void
+}) {
   const snooze = useSnooze()
   const [days, setDays] = useState(3)
   const [reason, setReason] = useState('')
@@ -22,7 +31,13 @@ export function SnoozeDialog({ item, onClose }: { item: InboxItem | null; onClos
     e.preventDefault()
     if (!item || !reason.trim()) return
     const until = new Date(Date.now() + days * 86_400_000).toISOString()
-    await snooze.mutateAsync({ id: item.id, reason: reason.trim(), until })
+    onLeaving(true)
+    try {
+      await snooze.mutateAsync({ id: item.id, reason: reason.trim(), until })
+    } catch {
+      onLeaving(false)
+      return // shown from snooze.isError
+    }
     setReason('')
     onClose()
   }
