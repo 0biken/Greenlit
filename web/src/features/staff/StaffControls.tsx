@@ -5,11 +5,13 @@ export function ReasonField({
   value,
   onChange,
   placeholder = 'Operational reason or ticket reference (min 10 characters)',
+  hint,
 }: {
   id: string
   value: string
   onChange: (next: string) => void
   placeholder?: string
+  hint?: string
 }) {
   const trimmedLen = value.trim().length
   return (
@@ -23,7 +25,13 @@ export function ReasonField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-describedby={hint ? `${id}-hint` : undefined}
       />
+      {hint ? (
+        <span id={`${id}-hint`} className="caption">
+          {hint}
+        </span>
+      ) : null}
       {trimmedLen > 0 && trimmedLen < 10 ? (
         <span className="caption">
           {10 - trimmedLen} more non-space character{10 - trimmedLen === 1 ? '' : 's'} required.

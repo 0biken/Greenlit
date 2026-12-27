@@ -301,6 +301,21 @@
   border-bottom: 0;
 }
 
+.staff-beta-table td {
+  overflow-wrap: anywhere;
+}
+
+.staff-beta-note {
+  min-width: 220px;
+  max-width: 420px;
+  white-space: pre-line;
+}
+
+.staff-beta-email {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
 .staff-form {
   display: flex;
   flex-direction: column;

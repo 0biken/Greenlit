@@ -19,6 +19,7 @@ const DEMO_ROUTES = [
   '/settings/profile',
   '/staff',
   '/staff/orgs',
+  '/staff/beta',
 ]
 
 for (const route of DEMO_ROUTES) {
@@ -73,6 +74,7 @@ for (const route of DEMO_ROUTES) {
 const STAFF_ROUTES = [
   '/staff',
   '/staff/orgs',
+  '/staff/beta',
   '/staff/ai',
   '/staff/flags',
   '/staff/jobs',

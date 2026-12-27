@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { OrgExport } from '../api/queries'
 import type { InboxItem, ReleaseDetail } from '../api/records'
+import type { StaffBetaApplication } from '../api/staffQueries'
 import {
   HUBE_BLOCKERS,
   INBOX_ITEMS,
@@ -23,6 +24,8 @@ let signOff: ReleaseDetail['sign_off'] = null
 const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
 const STAFF_MOCK_KEY = 'greenlit.mock.staff'
 const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
+// Which staff role to be (superadmin unless set), to see what the others can reach.
+const mockStaffRole = () => localStorage.getItem('greenlit.mock.staffRole') ?? 'superadmin'
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
@@ -254,7 +257,7 @@ export const backendHandlers = [
   http.get('/api/me/', () =>
     HttpResponse.json(
       mockIsStaff()
-        ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: ['superadmin'] }
+        ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: [mockStaffRole()] }
         : ME,
     ),
   ),
@@ -469,7 +472,88 @@ export const workHandlers = [
       },
     ]
     const staffOnly = () => (!mockIsStaff() ? notFound() : null)
+    const betaRequest = (n: number, request: Partial<StaffBetaApplication>): StaffBetaApplication => ({
+      id: `00000000-0000-4000-8000-0000000000b${n}`,
+      name: '',
+      email: '',
+      company: '',
+      team_type: 'agency',
+      note: '',
+      status: 'waiting',
+      created_at: daysAgo(6 - n),
+      decided_at: null,
+      decided_by_email: null,
+      organisation: null,
+      ...request,
+    })
+    const betaRequests = [
+      betaRequest(1, {
+        name: 'Ada Tester',
+        email: 'ada@agency.example',
+        company: 'Agency Example',
+        note: 'We track bugs in a spreadsheet and a chat thread, and lose track of retests before each release.',
+      }),
+      betaRequest(2, {
+        name: 'Kenji Mori',
+        email: 'kenji@harbourlabs.example',
+        company: 'Harbour Labs',
+        team_type: 'in_house',
+      }),
+      betaRequest(3, {
+        name: 'Sofia Lindqvist',
+        email: 'sofia@nordpay.example',
+        company: 'Nordpay',
+        team_type: 'in_house',
+        note: 'Two product teams, one tester.',
+      }),
+    ]
+    const decided = (request: StaffBetaApplication, status: StaffBetaApplication['status']) => {
+      request.status = status
+      request.decided_at = status === 'waiting' ? null : new Date().toISOString()
+      request.decided_by_email = status === 'waiting' ? null : ME.email
+      return HttpResponse.json(request)
+    }
+    const refused = (detail: string, code: string) => HttpResponse.json({ detail, code }, { status: 409 })
     return [
+      http.get('/api/staff/beta-applications/', ({ request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const status = new URL(request.url).searchParams.get('status') ?? 'waiting'
+        const count = (s: string) => betaRequests.filter((r) => r.status === s).length
+        return HttpResponse.json({
+          counts: { waiting: count('waiting'), accepted: count('accepted'), declined: count('declined') },
+          results: betaRequests.filter((r) => r.status === status),
+        })
+      }),
+      http.post('/api/staff/beta-applications/:id/:action/', async ({ params, request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = betaRequests.find((r) => r.id === params.id)
+        if (!found) return notFound()
+        const body = (await request.json()) as { name?: string; slug?: string; reason: string }
+        if (body.reason.trim().length < 10) {
+          return HttpResponse.json(
+            { reason: ['Provide an operational reason of at least 10 characters.'] },
+            { status: 400 },
+          )
+        }
+        if (params.action === 'resend-invite') return new HttpResponse(null, { status: 204 })
+        if (params.action === 'reopen') return decided(found, 'waiting')
+        if (params.action === 'decline') return decided(found, 'declined')
+        // Harbour Labs stands in for a request that a colleague decided a moment ago.
+        if (found.company === 'Harbour Labs') decided(found, 'declined')
+        if (found.status !== 'waiting') {
+          return refused('Someone has already decided on this request.', 'already_decided')
+        }
+        found.organisation = {
+          id: crypto.randomUUID(),
+          name: body.name ?? found.company,
+          slug: body.slug || 'agency-example',
+          owner_joined: false,
+          deleted: false,
+        }
+        return decided(found, 'accepted')
+      }),
       http.get('/api/staff/overview/', () => {
         const denied = staffOnly()
         if (denied) return denied
@@ -487,6 +571,7 @@ export const workHandlers = [
           rollup_stale: false,
           last_purge_at: daysAgo(1),
           last_backup_restore_at: daysAgo(5),
+          waiting_beta_applications: betaRequests.filter((r) => r.status === 'waiting').length,
           staff_actions_24h: 1,
           cross_org_404_probes_24h: 0,
           login_lockouts_24h: 0,
