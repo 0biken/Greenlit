@@ -40,7 +40,9 @@ def _email_invitation(invitation_id: UUID, subject: str, body: str, email: str) 
         logger.error("Owner invitation %s was not emailed: %s", invitation_id, type(exc).__name__)
 
 
-def _send_owner_invite_in_scope(actor: User, org: Organisation, email: str) -> Invitation:
+def _send_owner_invite_in_scope(
+    actor: User, org: Organisation, email: str, *, record_email: bool
+) -> Invitation:
     cleaned_email = email.strip().lower()
     token = secrets.token_urlsafe(32)
     Invitation.objects.filter(
@@ -59,7 +61,10 @@ def _send_owner_invite_in_scope(actor: User, org: Organisation, email: str) -> I
         "invitation",
         invitation.pk,
         actor=actor,
-        after={"email": cleaned_email, "role": Role.OWNER.value},
+        after={
+            "role": Role.OWNER.value,
+            **({"email": cleaned_email} if record_email else {}),
+        },
     )
     link = f"{settings.FRONTEND_URL}/invite/{token}"
     subject = f"You're invited to {org.name} on Greenlit"
@@ -84,7 +89,7 @@ def onboard_beta_org(
     reason: str,
     record_email: bool = True,
 ) -> dict:
-    """`record_email=False` keeps the owner's address out of the permanent staff audit log."""
+    """`record_email=False` keeps the owner's address out of the permanent audit logs."""
     cleaned_name = name.strip()
     if not cleaned_name:
         raise ServiceError("Give the organisation a name.")
@@ -116,7 +121,7 @@ def onboard_beta_org(
                 actor=actor,
                 after={"name": cleaned_name, "slug": candidate, "plan_tier": org.plan_tier},
             )
-            _send_owner_invite_in_scope(actor, org, owner_email)
+            _send_owner_invite_in_scope(actor, org, owner_email, record_email=record_email)
     except IntegrityError as exc:
         raise ServiceError(
             "That organisation address is already taken.", code="slug_taken"
@@ -161,7 +166,7 @@ def send_owner_invite(
         org = Organisation.objects.filter(pk=org_id).first()
         if org is None:
             raise ServiceError("Organisation not found.", code="not_found")
-        invitation = _send_owner_invite_in_scope(actor, org, email)
+        invitation = _send_owner_invite_in_scope(actor, org, email, record_email=record_email)
     audit.record_staff(
         "staff.org.owner_invited",
         "core.organisation",

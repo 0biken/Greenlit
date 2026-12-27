@@ -25,8 +25,6 @@ from apps.core.models import (
     User,
 )
 from apps.core.tenancy import org_scope, scoped, set_scope
-from apps.staff.models import BetaApplication
-from apps.staff.services import accept_beta_application
 
 pytestmark = pytest.mark.django_db
 JSON = "application/json"
@@ -476,29 +474,3 @@ def test_invite_only_refuses_staff_too(settings):
     client = signed_in(user)
     as_app_role()
     assert post(client, "/api/orgs/", {"name": "Ours"}).json()["code"] == "invite_only"
-
-
-def test_an_invited_owner_still_joins_when_invite_only(
-    settings, django_capture_on_commit_callbacks
-):
-    settings.BETA_INVITE_ONLY = True
-    staff = new_user("ops@greenlit.example")
-    application = BetaApplication.objects.create(
-        name="Ada Tester", email="ada@agency.example", company="Agency", team_type="agency"
-    )
-    as_app_role()
-    with django_capture_on_commit_callbacks(execute=True):
-        accept_beta_application(
-            staff,
-            application.pk,
-            name="Agency",
-            slug=None,
-            plan_tier="design_partner",
-            ai_allowance=2000,
-            enabled_module_flags=[],
-            reason="Fits the design partner profile",
-        )
-    applicant = signed_in(new_user("ada@agency.example"))
-    response = post(applicant, "/api/invites/accept/", {"token": token_from_outbox()})
-    assert response.status_code == 200, response.content
-    assert applicant.get("/api/me/").json()["memberships"][0]["role"] == "owner"

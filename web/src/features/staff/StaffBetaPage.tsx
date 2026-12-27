@@ -173,12 +173,12 @@ function RequestTable({
                       </Button>
                     </>
                   ) : null}
-                  {status === 'declined' ? (
+                  {status === 'declined' || (status === 'accepted' && isGone(row.organisation)) ? (
                     <Button variant="quiet" size="sm" onClick={() => onAction('reopen', row)}>
                       Move back to waiting
                     </Button>
                   ) : null}
-                  {row.organisation && !row.organisation.deleted && !row.organisation.owner_joined ? (
+                  {status === 'accepted' && !isGone(row.organisation) && !row.organisation?.owner_joined ? (
                     <Button variant="quiet" size="sm" onClick={() => onAction('resend', row)}>
                       Send again
                     </Button>
@@ -193,12 +193,15 @@ function RequestTable({
   )
 }
 
+/** Purged, or deleted and waiting for the purge. */
+const isGone = (organisation: StaffBetaApplication['organisation']) => !organisation || organisation.deleted
+
 function OrganisationState({ organisation }: { organisation: StaffBetaApplication['organisation'] }) {
-  if (!organisation || organisation.deleted) return <span className="chip chip-fail">Organisation deleted</span>
+  if (!organisation || isGone(organisation)) return <span className="chip chip-fail">Organisation deleted</span>
   return (
     <>
       <span className={organisation.owner_joined ? 'chip chip-pass' : 'chip chip-open'}>
-        {organisation.owner_joined ? 'Owner joined' : 'Invitation sent'}
+        {organisation.owner_joined ? 'Owner joined' : 'Waiting for owner'}
       </span>
       <div className="mono caption">/{organisation.slug}</div>
     </>

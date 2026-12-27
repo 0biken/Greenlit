@@ -84,7 +84,12 @@ class BetaApplication(models.Model):
     note = models.TextField(blank=True, max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(
-        max_length=16, choices=BetaStatus.choices, default=BetaStatus.WAITING, db_index=True
+        max_length=16,
+        choices=BetaStatus.choices,
+        default=BetaStatus.WAITING,
+        # In the database too: the previous release keeps saving applications during a deploy.
+        db_default=BetaStatus.WAITING.value,
+        db_index=True,
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(

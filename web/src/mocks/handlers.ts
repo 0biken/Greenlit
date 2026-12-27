@@ -507,6 +507,21 @@ export const workHandlers = [
         team_type: 'in_house',
         note: 'Two product teams, one tester.',
       }),
+      betaRequest(4, {
+        name: 'Tom Reyes',
+        email: 'tom@oldfield.example',
+        company: 'Oldfield Studio',
+        status: 'accepted',
+        decided_at: daysAgo(40),
+        decided_by_email: ME.email,
+        organisation: {
+          id: '00000000-0000-4000-8000-0000000000c4',
+          name: 'Oldfield Studio',
+          slug: 'oldfield-studio',
+          owner_joined: false,
+          deleted: true,
+        },
+      }),
     ]
     const decided = (request: StaffBetaApplication, status: StaffBetaApplication['status']) => {
       request.status = status
@@ -539,7 +554,10 @@ export const workHandlers = [
           )
         }
         if (params.action === 'resend-invite') return new HttpResponse(null, { status: 204 })
-        if (params.action === 'reopen') return decided(found, 'waiting')
+        if (params.action === 'reopen') {
+          found.organisation = null
+          return decided(found, 'waiting')
+        }
         if (params.action === 'decline') return decided(found, 'declined')
         // Harbour Labs stands in for a request that a colleague decided a moment ago.
         if (found.company === 'Harbour Labs') decided(found, 'declined')
@@ -607,6 +625,7 @@ export const workHandlers = [
         }
         return HttpResponse.json(found)
       }),
+      http.post('/api/staff/orgs/:id/owner-invite/', () => staffOnly() ?? new HttpResponse(null, { status: 204 })),
       http.get('/api/staff/orgs/:id/ai-controls/', ({ params }) => {
         const denied = staffOnly()
         if (denied) return denied

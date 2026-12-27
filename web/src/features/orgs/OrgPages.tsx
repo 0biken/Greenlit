@@ -37,7 +37,7 @@ function InviteOnly() {
   return (
     <AuthLayout
       title="Greenlit is in private beta"
-      lead="If we invited you, open the link in your invitation email. If not, apply and we'll email you if the beta fits your team."
+      lead="If we invited you, open the link in your invitation email. If that link has expired, ask whoever invited you for a new one: applying again won't send one. If you haven't applied yet, apply and we'll email you if the beta fits your team."
       footer={<SignOutLink />}
     >
       <div className="auth-form">

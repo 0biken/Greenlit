@@ -43,9 +43,9 @@ Locally, run the same commands from `api/` with `DATABASE_URL` set to the owner 
 
 ## Beta requests
 
-Applications from the public `/beta` page wait in **Beta requests** in `/staff`, for `ops` and `superadmin` only. Accepting one creates the organisation and emails the applicant an owner invitation. Declining sends nothing and can be undone. If an invitation doesn't arrive or expires, open **Accepted** and send it again; the earlier link stops working.
+Applications from the public `/beta` page wait in **Beta requests** in `/staff`, for `ops` and `superadmin` only. Accepting one creates the organisation and emails the applicant an owner invitation. Declining sends nothing and can be undone. If an invitation doesn't arrive or expires, open **Accepted** and send it again; the earlier link stops working. **Waiting for owner** means nobody has joined yet, not that the email was delivered. If the organisation was deleted, move the request back to waiting to accept it again; a second application from the same address is ignored.
 
-The reason you give is kept permanently, so leave names and email addresses out of it. To meet a request to be forgotten, a superadmin deletes the application in Django admin (**Staff → Beta applications**).
+The reason you give is kept permanently, so leave names and email addresses out of it. To meet a request to be forgotten, a superadmin deletes the application in Django admin (**Staff → Beta applications**). If the request was accepted and nobody joined, delete its organisation too: the invitation holds the address until the 30-day purge.
 
 ## Take access away
 

@@ -112,6 +112,16 @@ def test_the_app_role_may_update_only_the_decision_columns():
         }
 
 
+def test_the_previous_release_can_still_save_an_application():
+    """During a deploy or a rollback, code that does not know about `status` runs on this table."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO staff_betaapplication (id, name, email, company, team_type, note, "
+            "created_at) VALUES (gen_random_uuid(), 'A', 'a@x.example', 'X', 'other', '', now())"
+        )
+    assert BetaApplication.objects.get().status == "waiting"
+
+
 def test_a_new_application_is_waiting():
     send()
     assert BetaApplication.objects.get().status == "waiting"

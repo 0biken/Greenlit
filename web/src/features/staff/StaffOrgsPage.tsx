@@ -293,7 +293,7 @@ function ManageOrgDialog({
         onSuccess: () => {
           setInviteEmail('')
           setInviteReason('')
-          setNotice('Owner invitation queued.')
+          setNotice("The owner invitation is on its way. If it doesn't arrive, send it again.")
         },
       },
     )

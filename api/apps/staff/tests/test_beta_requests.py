@@ -13,6 +13,7 @@ from django.test import Client
 from tests.support import latest_link_key
 
 from apps.core.models import (
+    AuditEvent,
     Invitation,
     OrgRegistry,
     Role,
@@ -233,6 +234,11 @@ def test_a_missing_org_does_not_break_the_list(ops, gone):
         assert listed["organisation"]["deleted"] is True
     assert refused(services.resend_beta_invite, ops, application.pk, reason=REASON) == "not_found"
 
+    # The way back: the request can be decided again, for a new organisation.
+    reopened = services.reopen_beta_application(ops, application.pk, reason=REASON)
+    assert (reopened["status"], reopened["organisation"]) == ("waiting", None)
+    assert accept(ops, application, slug="second-try")["organisation"]["slug"] == "second-try"
+
 
 # --- The list and the log ---------------------------------------------------------------------
 
@@ -270,6 +276,17 @@ def test_the_staff_log_never_names_the_applicant(ops):
     recorded = json.dumps([[e.reason, e.before, e.after] for e in events])
     for private in (EMAIL, "bola@agency.example", NAME):
         assert private not in recorded
+
+
+def test_the_organisations_own_permanent_log_never_holds_the_applicants_address(ops):
+    """That log outlives the application and the organisation, so it could not be erased."""
+    application = apply()
+    org_id = accept(ops, application)["organisation"]["id"]
+    services.resend_beta_invite(ops, application.pk, reason=REASON)
+    with org_scope(org_id):
+        events = list(AuditEvent.objects.filter(action="member.invited"))
+    assert len(events) == 2
+    assert EMAIL not in json.dumps([[e.before, e.after] for e in events])
 
 
 # --- Over the API -----------------------------------------------------------------------------
@@ -367,3 +384,17 @@ def test_the_overview_counts_waiting_requests():
     as_app_role()
     overview = signed_in(readonly).get("/api/staff/overview/").json()
     assert overview["waiting_beta_applications"] == 1
+
+
+def test_an_invited_owner_still_joins_when_invite_only(ops, commit, settings):
+    settings.BETA_INVITE_ONLY = True
+    with commit():
+        accept(ops, apply())
+    client = signed_in(verified_applicant())
+    response = client.post(
+        "/api/invites/accept/",
+        data={"token": latest_link_key("invite/")},
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    assert client.get("/api/me/").json()["memberships"][0]["role"] == "owner"

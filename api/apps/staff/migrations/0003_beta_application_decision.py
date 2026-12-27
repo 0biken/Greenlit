@@ -23,6 +23,7 @@ class Migration(migrations.Migration):
                     ("accepted", "Accepted"),
                     ("declined", "Declined"),
                 ],
+                db_default="waiting",
                 db_index=True,
                 default="waiting",
                 max_length=16,

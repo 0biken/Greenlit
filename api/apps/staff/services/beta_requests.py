@@ -1,7 +1,8 @@
 """Deciding on beta applications: accept (creates the organisation), decline, undo, send again.
 
 Every change locks the application first, so two people deciding at once cannot both succeed.
-The staff audit log cannot be erased, so it gets IDs only, never the applicant's details.
+Neither audit log (staff or organisation) can be erased, so they get IDs only, never the
+applicant's details.
 """
 
 from uuid import UUID
@@ -147,15 +148,29 @@ def decline_beta_application(actor: User, application_id: UUID, *, reason: str) 
     return _row(application, None)
 
 
+def _live_org(application: BetaApplication) -> dict | None:
+    """The organisation an acceptance made, unless it was deleted or purged since."""
+    org_id = application.target_org_id
+    org = get_organisation_summary(org_id) if org_id else None
+    return org if org and org["deleted_at"] is None else None
+
+
 def reopen_beta_application(actor: User, application_id: UUID, *, reason: str) -> dict:
+    """Undo a decline, or an acceptance whose organisation is gone.
+
+    Applying again is ignored as a repeat, so this is the only way back in.
+    """
     with transaction.atomic():
         application = _locked(application_id)
-        if application.status != BetaStatus.DECLINED:
+        before = application.status
+        if before == BetaStatus.WAITING or _live_org(application):
             raise ServiceError(
-                "Only a declined request can go back to waiting.", code="not_declined"
+                "Only a declined request, or one whose organisation was deleted, can go back "
+                "to waiting.",
+                code="not_declined",
             )
         _decide(application, BetaStatus.WAITING, None)
-        _record("staff.beta.reopened", application, actor, reason, BetaStatus.DECLINED.value)
+        _record("staff.beta.reopened", application, actor, reason, before)
     return _row(application, None)
 
 
@@ -165,11 +180,12 @@ def resend_beta_invite(actor: User, application_id: UUID, *, reason: str) -> Non
         application = _locked(application_id)
         if application.status != BetaStatus.ACCEPTED:
             raise ServiceError("Accept this request first.", code="not_accepted")
-        org_id = application.target_org_id
-        org = get_organisation_summary(org_id) if org_id else None
-        if org_id is None or org is None or org["deleted_at"] is not None:
+        org = _live_org(application)
+        if org is None:
             raise ServiceError("That organisation no longer exists.", code="not_found")
         if org["member_count"] > 0:
             raise ServiceError("The owner has already joined.", code="owner_joined")
-        send_owner_invite(actor, org_id, email=application.email, reason=reason, record_email=False)
+        send_owner_invite(
+            actor, org["id"], email=application.email, reason=reason, record_email=False
+        )
         _record("staff.beta.invite_resent", application, actor, reason, BetaStatus.ACCEPTED.value)
