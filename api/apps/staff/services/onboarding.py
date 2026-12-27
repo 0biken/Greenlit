@@ -1,5 +1,6 @@
 """Creating an organisation for a customer and inviting its owner."""
 
+import logging
 import secrets
 import uuid
 from datetime import timedelta
@@ -23,6 +24,20 @@ from apps.core.services import RESERVED_SLUGS, SLUG_RE, ServiceError, hash_token
 from apps.core.tenancy import org_scope
 from apps.staff.models import OrgFeatureFlag
 from apps.staff.services.organisations import get_organisation_summary
+
+logger = logging.getLogger(__name__)
+
+
+def _email_invitation(invitation_id: UUID, subject: str, body: str, email: str) -> None:
+    """Send after the commit. The invitation stands if the provider is down: staff send it again.
+
+    The log gets the ID and the kind of error only, never the error itself, because a provider's
+    message can include the address.
+    """
+    try:
+        send_transactional_email(subject, body, email)
+    except Exception as exc:
+        logger.error("Owner invitation %s was not emailed: %s", invitation_id, type(exc).__name__)
 
 
 def _send_owner_invite_in_scope(actor: User, org: Organisation, email: str) -> Invitation:
@@ -53,7 +68,7 @@ def _send_owner_invite_in_scope(actor: User, org: Organisation, email: str) -> I
         f"Accept the owner invitation: {link}\n\n"
         f"The link works for {settings.INVITE_TTL_DAYS} days."
     )
-    transaction.on_commit(lambda: send_transactional_email(subject, body, cleaned_email))
+    transaction.on_commit(lambda: _email_invitation(invitation.pk, subject, body, cleaned_email))
     return invitation
 
 
@@ -67,7 +82,9 @@ def onboard_beta_org(
     owner_email: str,
     enabled_module_flags: list[str],
     reason: str,
+    record_email: bool = True,
 ) -> dict:
+    """`record_email=False` keeps the owner's address out of the permanent staff audit log."""
     cleaned_name = name.strip()
     if not cleaned_name:
         raise ServiceError("Give the organisation a name.")
@@ -126,8 +143,8 @@ def onboard_beta_org(
             "slug": candidate,
             "plan_tier": plan_tier,
             "ai_allowance": ai_allowance,
-            "owner_email": owner_email.strip().lower(),
             "enabled_flags": sorted(enabled_module_flags),
+            **({"owner_email": owner_email.strip().lower()} if record_email else {}),
         },
     )
     summary = get_organisation_summary(org_id)
@@ -135,7 +152,9 @@ def onboard_beta_org(
     return summary
 
 
-def send_owner_invite(actor: User, org_id: UUID, *, email: str, reason: str) -> None:
+def send_owner_invite(
+    actor: User, org_id: UUID, *, email: str, reason: str, record_email: bool = True
+) -> None:
     if not OrgRegistry.objects.filter(organisation_id=org_id).exists():
         raise ServiceError("Organisation not found.", code="not_found")
     with org_scope(org_id, actor.pk):
@@ -150,5 +169,8 @@ def send_owner_invite(actor: User, org_id: UUID, *, email: str, reason: str) -> 
         actor=actor,
         reason=reason,
         target_org_id=org_id,
-        after={"invitation_id": str(invitation.pk), "email": email.strip().lower()},
+        after={
+            "invitation_id": str(invitation.pk),
+            **({"email": email.strip().lower()} if record_email else {}),
+        },
     )
