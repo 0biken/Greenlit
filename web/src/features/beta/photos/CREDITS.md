@@ -1,12 +1,12 @@
 # Photographs on the beta page
 
-All four are by X ([@disruptxn](https://unsplash.com/@disruptxn)), taken in Lagos, Nigeria, and free to use under the [Unsplash License](https://unsplash.com/license) (checked 24 December 2026; none is Unsplash+). They are cropped and resized.
+All are free to use under the [Unsplash License](https://unsplash.com/license) (none is Unsplash+). They are cropped and resized.
 
-| File | Source |
-| --- | --- |
-| `pairing-*` | https://unsplash.com/photos/IgUR1iX0mqM |
-| `table-*` | https://unsplash.com/photos/APJkBRQJuj0 |
-| `tester-*` | https://unsplash.com/photos/7d4LREDSPyQ |
-| `devices-*` | https://unsplash.com/photos/uAcoCc1dKiA |
+| File | By | Source |
+| --- | --- | --- |
+| `pairing-*` | NESA by Makers (Lagos, Nigeria) | https://unsplash.com/photos/kwzWjTnDPLk |
+| `table-*` | Mapbox (credit required) | https://unsplash.com/photos/ZT5v0puBjZI |
+| `office-*` | Musemind | https://unsplash.com/photos/qp9LPDZAOpE |
+| `devices-*` | X ([@disruptxn](https://unsplash.com/@disruptxn)) | https://unsplash.com/photos/uAcoCc1dKiA |
 
 They are stock photographs. Never describe the people in them as Greenlit customers, staff or beta users. Replace them with our own once a beta partner agrees to be photographed.

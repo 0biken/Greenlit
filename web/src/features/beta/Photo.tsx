@@ -8,8 +8,8 @@ const FILES = import.meta.glob<string>('./photos/*.{avif,webp,jpg}', {
 
 const PHOTOS = {
   pairing: { widths: [800, 1440, 2160], fallback: 1440, height: 720 },
-  table: { widths: [640, 1200], fallback: 1200, height: 865 },
-  tester: { widths: [640, 1200], fallback: 1200, height: 969 },
+  table: { widths: [640, 1200], fallback: 1200, height: 800 },
+  office: { widths: [640, 1200], fallback: 1200, height: 800 },
   devices: { widths: [640, 1200], fallback: 1200, height: 1252 },
 }
 

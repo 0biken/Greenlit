@@ -9,7 +9,7 @@ import { Photo } from './Photo'
 
 const TITLE = 'Apply for the beta · Greenlit'
 const DESCRIPTION =
-  'Greenlit is opening a private beta for QA agencies and in-house QA teams. Bring a real release and run it from requirement to sign-off.'
+  'Greenlit is opening a private beta for product teams that ship their own software. Bring a real release and run it from requirement to sign-off.'
 
 // A real sequence, so it is numbered. No price, length or number of places: none is decided.
 const STEPS = [
@@ -47,8 +47,8 @@ export default function BetaPage() {
             </h1>
             <div className="beta-hero-side">
               <p className="beta-lead">
-                We are opening a private beta for QA teams. Bring a release you are about to ship, and take it from
-                requirement to a named sign-off.
+                We are opening a private beta for product teams that ship their own software. Bring a release you are
+                about to ship, and take it from requirement to a named sign-off.
               </p>
               <a href="#apply" className="btn btn-primary landing-btn">
                 Apply for the beta
@@ -58,7 +58,7 @@ export default function BetaPage() {
           <Photo
             name="pairing"
             className="beta-photo beta-hero-photo"
-            alt="A woman points at a line on a laptop while a man beside her studies the code on a larger screen."
+            alt="A woman reaches for a laptop keyboard while a man beside her studies the code on screen."
             sizes="(max-width: 1200px) 100vw, 1136px"
             priority
           />
@@ -67,29 +67,29 @@ export default function BetaPage() {
         <section className="landing-section" aria-labelledby="beta-who">
           <div className="landing-wrap">
             <h2 id="beta-who" className="landing-h2 beta-h2">
-              For the people who answer for a release.
+              For product teams who answer for their own releases.
             </h2>
             <div className="beta-who">
               <div>
                 <Photo
                   name="table"
-                  className="beta-photo beta-who-photo beta-who-table"
-                  alt="People working on laptops around one long table, one of them pointing at his screen."
+                  className="beta-photo beta-who-photo"
+                  alt="People with laptops around a meeting table, smiling as a colleague speaks."
                   sizes="(max-width: 1023px) 100vw, 660px"
                 />
-                <h3 className="landing-h3">QA agencies</h3>
+                <h3 className="landing-h3">Product managers</h3>
                 <p className="landing-body">
-                  Your clients want to see what was tested. Each release ends in a report they can open from a link.
+                  See whether a release is ready, and what is blocking it, before you say yes to shipping.
                 </p>
               </div>
               <div>
                 <Photo
-                  name="tester"
+                  name="office"
                   className="beta-photo beta-who-photo"
-                  alt="A man working alone at a laptop, with a phone on the desk and notes on the whiteboard behind him."
+                  alt="An open-plan office with rows of people working at computers."
                   sizes="(max-width: 1023px) 100vw, 450px"
                 />
-                <h3 className="landing-h3">In-house QA teams</h3>
+                <h3 className="landing-h3">Engineers and QA</h3>
                 <p className="landing-body">
                   Fixes get closed before anyone retests them. The QA Inbox shows what still needs a test, a retest or a
                   decision.
@@ -143,7 +143,7 @@ export default function BetaPage() {
           </div>
         </section>
       </main>
-      <LandingFooter credit="Photographs by X (@disruptxn) on Unsplash." />
+      <LandingFooter credit="Photographs by NESA by Makers, Mapbox, Musemind and X (@disruptxn) on Unsplash." />
     </div>
   )
 }
