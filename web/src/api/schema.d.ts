@@ -428,7 +428,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Create an organisation. The caller becomes its owner. */
+        /** @description Create an organisation. The caller becomes its owner. Closed while the beta is private. */
         post: operations["orgs_create"];
         delete?: never;
         options?: never;
@@ -2932,6 +2932,7 @@ export interface components {
             is_staff: boolean;
             needs_staff_mfa: boolean;
             staff_roles: string[];
+            can_create_org: boolean;
             memberships: components["schemas"]["MembershipSummary"][];
         };
         Member: {

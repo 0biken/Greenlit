@@ -26,6 +26,7 @@ const STAFF_MOCK_KEY = 'greenlit.mock.staff'
 const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
 // Which staff role to be (superadmin unless set), to see what the others can reach.
 const mockStaffRole = () => localStorage.getItem('greenlit.mock.staffRole') ?? 'superadmin'
+const mockInviteOnly = () => localStorage.getItem('greenlit.mock.inviteOnly') === '1'
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
@@ -258,7 +259,7 @@ export const backendHandlers = [
     HttpResponse.json(
       mockIsStaff()
         ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: [mockStaffRole()] }
-        : ME,
+        : { ...ME, can_create_org: !mockInviteOnly() },
     ),
   ),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),

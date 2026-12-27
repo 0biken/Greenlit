@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, api, setCurrentOrg } from '../../api/client'
-import { keys } from '../../api/queries'
+import { keys, useMe } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { AuthLayout, Field, FormError } from '../auth/AuthLayout'
 import { useSignOut } from '../auth/session'
@@ -16,11 +16,43 @@ function fieldErrors(error: unknown): Record<string, string> {
   )
 }
 
-/** First visit with no organisation: create one (the creator becomes its owner). */
+/** First visit with no organisation: create one, or in the private beta, say how to get in. */
 export function Welcome() {
+  const me = useMe()
+  if (me.isPending) return <div className="splash" aria-busy="true" aria-label="Loading Greenlit" />
+  // If this could not load, the form shows and the server still decides.
+  return me.data?.can_create_org === false ? <InviteOnly /> : <CreateOrganisation />
+}
+
+function SignOutLink() {
+  const signOut = useSignOut()
+  return (
+    <button type="button" className="link-button" onClick={signOut}>
+      Sign out
+    </button>
+  )
+}
+
+function InviteOnly() {
+  return (
+    <AuthLayout
+      title="Greenlit is in private beta"
+      lead="If we invited you, open the link in your invitation email. If not, apply and we'll email you if the beta fits your team."
+      footer={<SignOutLink />}
+    >
+      <div className="auth-form">
+        <Link className="btn btn-primary" to="/beta">
+          Apply for the beta
+        </Link>
+      </div>
+    </AuthLayout>
+  )
+}
+
+/** The creator becomes the organisation's owner. */
+function CreateOrganisation() {
   const client = useQueryClient()
   const navigate = useNavigate()
-  const signOut = useSignOut()
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -49,11 +81,7 @@ export function Welcome() {
     <AuthLayout
       title="Set up your organisation"
       lead="Your team's projects, people and records live here. If you were invited, open the link in your invitation email instead."
-      footer={
-        <button type="button" className="link-button" onClick={signOut}>
-          Sign out
-        </button>
-      }
+      footer={<SignOutLink />}
     >
       <form className="auth-form" onSubmit={submit} noValidate>
         <FormError message={errors.form ?? errors.detail} />

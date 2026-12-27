@@ -18,12 +18,15 @@ from apps.core.models import (
     Membership,
     MembershipStatus,
     Organisation,
+    OrgRegistry,
     Project,
     ProjectMember,
     Role,
     User,
 )
 from apps.core.tenancy import org_scope, scoped, set_scope
+from apps.staff.models import BetaApplication
+from apps.staff.services import accept_beta_application
 
 pytestmark = pytest.mark.django_db
 JSON = "application/json"
@@ -445,3 +448,57 @@ def test_another_organisations_project_is_not_found(team):
     mine = signed_in(owner)
     assert mine.get("/api/projects/secret/", headers={"X-Org": "team"}).status_code == 404
     assert mine.get("/api/projects/secret/", headers={"X-Org": "rival"}).status_code == 404
+
+
+# --- Invite-only (the private beta) -----------------------------------------------------------
+
+
+def test_invite_only_refuses_self_serve_organisations(settings):
+    client = signed_in(new_user("someone@x.example"))
+    as_app_role()
+
+    settings.BETA_INVITE_ONLY = True
+    assert client.get("/api/me/").json()["can_create_org"] is False
+    response = post(client, "/api/orgs/", {"name": "Uninvited"})
+    assert (response.status_code, response.json()["code"]) == (403, "invite_only")
+    assert OrgRegistry.objects.count() == 0
+
+    settings.BETA_INVITE_ONLY = False
+    assert client.get("/api/me/").json()["can_create_org"] is True
+    assert post(client, "/api/orgs/", {"name": "Uninvited"}).status_code == 201
+
+
+def test_invite_only_refuses_staff_too(settings):
+    settings.BETA_INVITE_ONLY = True
+    user = new_user("root@greenlit.example")
+    user.is_staff = user.is_superuser = True
+    user.save()
+    client = signed_in(user)
+    as_app_role()
+    assert post(client, "/api/orgs/", {"name": "Ours"}).json()["code"] == "invite_only"
+
+
+def test_an_invited_owner_still_joins_when_invite_only(
+    settings, django_capture_on_commit_callbacks
+):
+    settings.BETA_INVITE_ONLY = True
+    staff = new_user("ops@greenlit.example")
+    application = BetaApplication.objects.create(
+        name="Ada Tester", email="ada@agency.example", company="Agency", team_type="agency"
+    )
+    as_app_role()
+    with django_capture_on_commit_callbacks(execute=True):
+        accept_beta_application(
+            staff,
+            application.pk,
+            name="Agency",
+            slug=None,
+            plan_tier="design_partner",
+            ai_allowance=2000,
+            enabled_module_flags=[],
+            reason="Fits the design partner profile",
+        )
+    applicant = signed_in(new_user("ada@agency.example"))
+    response = post(applicant, "/api/invites/accept/", {"token": token_from_outbox()})
+    assert response.status_code == 200, response.content
+    assert applicant.get("/api/me/").json()["memberships"][0]["role"] == "owner"

@@ -80,3 +80,13 @@ test('staff who cannot decide do not see the page or a link to it', async ({ pag
   await page.goto('/staff/beta')
   await expect(page.getByText("This page isn't here.")).toBeVisible({ timeout: 30_000 })
 })
+
+test('without an invitation there is no organisation to create, only a way to apply', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('greenlit.mock.inviteOnly', '1'))
+  await page.goto('/welcome')
+  await expect(page.getByRole('heading', { name: 'Greenlit is in private beta' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/open the link in your invitation email/)).toBeVisible()
+  await expect(page.getByLabel('Organisation name')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Apply for the beta' })).toHaveAttribute('href', '/beta')
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+})

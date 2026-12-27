@@ -611,7 +611,8 @@ paths:
   /api/orgs/:
     post:
       operationId: orgs_create
-      description: Create an organisation. The caller becomes its owner.
+      description: Create an organisation. The caller becomes its owner. Closed while
+        the beta is private.
       tags:
       - orgs
       requestBody:
@@ -6585,11 +6586,14 @@ components:
           type: array
           items:
             type: string
+        can_create_org:
+          type: boolean
         memberships:
           type: array
           items:
             $ref: '#/components/schemas/MembershipSummary'
       required:
+      - can_create_org
       - email
       - id
       - is_staff
