@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useReportBug } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -63,7 +64,7 @@ export function ReportBugPage() {
             <span aria-hidden="true">/</span>
             <Link to={`${base}/bugs`}>Defects</Link>
           </p>
-          <h1 className="page-title">Report a bug from a screenshot</h1>
+          <PageTitle>Report a bug from a screenshot</PageTitle>
           <p className="page-sub">
             {prefill ? (
               <>

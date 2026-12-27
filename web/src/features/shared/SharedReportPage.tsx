@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { downloadSharedPdf, useSharedReport } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -44,7 +45,7 @@ export function SharedReportPage() {
       <div className="shared-page">
         <main className="shared-sheet">
           <Logo width={110} />
-          <h1 className="shared-title">This link doesn't open a report.</h1>
+          <PageTitle className="shared-title">This link doesn't open a report.</PageTitle>
           <p className="muted">
             It may have expired or been withdrawn. Ask whoever sent it to you for a new one.
           </p>
@@ -81,9 +82,9 @@ export function SharedReportPage() {
         <p className="faint">
           {r.organisation} · {r.project}
         </p>
-        <h1 className="shared-title">
+        <PageTitle className="shared-title">
           Release <span className="mono-title">{r.version}</span>
-        </h1>
+        </PageTitle>
         <p className="shared-readiness">
           <Mark kind={ready ? 'pass' : 'hold'} size={18} /> {ready ? 'Ready' : 'Not ready yet'}{' '}
           <span className="faint">at sign-off</span>

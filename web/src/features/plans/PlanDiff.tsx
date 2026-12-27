@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { usePlan, usePlanDiff } from '../../api/queries'
 import type { PlanDiff as Diff } from '../../api/records'
@@ -30,7 +31,7 @@ export function PlanDiff() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState as="h1" message="Couldn't load the plan." onRetry={() => plan.refetch()} />
 
   const set = (next: Record<string, string>) =>
     setParams({ from, to, ...(all ? { all: '1' } : {}), ...next }, { replace: true })
@@ -48,7 +49,7 @@ export function PlanDiff() {
             <span aria-hidden="true">/</span>
             <Link to={here}>{plan.data.display_id}</Link>
           </p>
-          <h1 className="page-title defect-heading">What changed in {plan.data.title}</h1>
+          <PageTitle className="page-title defect-heading">What changed in {plan.data.title}</PageTitle>
         </div>
       </header>
       <ProjectNav projectKey={projectKey} />

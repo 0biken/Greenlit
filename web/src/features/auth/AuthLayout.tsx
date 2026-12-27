@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { Logo } from '../../design/Logo'
 import { Mark } from '../../design/Mark'
 import { STATUS, type Status } from '../../design/StatusChip'
@@ -38,7 +39,7 @@ export function AuthLayout({ title, lead, children, footer }: { title: string; l
         <Link to="/sign-in" className="auth-logo" aria-label="Greenlit">
           <Logo width={132} />
         </Link>
-        <h1 className="auth-title">{title}</h1>
+        <PageTitle className="auth-title">{title}</PageTitle>
         {lead ? <p className="auth-lead">{lead}</p> : null}
         {children}
         {footer ? <div className="auth-footer">{footer}</div> : null}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import {
   serverMessage,
@@ -66,7 +67,7 @@ export function ScreenSetPage() {
             <span aria-hidden="true">/</span>
             <Link to={`/${projectKey.toLowerCase()}/screens`}>Screens</Link>
           </p>
-          <h1 className="page-title">{data?.title ?? 'Screens'}</h1>
+          <PageTitle>{data?.title ?? 'Screens'}</PageTitle>
           {data ? <p className="page-sub">{setStatus(data)}</p> : null}
         </div>
       </header>

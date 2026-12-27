@@ -54,6 +54,7 @@ function RouteError() {
   console.error(error)
   return (
     <ErrorState
+      as="h1"
       message="Something went wrong on this screen. Reload the page to try again."
       retryLabel="Reload the page"
       onRetry={() => window.location.reload()}

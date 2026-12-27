@@ -13,7 +13,7 @@
   align-items: center;
   min-height: 34px;
   padding: 6px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-2);
@@ -44,13 +44,13 @@
 }
 .settings-meter {
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--sheet);
   overflow: hidden;
 }
 .settings-meter-fill {
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--ink);
   transition: width 240ms ease;
 }
@@ -66,7 +66,6 @@
   list-style: none;
   padding: 0;
   border-top: 0;
-  margin-top: -20px;
 }
 .settings-member-row {
   justify-content: space-between;

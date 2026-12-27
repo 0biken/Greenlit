@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { Logo } from '../../design/Logo'
 import './legal.css'
 
@@ -41,7 +42,7 @@ function LegalLayout({
       <main className="legal-main">
         <article className="legal-wrap legal-article">
           <p className="overline">Last updated {updated}</p>
-          <h1 className="page-title legal-title">{title}</h1>
+          <PageTitle className="page-title legal-title">{title}</PageTitle>
           <p className="legal-lead">{lead}</p>
           <div className="legal-body">{children}</div>
         </article>

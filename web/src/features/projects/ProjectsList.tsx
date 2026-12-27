@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { useProjects } from '../../api/queries'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { useListEnter } from '../../design/useListEnter'
@@ -11,7 +12,7 @@ export function ProjectsList() {
     <div>
       <header className="page-head">
         <div>
-          <h1 className="page-title">Projects</h1>
+          <PageTitle>Projects</PageTitle>
           <p className="page-sub">Every product your team is testing, by its key.</p>
         </div>
       </header>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { Logo } from '../../design/Logo'
+import { TitleSection } from '../../design/usePageTitle'
 import { useStaff } from './staffContext'
 import './staff.css'
 
@@ -111,7 +112,9 @@ export function StaffShell() {
         </header>
 
         <main id="staff-main" className="staff-main">
-          <Outlet />
+          <TitleSection value="Admin">
+            <Outlet />
+          </TitleSection>
         </main>
       </div>
     </div>

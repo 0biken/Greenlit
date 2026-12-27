@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { useRequirements } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
@@ -50,7 +51,7 @@ export function RequirementsList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Requirements</h1>
+          <PageTitle>Requirements</PageTitle>
         </div>
         {canWrite ? (
           <Link className="btn btn-primary" to={`${base}/new`}>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, usePlans, useReleases, useRuns, useStartRun } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
@@ -35,7 +36,7 @@ export function RunsList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Runs</h1>
+          <PageTitle>Runs</PageTitle>
         </div>
         {canTest ? (
           <Button variant="primary" onClick={() => setStarting(true)}>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { serverMessage, useCreateRequirement, useEditRequirement, useRequirement } from '../../api/queries'
 import type { RequirementDetail, Severity } from '../../api/records'
@@ -124,7 +125,7 @@ export function NewRequirementPage() {
             <span aria-hidden="true">/</span>
             <Link to={`${base}/requirements`}>Requirements</Link>
           </p>
-          <h1 className="page-title">Add a requirement</h1>
+          <PageTitle>Add a requirement</PageTitle>
         </div>
       </header>
       <ProjectNav projectKey={projectKey} />
@@ -155,7 +156,7 @@ export function RequirementPage() {
   if (requirement.error instanceof ApiError && requirement.error.isNotFound) return <NotFound />
   if (requirement.isPending) return <SkeletonRows rows={6} />
   if (requirement.isError) {
-    return <ErrorState message="Couldn't load the requirement." onRetry={() => requirement.refetch()} />
+    return <ErrorState as="h1" message="Couldn't load the requirement." onRetry={() => requirement.refetch()} />
   }
   return <RequirementRecord key={requirement.data.id} projectKey={projectKey} requirement={requirement.data} />
 }
@@ -178,9 +179,9 @@ function RequirementRecord({ projectKey, requirement: r }: { projectKey: string;
             <span aria-hidden="true">/</span>
             <Link to={`${base}/requirements`}>Requirements</Link>
           </p>
-          <h1 className="page-title defect-heading">
+          <PageTitle className="page-title defect-heading">
             <IdTag id={r.display_id} /> {r.title}
-          </h1>
+          </PageTitle>
           <p className="page-sub defect-facts">
             {!r.covered ? (
               <StatusChip status="uncovered" />

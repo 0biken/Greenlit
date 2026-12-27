@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useAddScreenshotSet, useAddSource, useSources } from '../../api/queries'
 import type { SourceRow } from '../../api/records'
 import { useOrg } from '../../app/Gate'
@@ -64,7 +65,7 @@ export function SourcesList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Sources</h1>
+          <PageTitle>Sources</PageTitle>
         </div>
         {canWrite ? (
           <div className="source-add">

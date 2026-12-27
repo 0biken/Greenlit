@@ -71,7 +71,7 @@ export function Gate({ children }: { children: ReactNode }) {
     return <Navigate to={`/sign-in${here === '/' ? '' : `?next=${encodeURIComponent(here)}`}`} replace />
   }
   if (me.isPending) return <Splash />
-  if (me.isError || !me.data) return <ErrorState message="Couldn't load your account." onRetry={() => me.refetch()} />
+  if (me.isError || !me.data) return <ErrorState as="h1" message="Couldn't load your account." onRetry={() => me.refetch()} />
   if (!membership) return <Navigate to="/welcome" replace />
   if (membership.needs_mfa) return <Navigate to={`/two-step/setup?next=${encodeURIComponent(here)}`} replace />
 

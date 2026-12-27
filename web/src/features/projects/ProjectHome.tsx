@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router'
+import { recordPath } from '../../app/recordPath'
+import { PageTitle } from '../../design/PageTitle'
 import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
 import { useProjectMetrics, useProjects, useProjectSummary } from '../../api/queries'
 import { IdTag } from '../../design/IdTag'
@@ -41,14 +43,14 @@ export function ProjectHome() {
             <p className="crumbs">
               <Link to="/projects">Projects</Link>
             </p>
-            <h1 className="page-title">{key}</h1>
+            <PageTitle>{key}</PageTitle>
           </div>
         </header>
         <SkeletonRows rows={6} />
       </div>
     )
   }
-  if (summary.isError) return <ErrorState message="Couldn't load the project." onRetry={() => summary.refetch()} />
+  if (summary.isError) return <ErrorState as="h1" message="Couldn't load the project." onRetry={() => summary.refetch()} />
 
   const s: ProjectSummary = { ...summary.data, name: project?.name ?? summary.data.name, client_name: project?.client_name ?? summary.data.client_name }
   return (
@@ -60,7 +62,7 @@ export function ProjectHome() {
             <span aria-hidden="true">/</span>
             <span className="mono">{s.key}</span>
           </p>
-          <h1 className="page-title">{s.name}</h1>
+          <PageTitle>{s.name}</PageTitle>
           {s.client_name ? <p className="page-sub">For {s.client_name}</p> : null}
         </div>
       </header>
@@ -266,9 +268,7 @@ function FirstVisit({ projectKey }: { projectKey: string }) {
   )
 }
 
-const ROUTE_FOR: Record<string, string> = { BUG: 'bugs', TC: 'cases', REQ: 'requirements', RUN: 'runs', TP: 'plans', EV: 'evidence', RPT: 'reports' }
-
-/** Turn the record IDs inside a sentence into clickable ID tags. */
+/** Turn the record IDs inside a sentence into ID tags, clickable when the record has a page. */
 export function Linkified({ text, refs, projectKey }: { text: string; refs: string[]; projectKey: string }) {
   if (!refs.length) return <>{text}</>
   const pattern = new RegExp(`(${refs.map((r) => r.replace(/[-]/g, '\\-')).join('|')})`, 'g')
@@ -276,9 +276,7 @@ export function Linkified({ text, refs, projectKey }: { text: string; refs: stri
     <>
       {text.split(pattern).map((part, i) => {
         if (!refs.includes(part)) return <span key={i}>{part}</span>
-        const [prefix, no] = part.split('-')
-        if (prefix === 'CR') return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/changes`} />
-        return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/${ROUTE_FOR[prefix] ?? 'records'}/${no}`} />
+        return <IdTag key={i} id={part} to={recordPath(projectKey, part) ?? undefined} />
       })}
     </>
   )

@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { useCase } from '../../api/queries'
 import type { Outcome } from '../../api/records'
@@ -25,7 +26,7 @@ export function CasePage() {
 
   if (item.error instanceof ApiError && item.error.isNotFound) return <NotFound />
   if (item.isPending) return <SkeletonRows rows={6} />
-  if (item.isError) return <ErrorState message="Couldn't load the test case." onRetry={() => item.refetch()} />
+  if (item.isError) return <ErrorState as="h1" message="Couldn't load the test case." onRetry={() => item.refetch()} />
   const c = item.data
 
   return (
@@ -39,9 +40,9 @@ export function CasePage() {
             <span aria-hidden="true">/</span>
             <Link to={`${base}/plans`}>Test plans</Link>
           </p>
-          <h1 className="page-title defect-heading">
+          <PageTitle className="page-title defect-heading">
             <IdTag id={c.case} /> {c.title}
-          </h1>
+          </PageTitle>
           <p className="page-sub defect-facts">
             <span>{PRIORITY_WORD[c.priority]} priority</span>
             <span>Revision {c.revision}</span>
