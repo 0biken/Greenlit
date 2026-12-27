@@ -302,7 +302,17 @@
 }
 
 .staff-beta-table td {
+  min-width: 150px;
   overflow-wrap: anywhere;
+}
+
+.staff-beta-table td:first-child {
+  min-width: 200px;
+}
+
+.staff-beta-table .staff-actions-row {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .staff-beta-note {
