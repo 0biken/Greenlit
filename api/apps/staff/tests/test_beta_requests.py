@@ -9,6 +9,7 @@ import pytest
 from allauth.account.models import EmailAddress
 from django.core import mail
 from django.db import connection
+from django.test import Client
 from tests.support import latest_link_key
 
 from apps.core.models import (
@@ -269,3 +270,100 @@ def test_the_staff_log_never_names_the_applicant(ops):
     recorded = json.dumps([[e.reason, e.before, e.after] for e in events])
     for private in (EMAIL, "bola@agency.example", NAME):
         assert private not in recorded
+
+
+# --- Over the API -----------------------------------------------------------------------------
+
+LIST_URL = "/api/staff/beta-applications/"
+ACTIONS = ("accept", "decline", "reopen", "resend-invite")
+
+
+def action_url(application, action: str) -> str:
+    return f"{LIST_URL}{application.pk}/{action}/"
+
+
+def post(client, application, action: str, **body):
+    return client.post(
+        action_url(application, action),
+        data={"reason": REASON, **body},
+        content_type="application/json",
+    )
+
+
+def signed_in(user) -> Client:
+    client = Client()
+    client.force_login(user)
+    return client
+
+
+def test_only_ops_and_superadmin_reach_beta_requests():
+    application = apply()
+    people = {
+        "tenant": (User.objects.create_user("tenant@example.com", "x" * 14), 404),
+        "readonly": (make_staff_user("ro@greenlit.example", group="readonly"), 403),
+        "billing": (make_staff_user("bill@greenlit.example", group="billing"), 403),
+    }
+    allowed = [
+        make_staff_user("ops@greenlit.example", group="ops"),
+        make_staff_user("root@greenlit.example", superuser=True),
+    ]
+    as_app_role()
+    clients = [(Client(), 404)] + [(signed_in(u), code) for u, code in people.values()]
+    for client, expected in clients:
+        assert client.get(LIST_URL).status_code == expected
+        for action in ACTIONS:
+            assert post(client, application, action, name="X").status_code == expected
+    for user in allowed:
+        response = signed_in(user).get(LIST_URL)
+        assert response.status_code == 200
+        assert response.json()["results"][0]["email"] == EMAIL
+
+
+def test_accept_over_the_api(ops, commit):
+    client, application = signed_in(ops), apply()
+    with commit():
+        response = post(
+            client, application, "accept", name="Agency Example", owner_email="other@x.example"
+        )
+    assert response.status_code == 200, response.content
+    assert response.json()["status"] == "accepted"
+    assert [m.to for m in mail.outbox] == [[EMAIL]]
+
+    again = post(client, application, "accept", name="Agency Example")
+    assert (again.status_code, again.json()["code"]) == (409, "already_decided")
+
+
+def test_decline_reopen_and_resend_over_the_api(ops):
+    client, application = signed_in(ops), apply()
+    assert post(client, application, "resend-invite").json()["code"] == "not_accepted"
+    assert post(client, application, "decline").json()["status"] == "declined"
+    assert post(client, application, "reopen").json()["status"] == "waiting"
+    assert post(client, application, "reopen").status_code == 409
+    assert post(client, application, "accept", name="Agency Example").status_code == 200
+    assert post(client, application, "resend-invite").status_code == 204
+
+
+def test_a_short_reason_is_refused(ops):
+    client, application = signed_in(ops), apply()
+    for action in ACTIONS:
+        response = post(client, application, action, name="Agency Example", reason="short")
+        assert response.status_code == 400, action
+
+
+def test_an_unknown_request_is_404(ops):
+    client = signed_in(ops)
+    for action in ACTIONS:
+        response = post(client, BetaApplication(), action, name="Agency Example")
+        assert response.status_code == 404, action
+
+
+def test_an_unknown_status_filter_is_400(ops):
+    assert signed_in(ops).get(LIST_URL, {"status": "maybe"}).status_code == 400
+
+
+def test_the_overview_counts_waiting_requests():
+    apply()
+    readonly = make_staff_user("ro@greenlit.example", group="readonly")
+    as_app_role()
+    overview = signed_in(readonly).get("/api/staff/overview/").json()
+    assert overview["waiting_beta_applications"] == 1

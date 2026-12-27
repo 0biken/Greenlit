@@ -6,6 +6,8 @@ defect descriptions, AI prompt/reply payloads, and file download URLs are never 
 
 from rest_framework import serializers
 
+from apps.staff.models import BetaStatus, BetaTeamType
+
 
 def _validate_reason(value: str) -> str:
     cleaned = value.strip()
@@ -54,6 +56,7 @@ class StaffOverviewSerializer(serializers.Serializer):
     rollup_stale = serializers.BooleanField()
     last_purge_at = serializers.DateTimeField(allow_null=True)
     last_backup_restore_at = serializers.DateTimeField(allow_null=True)
+    waiting_beta_applications = serializers.IntegerField()
     staff_actions_24h = serializers.IntegerField()
     cross_org_404_probes_24h = serializers.IntegerField()
     login_lockouts_24h = serializers.IntegerField()
@@ -86,15 +89,53 @@ class StaffOrgSummarySerializer(serializers.Serializer):
     storage_bytes = serializers.IntegerField()
 
 
-class StaffOrgCreateSerializer(ReasonSerializer):
+class StaffBetaAcceptSerializer(ReasonSerializer):
+    """The new organisation. No email: the invitation goes to the address that applied."""
+
     name = serializers.CharField(max_length=200)
     slug = serializers.SlugField(max_length=60, required=False, allow_blank=True)
     plan_tier = serializers.CharField(max_length=30, default="design_partner")
     ai_allowance = serializers.IntegerField(min_value=0, default=2000)
-    owner_email = serializers.EmailField()
     enabled_flags = serializers.ListField(
         child=serializers.CharField(), required=False, default=list
     )
+
+
+class StaffOrgCreateSerializer(StaffBetaAcceptSerializer):
+    owner_email = serializers.EmailField()
+
+
+class StaffBetaOrganisationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    owner_joined = serializers.BooleanField()
+    deleted = serializers.BooleanField()
+
+
+class StaffBetaApplicationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    email = serializers.EmailField()
+    company = serializers.CharField()
+    team_type = serializers.ChoiceField(choices=BetaTeamType.choices)
+    note = serializers.CharField(allow_blank=True)
+    status = serializers.ChoiceField(choices=BetaStatus.choices)
+    created_at = serializers.DateTimeField()
+    decided_at = serializers.DateTimeField(allow_null=True)
+    decided_by_email = serializers.EmailField(allow_null=True)
+    organisation = StaffBetaOrganisationSerializer(allow_null=True)
+
+
+class StaffBetaCountsSerializer(serializers.Serializer):
+    waiting = serializers.IntegerField()
+    accepted = serializers.IntegerField()
+    declined = serializers.IntegerField()
+
+
+class StaffBetaApplicationListSerializer(serializers.Serializer):
+    counts = StaffBetaCountsSerializer()
+    results = StaffBetaApplicationSerializer(many=True)
 
 
 class StaffOrgUpdateSerializer(ReasonSerializer):
