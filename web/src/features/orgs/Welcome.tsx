@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { api, ApiError, setCurrentOrg } from '../../api/client'
 import { keys, serverMessage, useMe, type Me } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { ErrorState } from '../../design/states'
-import { Field, FormError } from '../auth/AuthLayout'
+import { AuthLayout, Field, FormError } from '../auth/AuthLayout'
+import { useSignOut } from '../auth/session'
+import { pendingInvite } from './pendingInvite'
 import { SetupLayout } from './SetupLayout'
 import { SetupPreview } from './SetupPreview'
 import { isSettingUp, SETUP_PROJECT, startSetup } from './setupSteps'
@@ -28,6 +30,28 @@ async function createOrganisation(name: string) {
   }
 }
 
+/** In the private beta, organisations are made for people: say how to get in. */
+function InviteOnly() {
+  const signOut = useSignOut()
+  return (
+    <AuthLayout
+      title="Greenlit is in private beta"
+      lead="If we invited you, open the link in your invitation email. If that link has expired, ask whoever invited you for a new one: applying again won't send one. If you haven't applied yet, apply and we'll email you if the beta fits your team."
+      footer={
+        <button type="button" className="link-button" onClick={signOut}>
+          Sign out
+        </button>
+      }
+    >
+      <div className="auth-form">
+        <Link className="btn btn-primary" to="/beta">
+          Apply for the beta
+        </Link>
+      </div>
+    </AuthLayout>
+  )
+}
+
 /** Step 1, for someone with no organisation: their name and its name. They become its owner. */
 export function Welcome() {
   const client = useQueryClient()
@@ -46,6 +70,10 @@ export function Welcome() {
   if (me.isPending) return <div className="splash" aria-busy="true" aria-label="Loading Greenlit" />
   if (me.isError) return <ErrorState as="h1" message="Couldn't load your account." onRetry={() => me.refetch()} />
   const account = me.data
+  // Signed up from an invitation, then came back without the link: finish joining.
+  const invite = pendingInvite()
+  if (!busy && invite) return <Navigate to={invite} replace />
+  if (account.can_create_org === false) return <InviteOnly />
   const personName = typedName ?? account.name
 
   const freshMe = () =>

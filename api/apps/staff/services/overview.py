@@ -19,7 +19,7 @@ from apps.core.models import (
 )
 from apps.core.ops_metrics import count_security_events_24h
 from apps.core.tenancy import org_switcher
-from apps.staff.models import OrgUsageRollup
+from apps.staff.models import BetaApplication, BetaStatus, OrgUsageRollup
 from apps.staff.services.organisations import _org_in_scope, _org_summary_in_scope, _rollup_map
 
 
@@ -165,6 +165,9 @@ def get_platform_overview() -> dict:
         "rollup_stale": rollup_stale,
         "last_purge_at": last_purge_at,
         "last_backup_restore_at": last_backup_restore_at,
+        "waiting_beta_applications": BetaApplication.objects.filter(
+            status=BetaStatus.WAITING
+        ).count(),
         "staff_actions_24h": staff_actions_24h,
         "cross_org_404_probes_24h": cross_org_404_probes_24h,
         "login_lockouts_24h": login_lockouts_24h,

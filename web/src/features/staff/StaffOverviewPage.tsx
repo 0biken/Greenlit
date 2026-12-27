@@ -61,6 +61,13 @@ export function StaffOverviewPage() {
               </div>
             </div>
             <div className="staff-kpi">
+              <div className="overline">Beta requests waiting</div>
+              <div className="staff-kpi-val">{overview.data.waiting_beta_applications}</div>
+              <div className="caption">
+                {canOps ? <Link to="/staff/beta">Review requests</Link> : 'Decided by ops'}
+              </div>
+            </div>
+            <div className="staff-kpi">
               <div className="overline">MTD AI spend</div>
               <div className="staff-kpi-val">{formatUsd(overview.data.mtd_ai_cost_usd)}</div>
               <div className="caption">{overview.data.mtd_ai_calls} billable calls</div>

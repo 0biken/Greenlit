@@ -1,5 +1,6 @@
-// Guided setup for someone who makes an organisation: their name and its name, two-step
-// verification, a first project, their team. People who join by invitation never see it.
+// Guided setup for a new owner: their name and the organisation's, two-step verification, a first
+// project, their team. An owner invited to an organisation we made starts at the second step.
+// Other people who join by invitation never see it.
 
 export const SETUP_PROJECT = '/welcome/project'
 export const SETUP_TEAM = '/welcome/team'

@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
@@ -47,7 +48,15 @@ class OrganisationCreatedSerializer(serializers.Serializer):
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def create_organisation(request):
-    """Create an organisation. The caller becomes its owner."""
+    """Create an organisation. The caller becomes its owner. Closed while the beta is private."""
+    if settings.BETA_INVITE_ONLY:
+        return Response(
+            {
+                "detail": "Greenlit is in private beta. Apply at /beta and we'll invite you.",
+                "code": "invite_only",
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
     body = OrganisationCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     org = _run(

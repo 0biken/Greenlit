@@ -18,6 +18,7 @@ from apps.core.models import (
     Membership,
     MembershipStatus,
     Organisation,
+    OrgRegistry,
     Project,
     ProjectMember,
     Role,
@@ -445,3 +446,31 @@ def test_another_organisations_project_is_not_found(team):
     mine = signed_in(owner)
     assert mine.get("/api/projects/secret/", headers={"X-Org": "team"}).status_code == 404
     assert mine.get("/api/projects/secret/", headers={"X-Org": "rival"}).status_code == 404
+
+
+# --- Invite-only (the private beta) -----------------------------------------------------------
+
+
+def test_invite_only_refuses_self_serve_organisations(settings):
+    client = signed_in(new_user("someone@x.example"))
+    as_app_role()
+
+    settings.BETA_INVITE_ONLY = True
+    assert client.get("/api/me/").json()["can_create_org"] is False
+    response = post(client, "/api/orgs/", {"name": "Uninvited"})
+    assert (response.status_code, response.json()["code"]) == (403, "invite_only")
+    assert OrgRegistry.objects.count() == 0
+
+    settings.BETA_INVITE_ONLY = False
+    assert client.get("/api/me/").json()["can_create_org"] is True
+    assert post(client, "/api/orgs/", {"name": "Uninvited"}).status_code == 201
+
+
+def test_invite_only_refuses_staff_too(settings):
+    settings.BETA_INVITE_ONLY = True
+    user = new_user("root@greenlit.example")
+    user.is_staff = user.is_superuser = True
+    user.save()
+    client = signed_in(user)
+    as_app_role()
+    assert post(client, "/api/orgs/", {"name": "Ours"}).json()["code"] == "invite_only"

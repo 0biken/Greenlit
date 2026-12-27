@@ -33,6 +33,7 @@ Fill in these credentials:
 | Area | Variables to fill | Where to get them |
 | --- | --- | --- |
 | **Domain** | `APP_DOMAIN`, `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | Point DNS A/AAAA record to the VPS IP |
+| **Private beta** | `BETA_INVITE_ONLY` | On by default in production: only an invitation leads to a new organisation. Set `false` to let anyone create one |
 | **Django / MFA** | `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEYS` | Generate locally with Python (`secrets` / `Fernet.generate_key()`) |
 | **PostgreSQL** | `POSTGRES_SUPERUSER_PASSWORD`, `POSTGRES_OWNER_PASSWORD`, `POSTGRES_APP_PASSWORD` | Generate three distinct random passwords |
 | **Brevo (P0-2)** | `BREVO_API_KEY`, `BREVO_WEBHOOK_SECRET`, `DEFAULT_FROM_EMAIL` | Brevo dashboard -> SMTP & API -> API Keys |

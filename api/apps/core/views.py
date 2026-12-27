@@ -1,6 +1,7 @@
 from zoneinfo import available_timezones
 
 from allauth.usersessions.models import UserSession
+from django.conf import settings
 from django.contrib.auth import logout
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
@@ -69,6 +70,7 @@ class MeSerializer(serializers.Serializer):
     is_staff = serializers.BooleanField()
     needs_staff_mfa = serializers.BooleanField()
     staff_roles = serializers.ListField(child=serializers.CharField())
+    can_create_org = serializers.BooleanField()
     memberships = MembershipSummarySerializer(many=True)
 
 
@@ -122,6 +124,7 @@ def me(request):
         "is_staff": bool(request.user.is_staff),
         "needs_staff_mfa": needs_staff_mfa(request.user),
         "staff_roles": staff_roles_for(request.user),
+        "can_create_org": not settings.BETA_INVITE_ONLY,
         "memberships": [
             {
                 "organisation": orgs[m.org_id],

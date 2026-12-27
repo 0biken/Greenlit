@@ -81,7 +81,7 @@ Order matters: B1 before B6 (the eval needs the test set); B2 before B3.
 ## Stage E. Private beta (Phase 2)
 
 - [ ] **E1** Pick 3 to 5 design partners (include one agency and one in-house team, ideally one in Nigeria and one in Europe). Sign the data processing agreement before data goes in.
-- [x] **Beta page** Public `/beta` with an application form. Staff read and delete applications in Django admin (Staff → Beta applications). Still to do: replace the stock photos, and add the offer terms once they are decided.
+- [x] **Beta page** Public `/beta` with an application form. Ops accept, decline and re-invite applicants in the Admin Portal (Beta requests); deleting an application stays in Django admin (Staff → Beta applications). New organisations are invite-only (`BETA_INVITE_ONLY`). Still to do: replace the stock photos, and add the offer terms once they are decided.
 - [ ] **E2** Onboarding: invite flow, sample project, a one-page "your first release" guide, a feedback channel and a weekly check-in.
 - [ ] **E3** Decide two-step verification for all members if any partner needs it (SEC open question).
 - [ ] **E4** Set usage caps and cost alerts for AI per organisation (risk: AI cost outgrows revenue).
@@ -96,7 +96,7 @@ Order matters: B1 before B6 (the eval needs the test set); B2 before B3.
 - [ ] **F1** External penetration test: set the budget and date (open SEC question); fix all critical and high findings; retest.
 - [ ] **F2** Written security policies; first quarterly access review done and scheduled.
 - [ ] **F3** Re-check availability (99.5%) and performance (2.5 s) over the beta period with real numbers.
-- [ ] **F4** Billing and sign-up: public pricing page, self-serve organisation creation, terms of service and privacy policy published.
+- [ ] **F4** Billing and sign-up: public pricing page, self-serve organisation creation (set `BETA_INVITE_ONLY=false`), terms of service and privacy policy published.
 - [ ] **F5** Public website and security page; support inbox and status page.
 - [ ] **F6** Launch checklist sign-off by the security owner and lead engineer; flip flags on for general availability; announce.
 - [ ] **F7** Post-launch: 30-day review of metrics, incidents and costs; then plan Phase 3 (GitHub change impact, Playwright/Cypress adapters, MCP connector, SSO, SOC 2).

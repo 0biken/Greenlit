@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from './client'
 import type { components } from './schema'
 
@@ -15,11 +15,16 @@ export type StaffUser = components['schemas']['StaffUser']
 export type StaffAuditEvent = components['schemas']['StaffAuditEvent']
 export type StaffAccessReviewRow = components['schemas']['StaffAccessReviewRow']
 export type StaffComplianceSummary = components['schemas']['StaffComplianceSummary']
+export type StaffBetaApplication = components['schemas']['StaffBetaApplication']
+export type StaffBetaApplicationList = components['schemas']['StaffBetaApplicationList']
+export type StaffBetaAccept = components['schemas']['StaffBetaAccept']
+export type BetaStatus = StaffBetaApplication['status']
 export type StaffExportNotified = components['schemas']['StaffExportNotified']
 
 export const staffKeys = {
   overview: ['staff', 'overview'] as const,
   orgs: (q = '', status = '', tier = '') => ['staff', 'orgs', q, status, tier] as const,
+  beta: (status: BetaStatus) => ['staff', 'beta', status] as const,
   org: (id: string) => ['staff', 'org', id] as const,
   ai: (id: string) => ['staff', 'ai', id] as const,
   flags: (id: string) => ['staff', 'flags', id] as const,
@@ -379,3 +384,36 @@ export function useStaffAccessReview() {
     queryFn: () => api<StaffAccessReviewRow[]>('/api/staff/access-review/', { noOrg: true }),
   })
 }
+
+export function useBetaApplications(status: BetaStatus) {
+  return useQuery({
+    queryKey: staffKeys.beta(status),
+    queryFn: () => api<StaffBetaApplicationList>(`/api/staff/beta-applications/?status=${status}`, { noOrg: true }),
+    // Keeps the tab counts on screen while another tab loads.
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Refreshes on failure too: the usual failure is that someone else decided first. */
+function useBetaDecision<Body, Result>(id: string, action: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Body) =>
+      api<Result>(`/api/staff/beta-applications/${encodeURIComponent(id)}/${action}/`, {
+        method: 'POST',
+        body,
+        noOrg: true,
+      }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['staff'] })
+    },
+  })
+}
+
+export const useAcceptBetaApplication = (id: string) =>
+  useBetaDecision<StaffBetaAccept, StaffBetaApplication>(id, 'accept')
+export const useDeclineBetaApplication = (id: string) =>
+  useBetaDecision<{ reason: string }, StaffBetaApplication>(id, 'decline')
+export const useReopenBetaApplication = (id: string) =>
+  useBetaDecision<{ reason: string }, StaffBetaApplication>(id, 'reopen')
+export const useResendBetaInvite = (id: string) => useBetaDecision<{ reason: string }, void>(id, 'resend-invite')

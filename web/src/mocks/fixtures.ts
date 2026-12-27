@@ -29,6 +29,7 @@ export const ME = {
   is_staff: false,
   needs_staff_mfa: false,
   staff_roles: [] as string[],
+  can_create_org: true,
   memberships: [{ organisation: ORG, role: 'owner', status: 'active', needs_mfa: false }],
 }
 
