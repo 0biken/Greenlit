@@ -13,9 +13,8 @@
   display: grid;
   gap: 4px;
 }
-.screens-plan-bar select {
+.screens-plan-bar .select-trigger {
   min-width: 260px;
-  font: inherit;
 }
 .screens-flows {
   display: grid;

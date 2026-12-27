@@ -7,6 +7,7 @@ import { IdTag } from '../../design/IdTag'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Select } from '../../design/Select'
 import './plans.css'
 
 // Compare two versions of a plan (M3-06, FR-TC-03): cases added, removed and changed, down to
@@ -63,23 +64,23 @@ export function PlanDiff() {
           <div className="diff-pick">
             <label>
               <span className="field-label">From</span>
-              <select className="input" value={from} onChange={(e) => set({ from: e.target.value })}>
+              <Select className="input" value={from} onChange={(e) => set({ from: e.target.value })}>
                 {options.map((o) => (
                   <option key={o} value={o}>
                     {o === 'draft' ? 'Draft' : `v${o}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               <span className="field-label">To</span>
-              <select className="input" value={to} onChange={(e) => set({ to: e.target.value })}>
+              <Select className="input" value={to} onChange={(e) => set({ to: e.target.value })}>
                 {options.map((o) => (
                   <option key={o} value={o}>
                     {o === 'draft' ? 'Draft' : `v${o}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {from === to ? (

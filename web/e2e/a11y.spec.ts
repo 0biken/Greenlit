@@ -95,6 +95,7 @@ for (const route of DEMO_ROUTES) {
           btn.getAttribute('aria-label')?.trim() ||
           btn.getAttribute('aria-labelledby')?.trim() ||
           btn.textContent?.trim() ||
+          btn.labels?.[0]?.textContent?.trim() || // our checkbox is a button named by its <label>
           ''
         if (!label) unlabeledButtons.push(btn.outerHTML.slice(0, 80))
       }
@@ -153,22 +154,25 @@ for (const route of STAFF_ROUTES) {
       const hasMain = Boolean(document.querySelector('main#staff-main'))
       const unlabeledButtons: string[] = []
       const smallTargets: string[] = []
-      for (const btn of document.querySelectorAll('.staff-main button, .staff-main a.btn')) {
+      for (const btn of document.querySelectorAll<HTMLElement>('.staff-main button, .staff-main a.btn')) {
         const style = window.getComputedStyle(btn)
         if (style.display === 'none' || style.visibility === 'hidden') continue
         const label =
           btn.getAttribute('aria-label')?.trim() ||
           btn.getAttribute('aria-labelledby')?.trim() ||
           btn.textContent?.trim() ||
+          (btn as HTMLButtonElement).labels?.[0]?.textContent?.trim() ||
           ''
         if (!label) unlabeledButtons.push(btn.outerHTML.slice(0, 80))
+        // A checkbox is drawn small; its touch area is widened in CSS.
+        if (btn.getAttribute('role') === 'checkbox') continue
         const rect = btn.getBoundingClientRect()
         if (rect.height > 0 && rect.height < 44) {
           smallTargets.push(`${label || btn.tagName}:${Math.round(rect.height)}px`)
         }
       }
       const unlabeledInputs: string[] = []
-      for (const el of document.querySelectorAll('.staff-main input, .staff-main select, .staff-main textarea')) {
+      for (const el of document.querySelectorAll('.staff-main input:not([aria-hidden]), .staff-main select:not([aria-hidden]), .staff-main textarea')) {
         const style = window.getComputedStyle(el)
         if (style.display === 'none' || style.visibility === 'hidden') continue
         const id = el.getAttribute('id')

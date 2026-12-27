@@ -2862,6 +2862,14 @@ export interface components {
             email: string;
             role: components["schemas"]["RoleEnum"];
         };
+        InviteAccepted: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            /** @description The person joined as owner and the organisation has no project yet */
+            needs_setup: boolean;
+        };
         Job: {
             /** Format: uuid */
             id: string;
@@ -4746,7 +4754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrganisationCreated"];
+                    "application/json": components["schemas"]["InviteAccepted"];
                 };
             };
         };

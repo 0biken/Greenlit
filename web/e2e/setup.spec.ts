@@ -177,6 +177,14 @@ test('an invited owner sets up two-step verification but skips the setup steps',
   await expect(page).toHaveURL(/\/inbox$/)
 })
 
+test('a beta owner, invited to an empty organisation, is taken through setup', async ({ page }) => {
+  await start(page)
+  await page.addInitScript(() => localStorage.setItem('greenlit.mock.newOrg', '1'))
+  await page.goto('/invite/sample-token')
+  await turnOnTwoStep(page)
+  await expect(page).toHaveURL(/\/welcome\/project$/)
+})
+
 test('the preview shows what is typed and stays out of the way', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await start(page)

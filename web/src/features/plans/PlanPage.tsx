@@ -20,6 +20,7 @@ import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
 import { CaseView } from './CaseView'
+import { Checkbox } from '../../design/Checkbox'
 import './plans.css'
 
 // One plan (M3-10): the cases of the version being looked at, the version history, the draft
@@ -303,7 +304,7 @@ function PlanRecord({ projectKey, plan }: { projectKey: string; plan: PlanDetail
       >
         {confirm?.action.do === 'approve' && plan.version ? (
           <label className="check-row">
-            <input type="checkbox" checked={major} onChange={(e) => setMajor(e.target.checked)} />
+            <Checkbox checked={major} onChange={(e) => setMajor(e.target.checked)} />
             <span>This is a major change: number it {Number(plan.version.split('.')[0]) + 1}.0</span>
           </label>
         ) : null}

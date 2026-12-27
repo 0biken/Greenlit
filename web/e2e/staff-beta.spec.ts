@@ -82,7 +82,10 @@ test('staff who cannot decide do not see the page or a link to it', async ({ pag
 })
 
 test('without an invitation there is no organisation to create, only a way to apply', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('greenlit.mock.inviteOnly', '1'))
+  await page.addInitScript(() => {
+    localStorage.setItem('greenlit.mock.inviteOnly', '1')
+    localStorage.setItem('greenlit.mock.setup', '{}') // signed up, with no organisation
+  })
   await page.goto('/welcome')
   await expect(page.getByRole('heading', { name: 'Greenlit is in private beta' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/open the link in your invitation email/)).toBeVisible()

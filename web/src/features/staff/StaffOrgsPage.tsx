@@ -19,6 +19,8 @@ import { MutationError, ReasonField, StatusBanner } from './StaffControls'
 import { newOrgValues, onboardBody } from './onboardOrg'
 import { useStaff } from './staffContext'
 import { formatBytes, formatDate, formatUsd } from './staffFormat'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
 
 export function StaffOrgsPage() {
   const { canMutate } = useStaff()
@@ -54,7 +56,7 @@ export function StaffOrgsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <Select
           className="staff-select"
           aria-label="Filter by status"
           value={status}
@@ -64,8 +66,8 @@ export function StaffOrgsPage() {
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="deleted">Soft-deleted</option>
-        </select>
-        <select
+        </Select>
+        <Select
           className="staff-select"
           aria-label="Filter by plan tier"
           value={tier}
@@ -76,7 +78,7 @@ export function StaffOrgsPage() {
           <option value="starter">starter</option>
           <option value="team">team</option>
           <option value="enterprise">enterprise</option>
-        </select>
+        </Select>
       </div>
 
       {orgs.isPending ? (
@@ -386,8 +388,7 @@ function ManageOrgDialog({
                   </div>
                 </div>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isComped}
                     onChange={(e) => setIsComped(e.target.checked)}
                   />
@@ -398,8 +399,7 @@ function ManageOrgDialog({
 
             {canOrg ? (
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={suspended}
                   onChange={(e) => setSuspended(e.target.checked)}
                 />

@@ -7,19 +7,18 @@ import { AuthLayout } from '../auth/AuthLayout'
 import { forgetInvite } from './pendingInvite'
 import { SETUP_PROJECT, startSetup } from './setupSteps'
 
-type Joined = { id: string; slug: string; name: string }
+type Joined = { id: string; slug: string; name: string; needs_setup?: boolean }
 
 /**
  * An owner joining an organisation with no projects yet (one we made for a beta applicant) has
  * the same setup ahead of them as someone who made their own. Everyone else goes to work.
  */
-async function afterJoining(slug: string) {
+async function afterJoining({ slug, needs_setup }: Joined) {
+  if (!needs_setup) return '/inbox'
+  startSetup(slug)
   const me = await api<Me>('/api/me/', { noOrg: true })
   const joined = me.memberships.find((m) => m.organisation.slug === slug)
-  if (joined?.role !== 'owner') return '/inbox'
-  if (!joined.needs_mfa && (await api<unknown[]>('/api/projects/')).length) return '/inbox'
-  startSetup(slug)
-  return joined.needs_mfa ? `/two-step/setup?next=${encodeURIComponent(SETUP_PROJECT)}` : SETUP_PROJECT
+  return joined?.needs_mfa ? `/two-step/setup?next=${encodeURIComponent(SETUP_PROJECT)}` : SETUP_PROJECT
 }
 
 /** /invite/:token from the invitation email. Every failure gives the same answer (M1-08). */
@@ -38,7 +37,7 @@ export function AcceptInvite() {
         setCurrentOrg(org.slug)
         forgetInvite()
         await client.invalidateQueries({ queryKey: keys.me })
-        const next = await afterJoining(org.slug).catch(() => '/inbox')
+        const next = await afterJoining(org).catch(() => '/inbox')
         navigate(next, { replace: true })
       })
       .catch(() => {

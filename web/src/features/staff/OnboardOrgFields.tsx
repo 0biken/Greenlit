@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { OnboardOrgValues } from './onboardOrg'
 import { MODULE_CODES } from './staffFormat'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
 
 /** What every new organisation needs. `children` is where each dialog says who the owner is. */
 export function OnboardOrgFields({
@@ -42,7 +44,7 @@ export function OnboardOrgFields({
       <div className="staff-toolbar" style={{ marginBottom: 0 }}>
         <div className="staff-field" style={{ flex: 1 }}>
           <label htmlFor="new-org-tier">Plan tier</label>
-          <select
+          <Select
             id="new-org-tier"
             className="staff-select"
             value={values.planTier}
@@ -52,7 +54,7 @@ export function OnboardOrgFields({
             <option value="starter">starter</option>
             <option value="team">team</option>
             <option value="enterprise">enterprise</option>
-          </select>
+          </Select>
         </div>
         <div className="staff-field" style={{ flex: 1 }}>
           <label htmlFor="new-org-credits">Monthly AI credits</label>
@@ -71,8 +73,7 @@ export function OnboardOrgFields({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {MODULE_CODES.map((code) => (
             <label key={code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 400 }}>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={values.flags.includes(code)}
                 onChange={() => toggleFlag(code)}
               />

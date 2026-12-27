@@ -15,6 +15,7 @@ import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { useRowExit } from '../../design/useRowExit'
+import { Select } from '../../design/Select'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
 
@@ -73,7 +74,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                     </span>
                     {canManageMembers && !isSelf ? (
                       <span className="settings-member-actions">
-                        <select
+                        <Select
                           aria-label={`Role for ${m.name || m.email}`}
                           className="input settings-role-select"
                           value={m.role}
@@ -85,7 +86,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                               {ROLE_WORD[r]}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <Button
                           size="sm"
                           variant="quiet"
@@ -217,13 +218,13 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           <label className="field-label" htmlFor="inv-role">
             Role
           </label>
-          <select id="inv-role" name="role" className="input" defaultValue="qa_engineer">
+          <Select id="inv-role" name="role" className="input" defaultValue="qa_engineer">
             {ALL_ROLES.map((r) => (
               <option key={r} value={r}>
                 {ROLE_WORD[r]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {invite.isError ? (
           <p className="field-error" role="alert">

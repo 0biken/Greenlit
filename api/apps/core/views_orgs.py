@@ -123,7 +123,13 @@ class AcceptInviteSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=200)
 
 
-@extend_schema(request=AcceptInviteSerializer, responses={200: OrganisationCreatedSerializer})
+class InviteAcceptedSerializer(OrganisationCreatedSerializer):
+    needs_setup = serializers.BooleanField(
+        help_text="The person joined as owner and the organisation has no project yet"
+    )
+
+
+@extend_schema(request=AcceptInviteSerializer, responses={200: InviteAcceptedSerializer})
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def accept_invite(request):
@@ -136,8 +142,13 @@ def accept_invite(request):
 
     with org_scope(membership.org_id, request.user.pk):
         org = Organisation.objects.get(pk=membership.org_id)
+        needs_setup = (
+            membership.role == Role.OWNER and not Project.objects.filter(org_id=org.pk).exists()
+        )
     return Response(
-        OrganisationCreatedSerializer({"id": org.pk, "slug": org.slug, "name": org.name}).data
+        InviteAcceptedSerializer(
+            {"id": org.pk, "slug": org.slug, "name": org.name, "needs_setup": needs_setup}
+        ).data
     )
 
 

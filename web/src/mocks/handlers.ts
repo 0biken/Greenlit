@@ -352,7 +352,9 @@ export const backendHandlers = [
   http.post('/api/invites/accept/', () => {
     const org = { slug: 'northwind', name: 'Northwind' }
     if (mockSetup()) saveSetup({ org })
-    return HttpResponse.json(mockSetup() ? { ...ORG, ...org } : ORG)
+    // An organisation staff made for a beta applicant has nothing in it yet.
+    const needs_setup = localStorage.getItem('greenlit.mock.newOrg') === '1'
+    return HttpResponse.json(mockSetup() ? { ...ORG, ...org, needs_setup } : ORG)
   }),
   http.get('/api/org/', () => HttpResponse.json({ ...ORG, ...mockSetup()?.org, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),

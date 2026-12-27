@@ -24,6 +24,7 @@ from apps.core.models import (
     Role,
     User,
 )
+from apps.core.services import hash_token
 from apps.core.tenancy import org_scope, scoped, set_scope
 
 pytestmark = pytest.mark.django_db
@@ -474,3 +475,31 @@ def test_invite_only_refuses_staff_too(settings):
     client = signed_in(user)
     as_app_role()
     assert post(client, "/api/orgs/", {"name": "Ours"}).json()["code"] == "invite_only"
+
+
+@pytest.mark.parametrize("has_project,needs_setup", [(False, True), (True, False)])
+def test_an_invited_owner_is_told_when_the_organisation_is_still_empty(has_project, needs_setup):
+    """One made for a beta applicant goes through setup; a second owner of a working one not."""
+    org_id = uuid.uuid4()
+    host = User.objects.create_user("host@setup.example", "x" * 14)
+    invited = User.objects.create_user("new@setup.example", "x" * 14)
+    EmailAddress.objects.create(user=invited, email=invited.email, verified=True, primary=True)
+    with org_scope(org_id):
+        Organisation.objects.create(id=org_id, name="Setup Org", slug="setup-org")
+        if has_project:
+            Project.objects.create(org_id=org_id, name="Checkout", key="CHK")
+        Invitation.objects.create(
+            org_id=org_id,
+            email=invited.email,
+            role=Role.OWNER,
+            token_hash=hash_token("setup-token"),
+            expires_at=timezone.now() + timedelta(days=1),
+            invited_by=host,
+        )
+    client = Client()
+    client.force_login(invited)
+    response = client.post(
+        "/api/invites/accept/", {"token": "setup-token"}, content_type="application/json"
+    )
+    assert response.status_code == 200, response.content
+    assert response.json()["needs_setup"] is needs_setup

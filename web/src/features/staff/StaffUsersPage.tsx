@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField } from './StaffControls'
 import { useStaff } from './staffContext'
 import { formatDate } from './staffFormat'
+import { Checkbox } from '../../design/Checkbox'
 
 export function StaffUsersPage() {
   const { canMutate } = useStaff()
@@ -39,8 +40,7 @@ export function StaffUsersPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-          <input
-            type="checkbox"
+          <Checkbox
             checked={blockedOnly}
             onChange={(e) => setBlockedOnly(e.target.checked)}
           />

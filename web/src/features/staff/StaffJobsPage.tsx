@@ -13,6 +13,8 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField, StatusBanner } from './StaffControls'
 import { useStaff } from './staffContext'
 import { formatDate } from './staffFormat'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
 
 export function StaffJobsPage() {
   const { canMutate } = useStaff()
@@ -103,7 +105,7 @@ export function StaffJobsPage() {
       <StatusBanner message={notice} />
 
       <div className="staff-toolbar">
-        <select
+        <Select
           className="staff-select"
           aria-label="Filter by job state"
           value={state}
@@ -118,8 +120,8 @@ export function StaffJobsPage() {
           <option value="running">Running</option>
           <option value="queued">Queued</option>
           <option value="succeeded">Succeeded</option>
-        </select>
-        <select
+        </Select>
+        <Select
           className="staff-select"
           aria-label="Filter by organisation"
           value={orgId}
@@ -134,7 +136,7 @@ export function StaffJobsPage() {
               {o.name} (/{o.slug})
             </option>
           ))}
-        </select>
+        </Select>
         <input
           className="staff-input"
           type="search"
@@ -159,8 +161,7 @@ export function StaffJobsPage() {
               <tr>
                 {canRetry ? (
                   <th style={{ width: 44 }}>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label="Select all retryable jobs"
                       checked={allSelected}
                       disabled={retryableJobs.length === 0}
@@ -186,8 +187,7 @@ export function StaffJobsPage() {
                     {canRetry ? (
                       <td>
                         {retryable ? (
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={`Select job ${job.kind} for ${job.org_slug}`}
                             checked={checked}
                             onChange={() => toggleOne(job.id)}

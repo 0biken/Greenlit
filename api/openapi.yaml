@@ -326,7 +326,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrganisationCreated'
+                $ref: '#/components/schemas/InviteAccepted'
           description: ''
   /api/jobs/:
     get:
@@ -6440,6 +6440,25 @@ components:
       required:
       - email
       - role
+    InviteAccepted:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        needs_setup:
+          type: boolean
+          description: The person joined as owner and the organisation has no project
+            yet
+      required:
+      - id
+      - name
+      - needs_setup
+      - slug
     Job:
       type: object
       properties:

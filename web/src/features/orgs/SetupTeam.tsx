@@ -8,6 +8,7 @@ import { Button } from '../../design/Button'
 import { SetupLayout } from './SetupLayout'
 import { SetupPreview } from './SetupPreview'
 import { clearSetup, isSettingUp } from './setupSteps'
+import { Select } from '../../design/Select'
 
 const MOST = 5
 const ROLES: Role[] = ['admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
@@ -109,7 +110,7 @@ export function SetupTeam() {
                   value={row.email}
                   onChange={(e) => change(i, { email: e.target.value })}
                 />
-                <select
+                <Select
                   className="input"
                   aria-label={`Role ${i + 1}`}
                   value={row.role}
@@ -120,7 +121,7 @@ export function SetupTeam() {
                       {ROLE_WORD[r]}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {row.error ? (
                   <span className="field-error" id={`email-${i}-error`} role="alert">
                     {row.error}
