@@ -1,12 +1,12 @@
 # Deploying Greenlit on Render (Backend + Postgres + Redis) + Vercel (Frontend)
 
-Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery beat, Managed PostgreSQL 16, Redis) and **Vercel** (React SPA + same-origin proxy).
+Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery beat, Managed PostgreSQL 18, Redis) and **Vercel** (React SPA + same-origin proxy).
 
 ## 1. Backend on Render (`render.yaml`)
 
 1. In Render, click **New → Blueprint** and connect `github.com/0biken/Greenlit`.
 2. Render reads [render.yaml](../render.yaml) and provisions:
-   - **`greenlit-db`** — Managed PostgreSQL 16 (owner role: `greenlit_owner`)
+   - **`greenlit-db`** — Managed PostgreSQL 18 (owner role: `greenlit_owner`)
    - **`greenlit-redis`** — Managed Redis (Celery broker + rate-limit cache)
    - **`greenlit-api`** — Django/Gunicorn web service (built from `docker/production/Dockerfile.api`)
    - **`greenlit-worker`** — Celery async worker
@@ -45,3 +45,22 @@ Turnkey guide for hosting Greenlit with **Render** (API, Celery worker, Celery b
    - Check headers on `securityheaders.com` (target: **A+**).
    - Optional demo org: open Render Shell on `greenlit-api` and run `DATABASE_URL="$MIGRATION_DATABASE_URL" python manage.py seed_demo`.
 4. Make yourself the first operator and reach `/staff` and `/admin/`: see [staff-access.md](staff-access.md).
+
+## 4. Moving an existing deployment from Railway
+
+Keep Railway running until step 6.
+
+1. Create the Blueprint. Copy `DJANGO_SECRET_KEY` and `FIELD_ENCRYPTION_KEYS` from the Railway API service exactly; new values sign everyone out and make stored authenticator secrets unreadable. Keep the same file storage settings so uploads do not move.
+2. Suspend `greenlit-api`, `greenlit-worker` and `greenlit-beat` on Render once the first deploy has succeeded.
+3. Stop writes on Railway: remove the running deployments of its API, worker and beat.
+4. Give the Railway database a temporary TCP proxy, then copy it:
+   ```bash
+   pg_dump -Fc "$RAILWAY_DB_URL" -f greenlit.dump
+   pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction \
+     -d "$RENDER_EXTERNAL_DB_URL" greenlit.dump
+   ```
+   Use PostgreSQL 18 client tools. Rehearse this once before the real move.
+5. Resume the Render services. Point every `destination` in `web/vercel.json` at the Render hostname and deploy the frontend.
+6. Check sign-in, an upload and an email. Then remove the Railway TCP proxy and, when you are sure, the Railway services.
+
+Jobs still queued in Railway's Redis are not copied. Let the worker drain before step 3.

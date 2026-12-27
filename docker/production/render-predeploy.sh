@@ -28,21 +28,24 @@ app_password = os.environ["POSTGRES_APP_PASSWORD"]
 
 with psycopg.connect(owner_url, autocommit=True) as conn:
     with conn.cursor() as cur:
-        cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'greenlit_app'")
-        exists = cur.fetchone() is not None
-        if not exists:
+        cur.execute("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = 'greenlit_app'")
+        row = cur.fetchone()
+        if row is None:
             cur.execute(
                 sql.SQL(
                     "CREATE ROLE greenlit_app LOGIN PASSWORD {} "
                     "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
                 ).format(sql.Literal(app_password))
             )
+        elif row[0]:
+            raise SystemExit("greenlit_app can bypass row-level security; refusing to deploy.")
         else:
+            # Only a superuser may restate SUPERUSER or BYPASSRLS, and a managed database
+            # owner is not one, so change nothing but the login and password.
             cur.execute(
-                sql.SQL(
-                    "ALTER ROLE greenlit_app WITH LOGIN PASSWORD {} "
-                    "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
-                ).format(sql.Literal(app_password))
+                sql.SQL("ALTER ROLE greenlit_app WITH LOGIN PASSWORD {}").format(
+                    sql.Literal(app_password)
+                )
             )
         cur.execute("SELECT current_database()")
         (db_name,) = cur.fetchone()
