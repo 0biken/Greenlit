@@ -168,9 +168,8 @@
   cursor: pointer;
 }
 .editor-case-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .editor-case-tools {
   display: flex;

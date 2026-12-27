@@ -17,12 +17,12 @@ export function HeroSection() {
             If it was found, it is filed. If it was fixed, it was retested. If it shipped, there is proof.
           </p>
           <p className="landing-hero-sub">
-            Greenlit keeps requirements, test cases, runs, evidence and defects in one record, and ends every release
-            with a named sign-off your client can read.
+            Greenlit keeps your requirements, tests, evidence and bugs in one record. Every release ends with a named
+            sign-off you can send to a client.
           </p>
           <div className="landing-actions">
-            <Link to="/sign-up" className="btn btn-primary landing-btn">
-              Get started
+            <Link to="/beta" className="btn btn-primary landing-btn">
+              Apply for the beta
             </Link>
             <Link to="/sign-in" className="btn btn-secondary landing-btn">
               Sign in

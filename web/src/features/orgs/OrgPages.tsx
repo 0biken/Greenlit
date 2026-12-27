@@ -85,7 +85,7 @@ function CreateOrganisation() {
     >
       <form className="auth-form" onSubmit={submit} noValidate>
         <FormError message={errors.form ?? errors.detail} />
-        <Field label="Organisation name" name="name" required autoFocus placeholder="Karma Groups" error={errors.name} />
+        <Field label="Organisation name" name="name" required autoFocus placeholder="Acme Studio" error={errors.name} />
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? 'Creating…' : 'Create organisation'}
         </Button>

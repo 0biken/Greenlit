@@ -41,6 +41,7 @@ export const SharedReportPage = lazy(() =>
 export const BetaPage = lazy(() => import('../features/beta/BetaPage'))
 export const PrivacyPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.PrivacyPage })))
 export const TermsPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.TermsPage })))
+export const CookiesPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.CookiesPage })))
 export const SecurityPage = lazy(() => import('../features/legal/LegalPages').then((m) => ({ default: m.SecurityPage })))
 export const StaffOverviewPage = lazy(() =>
   import('../features/staff/StaffOverviewPage').then((m) => ({ default: m.StaffOverviewPage })),

@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { OrgExport } from '../api/queries'
-import type { InboxItem, ReleaseDetail } from '../api/records'
+import type { Blocker, InboxItem, ReleaseDetail } from '../api/records'
 import type { StaffBetaApplication } from '../api/staffQueries'
 import {
   HUBE_BLOCKERS,
@@ -14,6 +14,20 @@ import {
   inboxFrom,
   newProjectSummary,
 } from './fixtures'
+import {
+  CHANGES,
+  PLAN_DIFF,
+  REQUIREMENT_ROWS,
+  SCREEN_ROWS,
+  SOURCE_ROWS,
+  caseDetail,
+  caseDrafts,
+  planDetail,
+  planVersion,
+  requirementDetail,
+  screenSet,
+  sourceDetail,
+} from './records-fixtures'
 import { DEFECT_ROWS, RUN_DETAILS, RUN_ROWS, defectDetail, sharedReport } from './work-fixtures'
 
 // In-memory state so actions (snooze, retest, sign-off) change what later requests return.
@@ -30,6 +44,15 @@ const mockInviteOnly = () => localStorage.getItem('greenlit.mock.inviteOnly') ==
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
+
+// The server's own wording: api/apps/reports/recommend.py, BLOCKER_TEXT.
+const BLOCKER_TEXT: Record<Blocker['type'], (id: string) => string> = {
+  closed_failed_retest: (id) => `${id} was closed although its last retest failed. Reopen or retest it.`,
+  open_critical: (id) => `${id} is a critical defect that is still open.`,
+  needs_retest: (id) => `${id} is fixed and waiting for a retest.`,
+  unfiled_failure: (id) => `${id} failed and has no defect filed. File one, or rerun it.`,
+  uncovered_critical: (id) => `${id} is a critical requirement with no test case. Add one.`,
+}
 
 // An export takes a few seconds to prepare, like the real one.
 let exportStartedAt = 0
@@ -188,8 +211,8 @@ export const sampleHandlers = [
       blockers.map((b) => ({
         kind: b.type,
         rank: 1,
-        text: `${b.display_id}: ${b.title}`,
-        action: 'open',
+        text: `${BLOCKER_TEXT[b.type](b.display_id)} (${b.title})`,
+        action: b.type === 'uncovered_critical' ? 'add_case' : 'retest',
         refs: [b.display_id],
         release: '2.4.1',
       })),
@@ -255,6 +278,26 @@ export const backendHandlers = [
     localStorage.setItem(SIGNED_OUT_KEY, '1')
     return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
   }),
+  // Two-step setup: allauth answers 404 with a fresh secret until an authenticator is added.
+  http.get('/_allauth/browser/v1/account/authenticators/totp', () =>
+    HttpResponse.json(
+      {
+        status: 404,
+        meta: {
+          secret: 'SAMPLESECRETONLYFORPREVIEW234567',
+          totp_url: 'otpauth://totp/Greenlit:ada%40karmagroups.example?secret=SAMPLESECRETONLYFORPREVIEW234567&issuer=Greenlit',
+        },
+      },
+      { status: 404 },
+    ),
+  ),
+  http.post('/_allauth/browser/v1/account/authenticators/totp', () => HttpResponse.json({ status: 200, data: {} })),
+  http.get('/_allauth/browser/v1/account/authenticators/recovery-codes', () =>
+    HttpResponse.json({
+      status: 200,
+      data: { unused_codes: ['sample-01', 'sample-02', 'sample-03', 'sample-04', 'sample-05', 'sample-06'] },
+    }),
+  ),
   http.get('/api/me/', () =>
     HttpResponse.json(
       mockIsStaff()
@@ -346,6 +389,20 @@ export const backendHandlers = [
 
 const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
 
+const sampleList = (path: string, rows: object[]) => [
+  http.get(`/api/projects/:key/${path}/`, async () => {
+    await wait()
+    return HttpResponse.json(rows)
+  }),
+]
+const sampleRecord = (path: string, find: (id: string) => object | null) => [
+  http.get(`/api/projects/:key/${path}/`, async ({ params }) => {
+    await wait()
+    const record = find(String(params.id))
+    return record ? HttpResponse.json(record) : notFound()
+  }),
+]
+
 /** Runs, defects, releases, plans, people and a share link: what the HUBE work screens read. */
 export const workHandlers = [
   http.get('/api/projects/:key/runs/', async () => {
@@ -380,6 +437,20 @@ export const workHandlers = [
       { display_id: 'TP-2', number: 2, title: 'Account and sign-in', version: '2.0', cases: 12, has_draft: false, draft_submitted: false, case_drafts: 0 },
     ]),
   ),
+  ...sampleList('sources', SOURCE_ROWS),
+  ...sampleList('screens', SCREEN_ROWS),
+  ...sampleList('requirements', REQUIREMENT_ROWS),
+  ...sampleList('changes', CHANGES),
+  ...sampleRecord('sources/:id', sourceDetail),
+  ...sampleRecord('screens/:id', screenSet),
+  ...sampleRecord('requirements/:id', requirementDetail),
+  ...sampleRecord('plans/:id', planDetail),
+  ...sampleRecord('plans/:id/case-drafts', caseDrafts),
+  ...sampleRecord('cases/:id', caseDetail),
+  http.get('/api/projects/:key/plans/:id/versions/:version/', ({ params }) =>
+    HttpResponse.json(planVersion(String(params.version))),
+  ),
+  http.get('/api/projects/:key/plans/:id/diff/', () => HttpResponse.json(PLAN_DIFF)),
   http.get('/api/projects/:key/members/', () =>
     HttpResponse.json([
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner' },

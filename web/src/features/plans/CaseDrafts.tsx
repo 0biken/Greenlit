@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { serverMessage, useCaseDrafts, useCaseReview } from '../../api/queries'
 import type { CaseDraft, CaseDraftsDetail, PlanCase } from '../../api/records'
@@ -34,7 +35,7 @@ export function CaseDrafts() {
   if (drafts.error instanceof ApiError && drafts.error.isNotFound) return <NotFound />
   if (drafts.isPending) return <SkeletonRows rows={6} />
   if (drafts.isError && !drafts.data) {
-    return <ErrorState message="Couldn't load the drafted cases." onRetry={() => drafts.refetch()} />
+    return <ErrorState as="h1" message="Couldn't load the drafted cases." onRetry={() => drafts.refetch()} />
   }
   return <Review projectKey={projectKey} data={drafts.data} />
 }
@@ -82,7 +83,7 @@ function Review({ projectKey, data }: { projectKey: string; data: CaseDraftsDeta
             <span aria-hidden="true">/</span>
             <Link to={plan}>{data.plan}</Link>
           </p>
-          <h1 className="page-title defect-heading">Drafted cases for {data.title}</h1>
+          <PageTitle className="page-title defect-heading">Drafted cases for {data.title}</PageTitle>
           <p className="page-sub defect-facts">
             <span>{data.drafts} to review</span>
             <span>{data.accepted} accepted</span>

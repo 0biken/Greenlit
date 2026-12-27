@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "e2e": "playwright test e2e/a11y.spec.ts e2e/beta.spec.ts e2e/csp.spec.ts e2e/delete-and-export.spec.ts e2e/staff-beta.spec.ts",
+    "e2e": "playwright test e2e/a11y.spec.ts e2e/beta.spec.ts e2e/csp.spec.ts e2e/delete-and-export.spec.ts e2e/direct-load.spec.ts e2e/public.spec.ts e2e/staff-beta.spec.ts",
     "shots": "playwright test",
     "a11y": "playwright test e2e/a11y.spec.ts",
     "gen:api": "node scripts/gen-api.mjs",

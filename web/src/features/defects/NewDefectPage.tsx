@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useCreateDefect, useProjectMembers } from '../../api/queries'
 import type { Severity } from '../../api/records'
 import { can } from '../../app/roles'
@@ -69,7 +70,7 @@ export function NewDefectPage() {
             <span aria-hidden="true">/</span>
             <Link to={`${base}/bugs`}>Defects</Link>
           </p>
-          <h1 className="page-title">File a defect</h1>
+          <PageTitle>File a defect</PageTitle>
           {prefill ? (
             <p className="page-sub">
               Found in <IdTag id={prefill.run} /> on <IdTag id={prefill.caseId} />. Its evidence comes with it.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import {
   serverMessage,
@@ -66,7 +67,7 @@ export function ScreenSetPage() {
             <span aria-hidden="true">/</span>
             <Link to={`/${projectKey.toLowerCase()}/screens`}>Screens</Link>
           </p>
-          <h1 className="page-title">{data?.title ?? 'Screens'}</h1>
+          <PageTitle>{data?.title ?? 'Screens'}</PageTitle>
           {data ? <p className="page-sub">{setStatus(data)}</p> : null}
         </div>
       </header>
@@ -99,7 +100,7 @@ export function ScreenSetPage() {
             <div className="screens-plan-bar">
               <label>
                 <span className="field-label">Add to plan</span>
-                <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+                <select className="input" value={plan} onChange={(e) => setPlan(e.target.value)}>
                   <option value="">Choose a plan with an open draft</option>
                   {drafts.map((p) => (
                     <option key={p.number} value={String(p.number)}>

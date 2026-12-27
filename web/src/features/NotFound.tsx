@@ -5,6 +5,7 @@ import { EmptyState } from '../design/states'
 export function NotFound() {
   return (
     <EmptyState
+      as="h1"
       title="This page isn't here."
       art="missing"
       actions={

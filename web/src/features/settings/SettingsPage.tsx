@@ -3,6 +3,7 @@ import { NavLink, useParams } from 'react-router'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
+import { KarmaCredit } from '../../design/KarmaCredit'
 import { PageHeader } from '../../design/PageHeader'
 import { AiUsageSection } from './AiUsageSection'
 import { ExportSection } from './ExportSection'
@@ -74,6 +75,7 @@ export function SettingsPage() {
         {active === 'trash' && canManageMembers ? <TrashSection /> : null}
         {active === 'profile' ? <ProfileSection /> : null}
       </div>
+      <KarmaCredit className="page-credit" />
     </div>
   )
 }

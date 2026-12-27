@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useCreatePlan, usePlans } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { Button } from '../../design/Button'
@@ -34,7 +35,7 @@ export function PlansList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Test plans</h1>
+          <PageTitle>Test plans</PageTitle>
         </div>
         {canWrite ? (
           <Button variant="primary" onClick={() => setAdding(true)}>

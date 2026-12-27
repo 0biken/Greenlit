@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { attachResultEvidence, serverMessage, useCompleteRun, useRun } from '../../api/queries'
 import type { EvidenceFile, Outcome, RunCase, RunDetail } from '../../api/records'
@@ -41,13 +42,13 @@ export function RunPage() {
     return (
       <div>
         <header className="page-head">
-          <h1 className="page-title">Run {no}</h1>
+          <PageTitle>Run {no}</PageTitle>
         </header>
         <SkeletonRows rows={6} />
       </div>
     )
   }
-  if (run.isError) return <ErrorState message="Couldn't load the run." onRetry={() => run.refetch()} />
+  if (run.isError) return <ErrorState as="h1" message="Couldn't load the run." onRetry={() => run.refetch()} />
   // Keyed by person and run, so local state starts clean when either changes.
   return <RunScreen key={`${me.id}.${run.data.number}`} projectKey={projectKey} run={run.data} />
 }
@@ -194,10 +195,10 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
             <span aria-hidden="true">/</span>
             <Link to={`${base}/runs`}>Runs</Link>
           </p>
-          <h1 className="page-title">
+          <PageTitle>
             <span className="mono-title">{run.display_id}</span> {run.plan}{' '}
             <span className="run-version mono">v{run.plan_version}</span>
-          </h1>
+          </PageTitle>
           <p className="page-sub run-facts">
             <span>
               Release{' '}

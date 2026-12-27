@@ -62,7 +62,13 @@ export function ProjectNav({ projectKey }: { projectKey: string }) {
       <NavLink to={`${base}/sources`}>Sources</NavLink>
       <NavLink to={`${base}/screens`}>Screens</NavLink>
       <NavLink to={`${base}/requirements`}>Requirements</NavLink>
-      <NavLink to={`${base}/plans`}>Plans</NavLink>
+      {/* A test case is reached through its plan. */}
+      <NavLink
+        to={`${base}/plans`}
+        className={({ isActive }) => (isActive || pathname.startsWith(`${base}/cases/`) ? 'active' : undefined)}
+      >
+        Plans
+      </NavLink>
       <NavLink to={`${base}/runs`}>Runs</NavLink>
       <NavLink to={`${base}/bugs`}>Defects</NavLink>
       <NavLink to={`${base}/changes`}>Changes</NavLink>

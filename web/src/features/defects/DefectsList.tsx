@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { useDefects } from '../../api/queries'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
@@ -52,7 +53,7 @@ export function DefectsList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Defects</h1>
+          <PageTitle>Defects</PageTitle>
         </div>
         <div className="defect-head-actions">
           <Link className="btn" to={`${base}/new`}>

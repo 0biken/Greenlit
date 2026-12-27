@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { can } from '../../app/roles'
 import {
@@ -56,13 +57,13 @@ export function DefectDetailPage() {
     return (
       <div>
         <header className="page-head">
-          <h1 className="page-title">BUG-{no}</h1>
+          <PageTitle>BUG-{no}</PageTitle>
         </header>
         <SkeletonRows rows={5} />
       </div>
     )
   }
-  if (defect.isError) return <ErrorState message="Couldn't load the defect." onRetry={() => defect.refetch()} />
+  if (defect.isError) return <ErrorState as="h1" message="Couldn't load the defect." onRetry={() => defect.refetch()} />
 
   const d = defect.data
   return (

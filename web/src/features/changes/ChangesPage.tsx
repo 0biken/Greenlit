@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { queryClient } from '../../api/queries'
 import {
   keys,
@@ -58,7 +59,7 @@ export function ChangesPage() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Change requests</h1>
+          <PageTitle>Change requests</PageTitle>
         </div>
         {canRaise ? <Button variant="primary" onClick={() => setAdding(true)}>Raise a change</Button> : null}
       </header>
