@@ -8,9 +8,13 @@ COMPOSE_FILE="${COMPOSE_FILE:-/opt/greenlit/docker/production/docker-compose.pro
 ENV_FILE="${GREENLIT_ENV_FILE:-/etc/greenlit/.env}"
 MAX_AGE_MINUTES="${MAX_AGE_MINUTES:-60}"
 
+DB=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T db)
+# shellcheck source=docker/production/db-superuser.sh
+source "$(dirname "$0")/db-superuser.sh"
+SUPERUSER="$(db_superuser "${DB[@]}")"
+
 RECENT_COUNT="$(
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T db \
-    psql -U greenlit_owner -d greenlit -tAc \
+  "${DB[@]}" psql -U "$SUPERUSER" -d greenlit -tAc \
     "SELECT COUNT(*) FROM core_job WHERE kind = 'reminders' AND state = 'succeeded' AND finished_at >= NOW() - INTERVAL '${MAX_AGE_MINUTES} minutes';"
 )"
 

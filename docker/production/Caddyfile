@@ -1,4 +1,5 @@
 # Automatic TLS reverse proxy + SPA static host for Greenlit.
+# FILE_STORAGE_ORIGIN is the object storage address browsers upload to and download from.
 # Security headers follow docs/security-headers.md for an A+ result on securityheaders.com.
 {$APP_DOMAIN} {
 	encode zstd gzip
@@ -23,7 +24,7 @@
 			Referrer-Policy "same-origin"
 			Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
 			Cross-Origin-Resource-Policy "same-origin"
-			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com; object-src 'none'"
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: {$FILE_STORAGE_ORIGIN}; media-src 'self' blob: {$FILE_STORAGE_ORIGIN}; font-src 'self' data:; connect-src 'self' {$FILE_STORAGE_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com; object-src 'none'"
 		}
 
 		@immutable path /assets/*

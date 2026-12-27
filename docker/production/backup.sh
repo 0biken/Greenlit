@@ -16,8 +16,11 @@ chmod 700 "$BACKUP_DIR"
 DUMP_PATH="${BACKUP_DIR}/greenlit-${STAMP}.dump"
 echo "[$(date -u +%FT%TZ)] Starting pg_dump -> ${DUMP_PATH}"
 
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T db \
-  pg_dump -U greenlit_owner -d greenlit -Fc > "$DUMP_PATH"
+DB=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T db)
+# shellcheck source=docker/production/db-superuser.sh
+source "$(dirname "$0")/db-superuser.sh"
+SUPERUSER="$(db_superuser "${DB[@]}")"
+"${DB[@]}" pg_dump -U "$SUPERUSER" -d greenlit -Fc > "$DUMP_PATH"
 
 chmod 600 "$DUMP_PATH"
 echo "[$(date -u +%FT%TZ)] Dump complete ($(du -h "$DUMP_PATH" | cut -f1))"

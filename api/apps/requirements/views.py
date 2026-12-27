@@ -10,6 +10,7 @@ from apps.core.choices import Origin, Priority, ReviewState
 from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Project
 from apps.core.numbering import parse_display_id
+from apps.core.paging import PAGE_PARAMETERS, Page
 from apps.core.policy import Action, project_or_404, requires
 from apps.core.views_orgs import _run
 from apps.requirements import queries, services
@@ -125,6 +126,7 @@ def _detail(request, requirement: Requirement) -> Response:
         OpenApiParameter(
             "state", str, enum=ReviewState.values, description="Default: not rejected"
         ),
+        *PAGE_PARAMETERS,
     ],
     request=RequirementWriteSerializer,
     responses={200: RequirementRowSerializer(many=True), 201: RequirementDetailSerializer},
@@ -138,14 +140,16 @@ def requirements(request, key: str):
     project = project_or_404(request, key)
     if request.method == "GET":
         params = request.query_params
+        page = Page(request)
         rows = queries.requirement_list(
             project,
+            page,
             q=params.get("q", ""),
             priority=params.get("priority", ""),
             coverage=params.get("coverage", ""),
             state=params.get("state", ""),
         )
-        return Response(RequirementRowSerializer(rows, many=True).data)
+        return page.response(RequirementRowSerializer(rows, many=True).data)
     body = RequirementWriteSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data

@@ -4,11 +4,13 @@
 import threading
 import uuid
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from django.db import DatabaseError, connection, transaction
 from django.test import Client
 from django.utils import timezone
+from kombu.exceptions import OperationalError
 
 from apps.core import jobs
 from apps.core.jobs import JobFailure, backoff_seconds, enqueue, job_handler, run_job
@@ -364,3 +366,84 @@ def test_another_organisations_job_is_not_found(dead_job):
     headers = {"X-Org": other.slug}
     assert outsider.get(f"/api/jobs/{queued.pk}/", headers=headers).status_code == 404
     assert outsider.post(f"/api/jobs/{queued.pk}/rerun/", headers=headers).status_code == 404
+
+
+# --- When the queue is down -------------------------------------------------------------------
+
+
+@pytest.fixture
+def queue(monkeypatch):
+    """Stands in for Redis: `down` refuses every message, otherwise they are collected."""
+    state = SimpleNamespace(down=False, sent=[])
+
+    def apply_async(args, countdown=0):
+        if state.down:
+            raise OperationalError("connection refused")
+        state.sent.append(args[0])
+
+    monkeypatch.setattr(run_job, "apply_async", apply_async)
+    return state
+
+
+def _aged(queued, minutes, **values):
+    with org_scope(queued.org_id):
+        Job.objects.filter(pk=queued.pk).update(
+            updated_at=timezone.now() - timedelta(minutes=minutes), **values
+        )
+
+
+@pytest.mark.django_db
+def test_work_queued_while_the_queue_is_down_is_sent_when_it_is_back(
+    queue, django_capture_on_commit_callbacks
+):
+    org = make_org("redis-down")
+    queue.down = True
+    with django_capture_on_commit_callbacks(execute=True):
+        queued = enqueue("test.record", org_id=org.id)  # does not raise
+    assert job(queued).state == JobState.QUEUED
+
+    queue.down = False
+    as_app_role()
+    _aged(queued, 9)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.requeue_stuck_jobs() == 0  # it may only be waiting its turn
+    _aged(queued, 11)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.requeue_stuck_jobs() == 1
+        assert jobs.requeue_stuck_jobs() == 0  # not again on the next sweep
+    assert queue.sent == [str(queued.pk)]
+
+
+@pytest.mark.django_db
+def test_the_sweep_picks_up_lost_retries_and_dead_workers(
+    queue, django_capture_on_commit_callbacks
+):
+    org = make_org("sweep")
+    as_app_role()
+    lost_retry, waiting_retry, dead_worker, busy, finished, killer = (
+        enqueue("test.flaky", org_id=org.id) for _ in range(6)
+    )
+    _aged(lost_retry, 21, state=JobState.FAILED, attempts=1)
+    _aged(waiting_retry, 12, state=JobState.FAILED, attempts=1)
+    _aged(dead_worker, 31, state=JobState.RUNNING, attempts=1)
+    _aged(busy, 29, state=JobState.RUNNING, attempts=1)
+    _aged(finished, 60, state=JobState.SUCCEEDED, attempts=1)
+    _aged(killer, 31, state=JobState.RUNNING, attempts=4)
+    with django_capture_on_commit_callbacks(execute=True):
+        jobs.requeue_stuck_jobs()
+    assert set(queue.sent) == {str(lost_retry.pk), str(dead_worker.pk)}
+    # It stopped its worker on every allowed attempt, so it is not given another.
+    assert (job(killer).state, job(killer).error) == (JobState.DEAD, jobs.WORKER_STOPPED)
+
+
+@pytest.mark.django_db
+def test_rerunning_a_queued_job_sends_it_again(queue, django_capture_on_commit_callbacks):
+    org = make_org("resend")
+    queued = enqueue("test.record", org_id=org.id)
+    as_app_role()
+    with django_capture_on_commit_callbacks(execute=True):
+        response = member(org, Role.OWNER).post(
+            f"/api/jobs/{queued.pk}/rerun/", headers={"X-Org": org.slug}
+        )
+    assert response.status_code == 202
+    assert queue.sent == [str(queued.pk)]

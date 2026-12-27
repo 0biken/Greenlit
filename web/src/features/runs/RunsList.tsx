@@ -8,6 +8,7 @@ import { IdTag } from '../../design/IdTag'
 import { Mark } from '../../design/Mark'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { ShowMore } from '../../design/ShowMore'
 import { useListEnter } from '../../design/useListEnter'
 import { ProjectNav } from '../projects/ProjectNav'
 import './runs.css'
@@ -48,7 +49,7 @@ export function RunsList() {
         <SkeletonRows rows={5} />
       ) : runs.isError ? (
         <ErrorState message="Couldn't load the runs." onRetry={() => runs.refetch()} />
-      ) : !runs.data.length ? (
+      ) : !runs.data.rows.length ? (
         <EmptyState
           title="No runs yet."
           actions={canTest ? <Button onClick={() => setStarting(true)}>Start a run</Button> : undefined}
@@ -57,7 +58,7 @@ export function RunsList() {
         </EmptyState>
       ) : (
         <ul className={`ledger defect-list ${enter}`.trim()}>
-          {runs.data.map((r) => (
+          {runs.data.rows.map((r) => (
             <li key={r.display_id} className="ledger-row">
               <span className="ledger-margin">
                 <span>{r.total ? `${r.passed}/${r.total}` : '0'}</span>
@@ -88,6 +89,7 @@ export function RunsList() {
           ))}
         </ul>
       )}
+      <ShowMore list={runs} noun="runs" />
 
       <StartRunDialog projectKey={key} open={starting} onOpenChange={setStarting} />
     </div>

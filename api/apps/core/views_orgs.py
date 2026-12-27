@@ -255,12 +255,24 @@ def projects(request):
     return Response(ProjectSerializer(project).data, status=status.HTTP_201_CREATED)
 
 
-@extend_schema(request=ProjectUpdateSerializer, responses=ProjectDetailSerializer)
-@api_view(["GET", "PATCH"])
-@permission_classes(requires({"GET": Action.VIEW, "PATCH": Action.CREATE_PROJECT}))
+@extend_schema(request=ProjectUpdateSerializer, responses={200: ProjectDetailSerializer, 204: None})
+@api_view(["GET", "PATCH", "DELETE"])
+@permission_classes(
+    requires(
+        {
+            "GET": Action.VIEW,
+            "PATCH": Action.CREATE_PROJECT,
+            "DELETE": Action.CREATE_PROJECT,
+        }
+    )
+)
 def project_detail(request, key: str):
-    """GET: one project with its settings. PATCH: rename it, or change client or settings."""
+    """GET: one project with its settings. PATCH: rename it, or change client or settings.
+    DELETE: move it to the trash, where it can be restored for 30 days."""
     project = _project(request, key)
+    if request.method == "DELETE":
+        services.delete_project(request._request.membership, project)
+        return Response(status=status.HTTP_204_NO_CONTENT)
     if request.method == "PATCH":
         body = ProjectUpdateSerializer(data=request.data)
         body.is_valid(raise_exception=True)

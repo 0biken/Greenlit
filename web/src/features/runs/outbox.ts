@@ -13,7 +13,10 @@ export type SaveState = 'saved' | 'saving' | 'waiting' | 'refused'
 
 type Queue = Record<string, Pending>
 
-const storageKey = (project: string, run: number) => `greenlit.outbox.${getCurrentOrg()}.${project}.${run}`
+// The person is part of the key: on a shared computer, one tester's unsent results must not be
+// sent, or shown, as the next one's.
+const storageKey = (user: string, project: string, run: number) =>
+  `greenlit.outbox.${getCurrentOrg()}.${user}.${project}.${run}`
 
 function read(key: string): Queue {
   try {
@@ -37,8 +40,14 @@ function write(key: string, queue: Queue) {
 // says nothing about the result itself, so the result stays queued.
 const REFUSALS = new Set([400, 404, 409, 410, 422])
 
-export function useOutbox(project: string, run: number, onSaved: (resultId: string, saved: Pending) => void) {
-  const key = storageKey(project, run)
+/** Mount it afresh (a React key) for another person or run: the queue is read once. */
+export function useOutbox(
+  user: string,
+  project: string,
+  run: number,
+  onSaved: (resultId: string, saved: Pending) => void,
+) {
+  const key = storageKey(user, project, run)
   // `pending` is what is recorded here and not yet on the server; it starts as whatever was
   // still unsent when the page opened (after a reload, or coming back online).
   const [pending, setPending] = useState<Queue>(() => read(key))

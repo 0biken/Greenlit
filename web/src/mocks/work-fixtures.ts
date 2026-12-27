@@ -84,7 +84,7 @@ export function defectDetail(no: string): DefectDetail | null {
       { at: daysAgo(row.age_days - 1, 11, 0), actor: ME.name, text: `assigned it to ${row.assignee_name}` },
       { at: daysAgo(Math.max(row.age_days - 3, 0), 16, 10), actor: row.assignee_name ?? 'Femi Adeyemi', text: 'marked it fixed in Jira' },
     ],
-    actions: { triage: false, edit: true, assign: true, set_status: ['open', 'in_progress', 'fixed', 'closed'], retest: row.qa_status === 'not_retested', decide: true },
+    actions: { triage: false, edit: true, assign: true, set_status: ['open', 'in_progress', 'fixed', 'closed'], retest: row.qa_status === 'not_retested', decide: true, delete: true },
     triage: null,
     merged_into: null,
   }

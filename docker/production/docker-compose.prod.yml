@@ -42,6 +42,8 @@ services:
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      # Object storage address, for the page's security policy. Uploads are blocked without it.
+      FILE_STORAGE_ORIGIN: ${FILE_STORAGE_ORIGIN:-}
     ports:
       - "80:80"
       - "443:443"
@@ -92,17 +94,21 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: greenlit_owner
-      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      # The superuser only creates the roles, on first start, and takes backups. greenlit_owner
+      # must not be one: superusers skip row-level security. See docs/deploy.md section 8 for a
+      # volume made before this, where greenlit_owner is still the superuser.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-${POSTGRES_OWNER_PASSWORD}}
+      POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
       POSTGRES_DB: greenlit
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./postgres-init-prod.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./postgres-init-prod.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     networks:
       - internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U greenlit_owner -d greenlit"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d greenlit"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -138,7 +144,10 @@ services:
 
   # 8. ClamAV malware scanner (optional profile; requires ~1.5 GB RAM).
   clamav:
-    image: clamav/clamav:stable
+    build:
+      context: ../..
+      dockerfile: docker/production/Dockerfile.clamav
+    image: greenlit-clamav:latest
     restart: unless-stopped
     profiles: ["clamav"]
     volumes:

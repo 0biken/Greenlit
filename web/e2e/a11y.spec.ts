@@ -14,6 +14,8 @@ const DEMO_ROUTES = [
   '/hube/bugs/1042',
   '/hube/releases/2.4.1',
   '/settings/members',
+  '/settings/projects',
+  '/settings/trash',
   '/settings/profile',
   '/staff',
   '/staff/orgs',

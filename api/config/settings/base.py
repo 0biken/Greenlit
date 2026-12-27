@@ -215,6 +215,10 @@ CELERY_TIMEZONE = "UTC"
 # Schedules (ARCH §6). Each entry queues one job per organisation; the job then runs inside
 # that organisation's scope. Run `celery -A config beat` beside the worker.
 CELERY_BEAT_SCHEDULE = {
+    "requeue_stuck_jobs": {
+        "task": "greenlit.requeue_stuck_jobs",
+        "schedule": 5 * 60,  # jobs whose message was lost, such as while Redis was down
+    },
     "reminders": {
         "task": "greenlit.for_each_org",
         "schedule": 15 * 60,  # every 15 minutes

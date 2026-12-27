@@ -38,8 +38,9 @@ Authorised sub-processors and their processing scope are listed in [subprocessor
 
 ## 6. Data Subject Rights, Export, and Retention
 
-- Organisation owners can export complete workspace data (JSON records + audit log via `/settings`) and delete their organisation at any time.
+- Organisation owners and admins can export complete workspace data (JSON records, uploaded files and audit log, via `/settings`) and delete their organisation at any time.
 - Users can export and delete their individual account data from `/settings/profile`.
+- Deleted projects and defects can be restored for **30 days**, then a nightly purge erases them. A project is erased with everything in it, signed reports included.
 - Soft-deleted organisations remain recoverable for **30 days** before automated hard purge removes tenant records and object storage blobs (with encrypted database backups aging out over their 30-day rotation window).
 
 ## 7. Personal Data Breach Notification

@@ -2,7 +2,7 @@
 
 import re
 
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
@@ -12,7 +12,7 @@ from apps.changes.models import ChangeRequest
 from apps.core.models import Project
 from apps.core.policy import Action, requires, visible_projects
 from apps.defects.models import Defect
-from apps.plans.models import TestCase
+from apps.plans.models import CaseRevision, TestCase
 from apps.requirements.models import Requirement
 from apps.runs.models import Release
 
@@ -100,23 +100,23 @@ def search(request):
             }
         )
 
-    # 3. Test cases (via latest revision title)
-    case_q = Q(revisions__title__icontains=query)
+    # 3. Test cases, by the title they have now: the one the result shows
+    newest = CaseRevision.objects.filter(test_case=OuterRef("pk")).order_by("-rev_no")
+    case_q = Q(latest_title__icontains=query)
     if num is not None:
         case_q |= Q(display_no=num)
     for c in (
         TestCase.objects.filter(project_id__in=project_ids)
+        .annotate(latest_title=Subquery(newest.values("title")[:1]))
         .filter(case_q)
-        .distinct()
-        .prefetch_related("revisions")[:6]
+        .order_by("-updated_at")[:6]
     ):
-        rev = c.revisions.order_by("-rev_no").first()
         key = key_by_id[c.project_id]
         results.append(
             {
                 "kind": "case",
                 "display_id": f"TC-{c.display_no:04d}",
-                "title": rev.title if rev else f"TC-{c.display_no:04d}",
+                "title": c.latest_title or f"TC-{c.display_no:04d}",
                 "project_key": key,
                 "url": f"/{key.lower()}/cases/{c.display_no}",
             }

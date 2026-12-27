@@ -4,10 +4,10 @@ Spec-first project. [TASKS.md](TASKS.md) is the build checklist; the six `Greenl
 
 ## Commands
 
-- Backend (from `api/`, venv at `.venv`): `ruff check .`, `ruff format .`, `mypy apps config`, `pytest`.
+- Backend (from `api/`, venv at `.venv`): `ruff check .`, `ruff format .`, `mypy apps config`, `pytest -n auto`. Tools for these are in `requirements-dev.txt`; production installs only `requirements.txt`.
 - **Run migrations and tests with `DATABASE_URL` set to the owner role** (`postgres://greenlit_owner:greenlit_owner@localhost:5432/greenlit`). The default `.env` uses the restricted `greenlit_app` role, which cannot create tables or test databases.
 - Local Postgres has no Windows service. Start it with `scripts/start-postgres.ps1` (PowerShell); never with `pg_ctl start` from a tool call, because the server dies when that shell is killed. Docker is optional (docs/local-setup-no-docker.md).
-- Front end (from `web/`): `pnpm lint`, `pnpm typecheck`, `pnpm build`. After any API change run `pnpm gen:api` and commit `api/openapi.yaml` and `web/src/api/schema.d.ts`; CI fails if they are stale.
+- Front end (from `web/`): `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm e2e` (needs the build). After any API change run `pnpm gen:api` and commit `api/openapi.yaml` and `web/src/api/schema.d.ts`; CI fails if they are stale.
 - Do not use `shell: true` or unquoted paths in scripts: the project path contains a space.
 
 ## Rules that must not be broken
@@ -20,4 +20,5 @@ Spec-first project. [TASKS.md](TASKS.md) is the build checklist; the six `Greenl
 - Tests run under `config.settings.test` (no counters stored). Tests of limits or lockouts use the `real_cache` fixture.
 - Every new `_allauth/` route must be reviewed and added to `EXPECTED_AUTH_ROUTES` in `tests/security/test_auth_surface.py`.
 - Slow work goes through `apps/core/jobs.py` (docs/jobs.md): job args are IDs only, and messages people see come from `JobFailure`.
+- Lists come in pages (`apps/core/paging.py`, `usePagedList` and `ShowMore` on the web). Never cut a list short without saying how many rows there are.
 - New modules ship behind a flag from `apps/core/flags.py` (`flag_required("plan")`).

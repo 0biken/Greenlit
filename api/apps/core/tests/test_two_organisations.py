@@ -7,6 +7,10 @@ somewhere else (migration 0017).
 Everything runs as the restricted app role, so row-level security applies whoever owns the tables.
 """
 
+import io
+import json
+import zipfile
+
 import pytest
 from allauth.account.models import EmailAddress
 from django.db import connection
@@ -76,11 +80,18 @@ def test_members_lists_each_person_once_with_their_role_here(two_organisations):
     assert [(r["email"], r["role"]) for r in rows] == [("both@example.test", "owner")]
 
 
-def test_the_export_lists_only_this_organisations_members(two_organisations):
+def test_the_export_lists_only_this_organisations_members(
+    two_organisations, django_capture_on_commit_callbacks
+):
     both, _, home, _ = two_organisations
     as_app_role()
-    records = client_for(both, home).get("/api/org/export/").json()["records"]
-    assert [(m["email"], m["role"]) for m in records["members"]] == [("both@example.test", "owner")]
+    client = client_for(both, home)
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post("/api/org/export/")
+    link = client.get("/api/org/export/").json()["url"]
+    content = b"".join(Client().get(link).streaming_content)
+    rows = json.loads(zipfile.ZipFile(io.BytesIO(content)).read("records/core_membership.json"))
+    assert [(m["user_id"], m["role"]) for m in rows] == [(str(both.pk), "owner")]
 
 
 @pytest.mark.parametrize("url", ["/api/me/", "/api/me/export/"])

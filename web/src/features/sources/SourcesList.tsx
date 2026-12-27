@@ -7,6 +7,7 @@ import { Button } from '../../design/Button'
 import { Mark } from '../../design/Mark'
 import { Dialog } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
+import { ShowMore } from '../../design/ShowMore'
 import { StatusChip } from '../../design/StatusChip'
 import { ProjectNav } from '../projects/ProjectNav'
 import { can } from '../../app/roles'
@@ -105,7 +106,7 @@ export function SourcesList() {
         <SkeletonRows rows={4} />
       ) : sources.isError && !sources.data ? (
         <ErrorState message="Couldn't load the sources." onRetry={() => sources.refetch()} />
-      ) : !sources.data.length ? (
+      ) : !sources.data.rows.length ? (
         <EmptyState
           title="No source documents yet."
           art="draft"
@@ -124,7 +125,7 @@ export function SourcesList() {
         </EmptyState>
       ) : (
         <ul className="ledger defect-list">
-          {sources.data.map((s) => (
+          {sources.data.rows.map((s) => (
             <li key={s.id} className="ledger-row">
               <span className="ledger-margin">
                 <span>{s.accepted || ''}</span>
@@ -153,6 +154,7 @@ export function SourcesList() {
           ))}
         </ul>
       )}
+      <ShowMore list={sources} noun="sources" />
       <PasteDialog
         open={pasting}
         onOpenChange={setPasting}

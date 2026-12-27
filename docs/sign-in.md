@@ -39,7 +39,7 @@ Email links point at the front end: `/verify-email/{key}` and `/reset-password/{
 | `ENFORCE_MFA_ROLES` | Roles that must enrol. Default `owner,admin` |
 | `BREACHED_PASSWORD_CHECK` | Default on; off in local development |
 | `NUM_PROXIES` | Trusted proxies in front of Django; used for both API throttles and sign-in limits |
-| `FRONTEND_URL` | Base of the links in emails |
+| `FRONTEND_URL` | Base of the links in emails, and the address the email text names |
 
 ## Local development
 

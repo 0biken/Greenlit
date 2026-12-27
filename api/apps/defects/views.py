@@ -10,6 +10,7 @@ from apps.core.choices import Priority, ReviewState
 from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Membership, MembershipStatus, Project
 from apps.core.numbering import parse_display_id
+from apps.core.paging import PAGE_PARAMETERS, Page
 from apps.core.policy import Action, can, project_or_404, requires, visible_projects
 from apps.core.services import ServiceError
 from apps.core.views_orgs import _run
@@ -98,6 +99,7 @@ class DefectActionsSerializer(serializers.Serializer):
     set_status = serializers.ListField(child=serializers.ChoiceField(choices=TrackerStatus.choices))
     retest = serializers.BooleanField()
     decide = serializers.BooleanField()
+    delete = serializers.BooleanField()
 
 
 class RegionSerializer(serializers.Serializer):
@@ -347,6 +349,7 @@ def _detail(request, defect: Defect) -> Response:
         OpenApiParameter("severity", str, enum=Priority.values),
         OpenApiParameter("release", str),
         OpenApiParameter("q", str, description="Part of the title, or a BUG number"),
+        *PAGE_PARAMETERS,
     ],
     request=DefectWriteSerializer,
     responses={200: DefectRowSerializer(many=True), 201: DefectDetailSerializer},
@@ -367,7 +370,9 @@ def defects(request, key: str):
             release=params.get("release", ""),
             q=params.get("q", ""),
         )
-        return Response(DefectRowSerializer([queries.list_row(d) for d in rows], many=True).data)
+        page = Page(request)
+        found = [queries.list_row(d) for d in page.take(rows)]
+        return page.response(DefectRowSerializer(found, many=True).data)
     body = DefectWriteSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data
@@ -392,15 +397,29 @@ def defects(request, key: str):
     return response
 
 
-@extend_schema(request=DefectEditSerializer, responses=DefectDetailSerializer)
-@api_view(["GET", "PATCH"])
+@extend_schema(request=DefectEditSerializer, responses={200: DefectDetailSerializer, 204: None})
+@api_view(["GET", "PATCH", "DELETE"])
 @permission_classes(
-    [*requires({"GET": Action.VIEW, "PATCH": Action.FILE_DEFECT}), flag_required("def")]
+    [
+        *requires(
+            {
+                "GET": Action.VIEW,
+                "PATCH": Action.FILE_DEFECT,
+                # The people who see the trash, so whoever deletes a defect can restore it.
+                "DELETE": Action.MANAGE_MEMBERS,
+            }
+        ),
+        flag_required("def"),
+    ]
 )
 def defect_detail(request, key: str, defect_id: str):
-    """GET: one defect with its retests, evidence and history. PATCH: edit its own fields."""
+    """GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+    DELETE: move it to the trash, where it can be restored for 30 days."""
     project = project_or_404(request, key)
     defect = defect_or_404(project, defect_id)
+    if request.method == "DELETE":
+        _run(status.delete_defect, defect, request.user)
+        return Response(status=204)
     if request.method == "PATCH":
         body = DefectEditSerializer(data=request.data, partial=True)
         body.is_valid(raise_exception=True)

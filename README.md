@@ -230,7 +230,7 @@ docker compose up -d
 # 2. Setup the backend virtualenv and run migrations
 cd api
 python -m venv .venv
-./.venv/Scripts/python -m pip install -r requirements.txt
+./.venv/Scripts/python -m pip install -r requirements-dev.txt
 cp .env.example .env
 
 # Run migrations as the database owner
@@ -330,7 +330,7 @@ cd api
 ./.venv/Scripts/mypy apps config
 
 # 3. Test suite execution (requires Postgres test database)
-DATABASE_URL=postgres://greenlit_owner:greenlit_owner@localhost:5432/greenlit pytest
+DATABASE_URL=postgres://greenlit_owner:greenlit_owner@localhost:5432/greenlit pytest -n auto
 ```
 
 ### Frontend Checks
@@ -343,10 +343,17 @@ pnpm lint
 # 2. TypeScript compilation check
 pnpm typecheck
 
-# 3. Production build test
+# 3. Unit tests (Vitest)
+pnpm test
+
+# 4. Production build test
 pnpm build
 
-# 4. Verify API schema synchronization
+# 5. Browser checks: accessibility, forms and the production security policy.
+#    They need the build from step 4, and once: pnpm exec playwright install chromium
+pnpm e2e
+
+# 6. Verify API schema synchronization
 pnpm check:api
 ```
 

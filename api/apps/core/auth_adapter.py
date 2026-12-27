@@ -2,12 +2,14 @@
 
 import base64
 import hashlib
+from urllib.parse import urlparse
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from cryptography.fernet import Fernet, MultiFernet
 from django.conf import settings
+from django.contrib.sites.models import Site
 from django.core.cache import cache
 
 from apps.core.email import send_transactional_email
@@ -23,6 +25,18 @@ def _email_key(email: str) -> str:
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def render_mail(self, template_prefix, email, context, headers=None):
+        """Name the site by `FRONTEND_URL`, as the links in the same email do.
+
+        allauth reads the stored `Site` record, which a migration wrote once: it keeps whatever
+        `FRONTEND_URL` was that day, and the app role may not change it.
+        """
+        domain = urlparse(settings.FRONTEND_URL).netloc
+        if domain and "current_site" in context:
+            site = Site(domain=domain, name=context["current_site"].name)
+            context = {**context, "current_site": site}
+        return super().render_mail(template_prefix, email, context, headers)
+
     def authentication_failed(self, request, **credentials) -> None:
         """Count failures per address; email the account holder when it reaches the limit.
 

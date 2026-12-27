@@ -10,6 +10,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "test": "vitest run",
+    "e2e": "playwright test e2e/a11y.spec.ts e2e/beta.spec.ts e2e/csp.spec.ts e2e/delete-and-export.spec.ts",
     "shots": "playwright test",
     "a11y": "playwright test e2e/a11y.spec.ts",
     "gen:api": "node scripts/gen-api.mjs",
@@ -34,15 +36,18 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "jsdom": "^31.3.0",
     "msw": "^3.0.2",
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

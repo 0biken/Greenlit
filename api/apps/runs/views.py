@@ -10,6 +10,7 @@ from apps.core.choices import Priority
 from apps.core.flags import flag_required
 from apps.core.models import CounterKind, Project
 from apps.core.numbering import format_display_id, parse_display_id
+from apps.core.paging import PAGE_PARAMETERS, Page
 from apps.core.policy import Action, project_or_404, requires
 from apps.core.project_settings import project_settings
 from apps.core.views_orgs import _run
@@ -210,6 +211,7 @@ def cancel_release(request, key: str, version: str):
 
 
 @extend_schema(
+    parameters=PAGE_PARAMETERS,
     request=RunCreateSerializer,
     responses={200: RunRowSerializer(many=True), 201: RunDetailSerializer},
 )
@@ -222,7 +224,8 @@ def runs(request, key: str):
     (FR-RUN-01); the run is tied to that exact version for life."""
     project = project_or_404(request, key)
     if request.method == "GET":
-        return Response(RunRowSerializer(queries.run_list(project), many=True).data)
+        page = Page(request)
+        return page.response(RunRowSerializer(queries.run_list(project, page), many=True).data)
     body = RunCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     data = body.validated_data

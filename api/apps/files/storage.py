@@ -1,8 +1,9 @@
 """Where file bytes live. Only `apps.files` touches storage; everything else holds file IDs.
 
 Two backends behind one interface:
-- `S3Storage` for staging and production: private bucket, presigned POST for uploads (with a
-  size limit the bucket enforces) and presigned GET for downloads, both valid 15 minutes.
+- `S3Storage` for staging and production: private bucket, presigned PUT for uploads (the
+  signature fixes the type and exact size) and presigned GET for downloads, both valid 15
+  minutes. Not presigned POST: Cloudflare R2 does not support it.
 - `LocalStorage` for development: files in a folder, uploads and downloads through two small
   Django views (`views.local_upload`, `views.local_download`) that accept the same kind of
   short-lived signed token.
@@ -34,7 +35,7 @@ class UploadTarget:
 
 
 class Storage:
-    def upload_target(self, key: str, content_type: str, max_bytes: int) -> UploadTarget:
+    def upload_target(self, key: str, content_type: str, size: int, max_bytes: int) -> UploadTarget:
         raise NotImplementedError
 
     def download_url(self, key: str, filename: str, content_type: str) -> str:
@@ -47,6 +48,10 @@ class Storage:
         raise NotImplementedError
 
     def put_bytes(self, key: str, data: bytes) -> None:
+        raise NotImplementedError
+
+    def put_file(self, key: str, handle: IO[bytes]) -> None:
+        """Store a file of any size without reading it into memory."""
         raise NotImplementedError
 
     def delete(self, key: str) -> None:
@@ -75,7 +80,7 @@ class LocalStorage(Storage):
     def _token(self, payload: dict) -> str:
         return signing.dumps(payload, salt=LINK_SALT)
 
-    def upload_target(self, key, content_type, max_bytes):
+    def upload_target(self, key, content_type, size, max_bytes):
         token = self._token({"op": "put", "key": key, "max": max_bytes, "type": content_type})
         return UploadTarget(
             method="PUT",
@@ -106,6 +111,12 @@ class LocalStorage(Storage):
         path = self._path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
+
+    def put_file(self, key, handle):
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as out:
+            shutil.copyfileobj(handle, out)
 
     def write_stream(self, key: str, stream: IO[bytes], max_bytes: int) -> int | None:
         """Copy an upload to disk; None (and nothing kept) if it is larger than allowed."""
@@ -146,22 +157,23 @@ class S3Storage(Storage):
             aws_secret_access_key=settings.FILE_STORAGE_SECRET_KEY or None,
         )
 
-    def upload_target(self, key, content_type, max_bytes):
-        seconds = settings.FILE_LINK_TTL_SECONDS
-        post = self.client.generate_presigned_post(
-            self.bucket,
-            key,
-            Fields={"Content-Type": content_type},
-            Conditions=[
-                {"Content-Type": content_type},
-                ["content-length-range", 1, max_bytes],
-            ],
-            ExpiresIn=seconds,
+    def upload_target(self, key, content_type, size, max_bytes):
+        # Both headers are signed, so other bytes than the ones declared are refused. The browser
+        # sends Content-Length itself. The scan job checks the stored size again.
+        url = self.client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": key,
+                "ContentType": content_type,
+                "ContentLength": min(size, max_bytes),
+            },
+            ExpiresIn=settings.FILE_LINK_TTL_SECONDS,
         )
         return UploadTarget(
-            method="POST",
-            url=post["url"],
-            fields=post["fields"],
+            method="PUT",
+            url=url,
+            headers={"Content-Type": content_type},
             expires_at=timezone.now() + link_ttl(),
         )
 
@@ -196,6 +208,9 @@ class S3Storage(Storage):
 
     def put_bytes(self, key, data):
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data)
+
+    def put_file(self, key, handle):
+        self.client.upload_fileobj(handle, self.bucket, key)
 
     def delete(self, key):
         self.client.delete_object(Bucket=self.bucket, Key=key)

@@ -402,10 +402,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Download the current organisation's records and audit log as JSON (M9-08). */
+        /**
+         * @description The export of everything the organisation holds: its records, audit log and files (M9-08).
+         *     POST: start preparing one. GET: the latest one, with a link once it is ready.
+         */
         get: operations["org_export_retrieve"];
         put?: never;
-        post?: never;
+        /**
+         * @description The export of everything the organisation holds: its records, audit log and files (M9-08).
+         *     POST: start preparing one. GET: the latest one, with a link once it is ready.
+         */
+        post: operations["org_export_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -454,14 +461,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET: one project with its settings. PATCH: rename it, or change client or settings. */
+        /**
+         * @description GET: one project with its settings. PATCH: rename it, or change client or settings.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
         get: operations["projects_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * @description GET: one project with its settings. PATCH: rename it, or change client or settings.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
+        delete: operations["projects_destroy"];
         options?: never;
         head?: never;
-        /** @description GET: one project with its settings. PATCH: rename it, or change client or settings. */
+        /**
+         * @description GET: one project with its settings. PATCH: rename it, or change client or settings.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
         patch: operations["projects_partial_update"];
         trace?: never;
     };
@@ -635,14 +652,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields. */
+        /**
+         * @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
         get: operations["projects_defects_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
+        delete: operations["projects_defects_destroy"];
         options?: never;
         head?: never;
-        /** @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields. */
+        /**
+         * @description GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+         *     DELETE: move it to the trash, where it can be restored for 30 days.
+         */
         patch: operations["projects_defects_partial_update"];
         trace?: never;
     };
@@ -2480,6 +2507,7 @@ export interface components {
             set_status: components["schemas"]["TrackerStatusEnum"][];
             retest: boolean;
             decide: boolean;
+            delete: boolean;
         };
         DefectDetail: {
             /** Format: uuid */
@@ -2884,6 +2912,16 @@ export interface components {
          * @enum {string}
          */
         OpenWorkKindEnum: "needs_retest" | "retest_failed" | "stale" | "uncovered" | "missing_evidence" | "unfiled_failures";
+        OrgExport: {
+            /** @description The latest export, if there is one */
+            job: components["schemas"]["JobProgress"] | null;
+            /** @description Where to download it, for 15 minutes */
+            url: string | null;
+            /** Format: date-time */
+            ready_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
         OrganisationCreate: {
             name: string;
             slug?: string;
@@ -4837,7 +4875,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExportPayload"];
+                    "application/json": components["schemas"]["OrgExport"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgExport"];
+                };
+            };
+        };
+    };
+    org_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgExport"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgExport"];
                 };
             };
         };
@@ -4946,6 +5019,41 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     projects_partial_update: {
@@ -4972,6 +5080,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5287,6 +5402,10 @@ export interface operations {
     projects_defects_list: {
         parameters: {
             query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
                 /** @description Part of the title, or a BUG number */
                 q?: string;
                 release?: string;
@@ -5303,6 +5422,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5322,6 +5443,10 @@ export interface operations {
     projects_defects_create: {
         parameters: {
             query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
                 /** @description Part of the title, or a BUG number */
                 q?: string;
                 release?: string;
@@ -5344,6 +5469,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5380,6 +5507,42 @@ export interface operations {
                     "application/json": components["schemas"]["DefectDetail"];
                 };
             };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_defects_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectDetail"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     projects_defects_partial_update: {
@@ -5407,6 +5570,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DefectDetail"];
                 };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6665,6 +6835,10 @@ export interface operations {
         parameters: {
             query?: {
                 coverage?: "covered" | "uncovered";
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
                 priority?: "critical" | "high" | "low" | "medium";
                 /** @description Part of the title or text, or a REQ number */
                 q?: string;
@@ -6681,6 +6855,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6701,6 +6877,10 @@ export interface operations {
         parameters: {
             query?: {
                 coverage?: "covered" | "uncovered";
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
                 priority?: "critical" | "high" | "low" | "medium";
                 /** @description Part of the title or text, or a REQ number */
                 q?: string;
@@ -6723,6 +6903,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6818,7 +7000,12 @@ export interface operations {
     };
     projects_runs_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
+            };
             header?: never;
             path: {
                 key: string;
@@ -6829,6 +7016,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6847,7 +7036,12 @@ export interface operations {
     };
     projects_runs_create: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
+            };
             header?: never;
             path: {
                 key: string;
@@ -6864,6 +7058,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7162,7 +7358,12 @@ export interface operations {
     };
     projects_sources_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
+            };
             header?: never;
             path: {
                 key: string;
@@ -7173,6 +7374,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7191,7 +7394,12 @@ export interface operations {
     };
     projects_sources_create: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
+            };
             header?: never;
             path: {
                 key: string;
@@ -7208,6 +7416,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -8047,7 +8257,12 @@ export interface operations {
     };
     trash_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows to return, up to 500 */
+                limit?: number;
+                /** @description Rows to skip */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8056,6 +8271,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description How many rows match, on every page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {

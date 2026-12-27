@@ -10,6 +10,7 @@ from apps.core.choices import ReviewState
 from apps.core.jobs import describe
 from apps.core.models import CounterKind, Job, JobState, Membership, Project, display_name
 from apps.core.numbering import format_display_id
+from apps.core.paging import Page
 from apps.core.policy import Action, can
 from apps.defects.models import Defect
 from apps.files.models import FileState
@@ -108,13 +109,13 @@ def _jobs(documents: list[SourceDocument]) -> dict:
     return {job.pk: job for job in Job.objects.filter(pk__in=ids)}
 
 
-def source_list(project: Project) -> list[dict]:
-    documents = list(
+def source_list(project: Project, page: Page) -> list[dict]:
+    documents = page.take(
         SourceDocument.objects.filter(project=project)
         .exclude(kind=SourceKind.SCREENSHOT_SET)  # those are listed under Screens
         .select_related("file", "created_by")
         .prefetch_related("screenshots__file")
-        .order_by("-created_at")[:200]
+        .order_by("-created_at", "pk")
     )
     counts, jobs = _counts(documents), _jobs(documents)
     return [_row(d, counts, jobs) for d in documents]

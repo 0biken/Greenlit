@@ -88,7 +88,7 @@ def request_upload(
         size_bytes=size,
         created_by=membership.user,
     )
-    return stored, get_storage().upload_target(key, TYPES[claimed].mime, limit)
+    return stored, get_storage().upload_target(key, TYPES[claimed].mime, size, limit)
 
 
 def ingest_internal_bytes(

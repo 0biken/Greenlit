@@ -62,7 +62,7 @@ def defect_list(
         default=len(STATES),
         output_field=IntegerField(),
     )
-    return rows.annotate(rank=rank).order_by("rank", "-created_at")[:300]
+    return rows.annotate(rank=rank).order_by("rank", "-created_at", "pk")
 
 
 def list_row(defect: Defect) -> dict:
@@ -106,12 +106,15 @@ HISTORY = {
     "defect.triaged": lambda a: "triaged it as " + str(a.get("severity", "")),
     "defect.dismissed": lambda a: "dismissed it: not a bug",
     "defect.merged": _merged_history,
+    "defect.deleted": lambda a: "moved it to the trash",
+    "trash.restored": lambda a: "restored it from the trash",
 }
 
 
 def allowed_actions(defect: Defect, membership: Membership) -> dict:
     """What this person may do to this defect now, so the page shows only real choices."""
     role = membership.role
+    delete = can(role, Action.MANAGE_MEMBERS)  # the people who can restore it from the trash
     draft = defect.review_state == ReviewState.DRAFT
     if defect.review_state != ReviewState.ACCEPTED:
         # Nothing moves until a person triages it (FR-DEF-08).
@@ -122,6 +125,7 @@ def allowed_actions(defect: Defect, membership: Membership) -> dict:
             "retest": False,
             "decide": False,
             "triage": draft and can(role, Action.FILE_DEFECT),
+            "delete": delete,
         }
     can_set = can(role, Action.SET_FIXED)
     return {
@@ -133,6 +137,7 @@ def allowed_actions(defect: Defect, membership: Membership) -> dict:
         else [],
         "retest": can(role, Action.MARK_VERIFIED) and defect.tracker_status in FIXED_OR_CLOSED,
         "decide": can(role, Action.APPROVE_WONTFIX) and defect.qa_status not in DECIDED,
+        "delete": delete,
     }
 
 

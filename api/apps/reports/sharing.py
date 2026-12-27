@@ -100,6 +100,8 @@ def open_link(token: str, action: str) -> Shared:
     with org_scope(link.org_id):
         report = Report.objects.select_related("release__project").get(pk=link.report_id)
         release = report.release
+        if release.project.deleted_at is not None:
+            raise NOT_FOUND  # works again if the project is restored
         record = (
             SignOff.objects.filter(report=report)
             .select_related("signed_by")

@@ -266,6 +266,23 @@ def decide(defect: Defect, actor, decision: str, reason: str) -> Defect:
 EDITABLE = ("title", "steps", "expected", "actual", "severity", "owner", "release", "area")
 
 
+def delete_defect(defect: Defect, actor) -> None:
+    """Move a defect to the trash: it counts nowhere, can be restored for 30 days, and is then
+    erased with its retests (decision 015)."""
+    with transaction.atomic():
+        defect = Defect.objects.select_for_update().get(pk=defect.pk)
+        if Defect.objects.filter(merged_into=defect).exists():
+            # The report merged into this one lives on only here, so it would be lost with it.
+            raise ServiceError(
+                "Another bug was merged into this one, so it can't be deleted. "
+                "Close it, or mark it Won't fix."
+            )
+        defect.delete()
+        audit.record(
+            "defect.deleted", "defect", defect.pk, actor=actor, before={"title": defect.title}
+        )
+
+
 def assign_defect(defect: Defect, actor, assignee) -> Defect:
     """Give a defect to the developer who will fix it, or take it away (assignee None).
 

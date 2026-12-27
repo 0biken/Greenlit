@@ -33,6 +33,7 @@ const BY_ID = Object.fromEntries(OUTCOMES.map((o) => [o.id, o])) as Record<Outco
 export function RunPage() {
   const { projectKey = '', no = '' } = useParams()
   const key = projectKey.toUpperCase()
+  const { me } = useOrg()
   const run = useRun(key, no)
 
   if (run.error instanceof ApiError && run.error.isNotFound) return <NotFound />
@@ -47,15 +48,15 @@ export function RunPage() {
     )
   }
   if (run.isError) return <ErrorState message="Couldn't load the run." onRetry={() => run.refetch()} />
-  // Keyed by the run, so local state starts clean when moving between runs.
-  return <RunScreen key={run.data.number} projectKey={projectKey} run={run.data} />
+  // Keyed by person and run, so local state starts clean when either changes.
+  return <RunScreen key={`${me.id}.${run.data.number}`} projectKey={projectKey} run={run.data} />
 }
 
 function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) {
   const key = projectKey.toUpperCase()
   const base = `/${projectKey.toLowerCase()}`
   const navigate = useNavigate()
-  const { membership } = useOrg()
+  const { me, membership } = useOrg()
   const complete = useCompleteRun(key, run.number)
   const [done, setDone] = useState(run.state === 'complete')
   const editable = !done && can(membership.role, 'write_testing')
@@ -72,7 +73,7 @@ function RunScreen({ projectKey, run }: { projectKey: string; run: RunDetail }) 
   const rowRefs = useRef<(HTMLLIElement | null)[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const outbox = useOutbox(key, run.number, (resultId, value) => {
+  const outbox = useOutbox(me.id, key, run.number, (resultId, value) => {
     setSaved((s) => ({ ...s, [resultId]: value }))
     const c = run.cases.find((x) => x.result_id === resultId)
     if (c) setAnnounce(`${c.case} saved as ${BY_ID[value.outcome].word}.`)

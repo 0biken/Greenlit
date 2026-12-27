@@ -34,13 +34,15 @@ enqueue("scan_file", org_id=org.id, user=request.user, file_id=str(f.id))
 
 A job delivered twice is run once. A job marked `running` whose worker has not reported for 30 minutes is taken over, so a crashed worker does not strand it.
 
+If the queue (Redis) cannot be reached, the request still succeeds: the job is recorded as `queued`, the error goes to Sentry, and `requeue_stuck_jobs` sends it later. Celery beat runs that every 5 minutes. It re-sends jobs that have waited 10 minutes, retries that are 10 minutes overdue, and jobs whose worker went quiet for 30 minutes. A job that has used up its attempts by stopping its worker each time ends `dead`.
+
 ## API
 
 | Call | Who | Purpose |
 | --- | --- | --- |
 | `GET /api/jobs/` (`?state=dead`) | Every member | The newest 100 jobs; `args` are never shown |
 | `GET /api/jobs/{id}/` | Every member | Poll progress (decision 010: polling for now) |
-| `POST /api/jobs/{id}/rerun/` | Owners and admins | Start a failed or dead job again; audited |
+| `POST /api/jobs/{id}/rerun/` | Owners and admins | Start a failed or dead job again (audited), or send a queued one again |
 
 ## Schedules
 

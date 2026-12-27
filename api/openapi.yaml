@@ -566,8 +566,9 @@ paths:
   /api/org/export/:
     get:
       operationId: org_export_retrieve
-      description: Download the current organisation's records and audit log as JSON
-        (M9-08).
+      description: |-
+        The export of everything the organisation holds: its records, audit log and files (M9-08).
+        POST: start preparing one. GET: the latest one, with a link once it is ready.
       tags:
       - org
       security:
@@ -577,7 +578,35 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExportPayload'
+                $ref: '#/components/schemas/OrgExport'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgExport'
+          description: ''
+    post:
+      operationId: org_export_create
+      description: |-
+        The export of everything the organisation holds: its records, audit log and files (M9-08).
+        POST: start preparing one. GET: the latest one, with a link once it is ready.
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgExport'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgExport'
           description: ''
   /api/orgs/:
     post:
@@ -666,8 +695,9 @@ paths:
   /api/projects/{key}/:
     get:
       operationId: projects_retrieve
-      description: 'GET: one project with its settings. PATCH: rename it, or change
-        client or settings.'
+      description: |-
+        GET: one project with its settings. PATCH: rename it, or change client or settings.
+        DELETE: move it to the trash, where it can be restored for 30 days.
       parameters:
       - in: path
         name: key
@@ -685,10 +715,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectDetail'
           description: ''
+        '204':
+          description: No response body
     patch:
       operationId: projects_partial_update
-      description: 'GET: one project with its settings. PATCH: rename it, or change
-        client or settings.'
+      description: |-
+        GET: one project with its settings. PATCH: rename it, or change client or settings.
+        DELETE: move it to the trash, where it can be restored for 30 days.
       parameters:
       - in: path
         name: key
@@ -717,6 +750,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectDetail'
           description: ''
+        '204':
+          description: No response body
+    delete:
+      operationId: projects_destroy
+      description: |-
+        GET: one project with its settings. PATCH: rename it, or change client or settings.
+        DELETE: move it to the trash, where it can be restored for 30 days.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+          description: ''
+        '204':
+          description: No response body
   /api/projects/{key}/cases/{case_id}/:
     get:
       operationId: projects_cases_retrieve
@@ -1123,6 +1182,16 @@ paths:
           type: string
         required: true
       - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
+      - in: query
         name: q
         schema:
           type: string
@@ -1159,6 +1228,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -1183,6 +1257,16 @@ paths:
           type: string
         required: true
       - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
+      - in: query
         name: q
         schema:
           type: string
@@ -1231,6 +1315,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -1247,8 +1336,9 @@ paths:
   /api/projects/{key}/defects/{defect_id}/:
     get:
       operationId: projects_defects_retrieve
-      description: 'GET: one defect with its retests, evidence and history. PATCH:
-        edit its own fields.'
+      description: |-
+        GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+        DELETE: move it to the trash, where it can be restored for 30 days.
       parameters:
       - in: path
         name: defect_id
@@ -1271,10 +1361,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/DefectDetail'
           description: ''
+        '204':
+          description: No response body
     patch:
       operationId: projects_defects_partial_update
-      description: 'GET: one defect with its retests, evidence and history. PATCH:
-        edit its own fields.'
+      description: |-
+        GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+        DELETE: move it to the trash, where it can be restored for 30 days.
       parameters:
       - in: path
         name: defect_id
@@ -1308,6 +1401,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/DefectDetail'
           description: ''
+        '204':
+          description: No response body
+    delete:
+      operationId: projects_defects_destroy
+      description: |-
+        GET: one defect with its retests, evidence and history. PATCH: edit its own fields.
+        DELETE: move it to the trash, where it can be restored for 30 days.
+      parameters:
+      - in: path
+        name: defect_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefectDetail'
+          description: ''
+        '204':
+          description: No response body
   /api/projects/{key}/defects/{defect_id}/assign/:
     post:
       operationId: projects_defects_assign_create
@@ -2926,6 +3050,16 @@ paths:
           type: string
         required: true
       - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
+      - in: query
         name: priority
         schema:
           type: string
@@ -2954,6 +3088,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -2984,6 +3123,16 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       - in: query
         name: priority
         schema:
@@ -3025,6 +3174,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -3152,12 +3306,27 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       tags:
       - projects
       security:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -3182,6 +3351,16 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       tags:
       - projects
       requestBody:
@@ -3200,6 +3379,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -3610,12 +3794,27 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       tags:
       - projects
       security:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -3639,6 +3838,16 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       tags:
       - projects
       requestBody:
@@ -3656,6 +3865,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -4638,12 +4852,28 @@ paths:
       operationId: trash_list
       description: List soft-deleted projects and defects eligible for 30-day recovery
         (M9-07).
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Rows to return, up to 500
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Rows to skip
       tags:
       - trash
       security:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+              description: How many rows match, on every page
           content:
             application/json:
               schema:
@@ -5329,9 +5559,12 @@ components:
           type: boolean
         decide:
           type: boolean
+        delete:
+          type: boolean
       required:
       - assign
       - decide
+      - delete
       - edit
       - retest
       - set_status
@@ -6342,6 +6575,31 @@ components:
         * `uncovered` - uncovered
         * `missing_evidence` - missing_evidence
         * `unfiled_failures` - unfiled_failures
+    OrgExport:
+      type: object
+      properties:
+        job:
+          allOf:
+          - $ref: '#/components/schemas/JobProgress'
+          nullable: true
+          description: The latest export, if there is one
+        url:
+          type: string
+          nullable: true
+          description: Where to download it, for 15 minutes
+        ready_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - expires_at
+      - job
+      - ready_at
+      - url
     OrganisationCreate:
       type: object
       properties:
