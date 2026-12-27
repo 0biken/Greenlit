@@ -97,6 +97,26 @@ def test_the_app_role_holds_only_the_grants_it_needs():
         assert {row[0] for row in cursor.fetchall()} == {"SELECT", "INSERT", "DELETE"}
 
 
+def test_the_app_role_may_update_only_the_decision_columns():
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'staff_betaapplication' AND "
+            "has_column_privilege('greenlit_app', 'staff_betaapplication', column_name, 'UPDATE')"
+        )
+        assert {row[0] for row in cursor.fetchall()} == {
+            "status",
+            "decided_at",
+            "decided_by_id",
+            "target_org_id",
+        }
+
+
+def test_a_new_application_is_waiting():
+    send()
+    assert BetaApplication.objects.get().status == "waiting"
+
+
 def test_applications_cannot_be_read_through_the_api():
     send()
     assert Client().get(URL).status_code == 405
