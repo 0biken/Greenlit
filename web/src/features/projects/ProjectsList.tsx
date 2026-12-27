@@ -1,5 +1,11 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useOrg } from '../../app/Gate'
+import { can } from '../../app/roles'
+import { Button } from '../../design/Button'
+import { Dialog } from '../../design/overlays'
 import { PageTitle } from '../../design/PageTitle'
+import { ProjectForm } from './ProjectForm'
 import { useProjects } from '../../api/queries'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { useListEnter } from '../../design/useListEnter'
@@ -7,6 +13,9 @@ import './projects.css'
 
 export function ProjectsList() {
   const projects = useProjects()
+  const navigate = useNavigate()
+  const canCreate = can(useOrg().membership.role, 'create_project')
+  const [creating, setCreating] = useState(false)
   const enter = useListEnter(!!projects.data)
   return (
     <div>
@@ -15,6 +24,11 @@ export function ProjectsList() {
           <PageTitle>Projects</PageTitle>
           <p className="page-sub">Every product your team is testing, by its key.</p>
         </div>
+        {canCreate ? (
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            New project
+          </Button>
+        ) : null}
       </header>
       {projects.isPending ? (
         <SkeletonRows rows={4} />
@@ -22,8 +36,9 @@ export function ProjectsList() {
         <ErrorState message="Couldn't load your projects." onRetry={() => projects.refetch()} />
       ) : !projects.data.length ? (
         <EmptyState title="No projects yet.">
-          A project holds the requirements, plans, runs and defects for one product. You see the projects you are a
-          member of; an owner or admin creates them in Settings.
+          A project holds the requirements, plans, runs and defects for one product. {canCreate
+            ? 'Create one to get started.'
+            : 'You see the projects you are a member of. An owner or admin creates them.'}
         </EmptyState>
       ) : (
         <ul className={`ledger project-list ${enter}`.trim()}>
@@ -43,6 +58,9 @@ export function ProjectsList() {
           ))}
         </ul>
       )}
+      <Dialog open={creating} onOpenChange={setCreating} title="New project">
+        <ProjectForm className="dialog-form" onCreated={(p) => navigate(`/${p.key.toLowerCase()}`)} />
+      </Dialog>
     </div>
   )
 }

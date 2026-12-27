@@ -47,6 +47,19 @@ export const useProjectDetail = (key: string, enabled = true) =>
     enabled: enabled && Boolean(key),
   })
 
+export function useCreateProject() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; key: string; client_name?: string }) =>
+      api<Project>('/api/projects/', { method: 'POST', body }),
+    onSuccess: (created) => {
+      // On the list at once: the project's page looks for it there.
+      client.setQueryData<Project[]>(keys.projects(), (list) => list && [...list, created])
+      void client.invalidateQueries({ queryKey: keys.projects() })
+    },
+  })
+}
+
 export function useUpdateProject(key: string) {
   const client = useQueryClient()
   return useMutation({

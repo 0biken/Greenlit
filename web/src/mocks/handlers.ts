@@ -36,6 +36,29 @@ let signOff: ReleaseDetail['sign_off'] = null
 
 const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
 const STAFF_MOCK_KEY = 'greenlit.mock.staff'
+// A new account, for previewing guided setup: `{}` is someone with no organisation yet. What they
+// do is kept here, so a reload carries on. Set it from the console or a test.
+const SETUP_KEY = 'greenlit.mock.setup'
+type MockSetup = {
+  name?: string
+  org?: { slug: string; name: string }
+  mfa?: boolean
+  role?: string
+  projects?: { id: string; key: string; name: string; client_name: string }[]
+}
+const mockSetup = (): MockSetup | null => JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null')
+const saveSetup = (more: MockSetup) => localStorage.setItem(SETUP_KEY, JSON.stringify({ ...mockSetup(), ...more }))
+const mockMe = () => {
+  const s = mockSetup()
+  if (!s) return ME
+  const organisation = s.org && { ...ORG, ...s.org }
+  return {
+    ...ME,
+    name: s.name ?? '',
+    mfa_enabled: Boolean(s.mfa),
+    memberships: organisation ? [{ organisation, role: s.role ?? 'owner', status: 'active', needs_mfa: !s.mfa }] : [],
+  }
+}
 const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
@@ -287,7 +310,10 @@ export const backendHandlers = [
       { status: 404 },
     ),
   ),
-  http.post('/_allauth/browser/v1/account/authenticators/totp', () => HttpResponse.json({ status: 200, data: {} })),
+  http.post('/_allauth/browser/v1/account/authenticators/totp', () => {
+    if (mockSetup()) saveSetup({ mfa: true })
+    return HttpResponse.json({ status: 200, data: {} })
+  }),
   http.get('/_allauth/browser/v1/account/authenticators/recovery-codes', () =>
     HttpResponse.json({
       status: 200,
@@ -298,10 +324,26 @@ export const backendHandlers = [
     HttpResponse.json(
       mockIsStaff()
         ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: ['superadmin'] }
-        : ME,
+        : mockMe(),
     ),
   ),
-  http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
+  http.patch('/api/me/', async ({ request }) => {
+    const body = (await request.json()) as { name?: string }
+    if (mockSetup()) saveSetup({ name: body.name })
+    return HttpResponse.json({ ...mockMe(), ...body })
+  }),
+  http.post('/api/orgs/', async ({ request }) => {
+    const { name } = (await request.json()) as { name: string }
+    const org = { slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name }
+    saveSetup({ org })
+    return HttpResponse.json({ ...ORG, ...org }, { status: 201 })
+  }),
+  http.post('/api/invites/accept/', () => {
+    const org = { slug: 'northwind', name: 'Northwind' }
+    if (mockSetup()) saveSetup({ org })
+    return HttpResponse.json(mockSetup() ? { ...ORG, ...org } : ORG)
+  }),
+  http.get('/api/org/', () => HttpResponse.json({ ...ORG, ...mockSetup()?.org, role: 'owner' })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
   ...(() => {
     const defaultSettings = {
@@ -329,7 +371,24 @@ export const backendHandlers = [
     return [
       http.get('/api/projects/', async () => {
         await wait()
-        return HttpResponse.json(projectStore)
+        return HttpResponse.json(mockSetup()?.projects ?? (mockSetup() ? [] : projectStore))
+      }),
+      http.post('/api/projects/', async ({ request }) => {
+        await wait()
+        const body = (await request.json()) as { name: string; key: string; client_name?: string }
+        const refuse = (detail: string) => HttpResponse.json({ detail, code: 'invalid' }, { status: 400 })
+        const setup = mockSetup()
+        // The server's own wording: create_project in api/apps/core/services.py.
+        if (setup && body.key === 'HUBE') {
+          return refuse('A deleted project still uses that key. Restore it from the trash, or pick another key.')
+        }
+        if ((setup ? (setup.projects ?? []) : projectStore).some((p) => p.key === body.key)) {
+          return refuse('That project key is already used in this organisation.')
+        }
+        const created = { id: crypto.randomUUID(), key: body.key, name: body.name, client_name: body.client_name ?? '' }
+        if (setup) saveSetup({ projects: [...(setup.projects ?? []), created] })
+        else projectStore.push({ ...created, settings: structuredClone(defaultSettings) })
+        return HttpResponse.json(created, { status: 201 })
       }),
       http.get('/api/projects/:key/', ({ params }) => {
         const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
@@ -363,6 +422,9 @@ export const backendHandlers = [
       http.get('/api/invites/', () => HttpResponse.json(inviteStore)),
       http.post('/api/invites/', async ({ request }) => {
         const body = (await request.json()) as { email: string; role: string }
+        if (memberStore.some((m) => m.email === body.email)) {
+          return HttpResponse.json({ detail: 'That person is already a member.', code: 'invalid' }, { status: 400 })
+        }
         const created = {
           id: crypto.randomUUID(),
           email: body.email,

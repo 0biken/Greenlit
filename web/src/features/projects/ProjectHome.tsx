@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { recordPath } from '../../app/recordPath'
 import { PageTitle } from '../../design/PageTitle'
 import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
@@ -28,6 +28,8 @@ const OPEN_ORDER: OpenWorkRow['kind'][] = ['retest_failed', 'needs_retest', 'unf
 export function ProjectHome() {
   const { projectKey = '' } = useParams()
   const key = projectKey.toUpperCase()
+  // Arriving from the last step of setup.
+  const justSetUp = Boolean((useLocation().state as { ready?: boolean } | null)?.ready)
   const projects = useProjects()
   const summary = useProjectSummary(key)
   const metrics = useProjectMetrics(key)
@@ -69,7 +71,7 @@ export function ProjectHome() {
       <ProjectNav projectKey={projectKey} />
 
       {s.is_new ? (
-        <FirstVisit projectKey={s.key} />
+        <FirstVisit projectKey={s.key} readyName={justSetUp ? s.name : undefined} />
       ) : (
         <>
           {s.release ? <ReleaseStrip projectKey={s.key} release={s.release} /> : null}
@@ -242,11 +244,11 @@ function Count({ label, value }: { label: string; value: number | string }) {
   )
 }
 
-function FirstVisit({ projectKey }: { projectKey: string }) {
+function FirstVisit({ projectKey, readyName }: { projectKey: string; readyName?: string }) {
   const base = `/${projectKey.toLowerCase()}`
   return (
     <EmptyState
-      title="Start with a PRD, screenshots, or a test plan."
+      title={readyName ? `${readyName} is ready.` : 'Start with a PRD, screenshots, or a test plan.'}
       art="draft"
       actions={
         <>
@@ -262,8 +264,9 @@ function FirstVisit({ projectKey }: { projectKey: string }) {
         </>
       }
     >
-      This project has no records yet. Greenlit drafts requirements and test cases from what you add, and you
-      review every draft before it counts.
+      {readyName
+        ? 'Add a PRD and Greenlit will draft the first requirements for you to review.'
+        : 'This project has no records yet. Greenlit drafts requirements and test cases from what you add, and you review every draft before it counts.'}
     </EmptyState>
   )
 }

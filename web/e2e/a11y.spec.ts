@@ -19,6 +19,8 @@ const DEMO_ROUTES = [
   '/reset-password',
   '/two-step/setup',
   '/welcome',
+  '/welcome/project',
+  '/welcome/team',
   '/shared/sample-token',
   '/hube/sources',
   '/hube/sources/40000000-0000-4000-8000-000000000001',
@@ -51,6 +53,9 @@ const DEMO_ROUTES = [
   '/staff/orgs',
 ]
 
+// Guided setup is only for a new account, partway through.
+const SETTING_UP = { org: { slug: 'acme-studio', name: 'Acme Studio' }, mfa: true }
+
 const SIGNED_OUT = new Set(['/', '/sign-in', '/sign-up', '/reset-password'])
 
 for (const route of DEMO_ROUTES) {
@@ -62,6 +67,12 @@ for (const route of DEMO_ROUTES) {
     }
     if (route.startsWith('/staff')) {
       await page.addInitScript(() => localStorage.setItem('greenlit.mock.staff', '1'))
+    }
+    if (route.startsWith('/welcome')) {
+      await page.addInitScript((state) => {
+        localStorage.setItem('greenlit.mock.setup', state)
+        localStorage.setItem('greenlit.setup', 'acme-studio')
+      }, JSON.stringify(route === '/welcome' ? {} : SETTING_UP))
     }
     // Without this, a page with no sample data passes on the strength of its error message.
     const broken: string[] = []

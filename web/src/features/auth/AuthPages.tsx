@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { renderSVG } from 'uqr'
-import { auth, authError, type AuthResult } from '../../api/client'
-import { keys } from '../../api/queries'
+import { auth, authError, getCurrentOrg, type AuthResult } from '../../api/client'
+import { keys, useMe } from '../../api/queries'
 import { Button } from '../../design/Button'
+import { SetupLayout } from '../orgs/SetupLayout'
+import { SetupPreview } from '../orgs/SetupPreview'
+import { isSettingUp, SETUP_PROJECT } from '../orgs/setupSteps'
 import { AuthLayout, Field, FormError } from './AuthLayout'
 import { GoogleButton, OrDivider } from './GoogleButton'
 import { safeNext, sessionKey, useGoNext, useSession } from './session'
@@ -338,6 +341,10 @@ export function EnrolTotp() {
   const navigate = useNavigate()
   const goNext = useGoNext()
   const [params] = useSearchParams()
+  const me = useMe()
+  // Step 2 of guided setup for someone who just made an organisation; a page of its own otherwise.
+  const [settingUp] = useState(() => isSettingUp(getCurrentOrg() ?? ''))
+  const next = settingUp ? SETUP_PROJECT : safeNext(params.get('next'))
   const [setup, setSetup] = useState<{ secret: string; url: string } | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [codes, setCodes] = useState<string[] | null>(null)
@@ -349,11 +356,11 @@ export function EnrolTotp() {
         const secret = r.meta.secret as string | undefined
         const url = r.meta.totp_url as string | undefined
         if (secret && url) setSetup({ secret, url })
-        else if (r.status === 200) navigate(safeNext(params.get('next')), { replace: true }) // already enrolled
+        else if (r.status === 200) navigate(next, { replace: true }) // already enrolled
         else setLoadFailed(true)
       })
       .catch(() => setLoadFailed(true))
-  }, [navigate, params])
+  }, [navigate, next])
 
   const qr = useMemo(() => (setup ? renderSVG(setup.url, { border: 0 }) : ''), [setup])
 
@@ -369,12 +376,31 @@ export function EnrolTotp() {
     }
   }
 
-  if (codes) {
+  const frame = (title: string, lead: string, children: ReactNode) => {
+    if (!settingUp) {
+      return (
+        <AuthLayout title={title} lead={lead}>
+          {children}
+        </AuthLayout>
+      )
+    }
+    const orgName = me.data?.memberships.find((m) => m.organisation.slug === getCurrentOrg())?.organisation.name
     return (
-      <AuthLayout
-        title="Save your recovery codes"
-        lead="Each code works once, if you lose your phone. This is the only time they are shown."
+      <SetupLayout
+        step={2}
+        title={title}
+        lead={lead}
+        preview={<SetupPreview personName={me.data?.name ?? ''} orgName={orgName ?? ''} />}
       >
+        {children}
+      </SetupLayout>
+    )
+  }
+
+  if (codes) {
+    return frame(
+      'Save your recovery codes',
+      'Each code works once, if you lose your phone. This is the only time they are shown.',
         <div className="auth-form">
           <div className="codes" aria-label="Recovery codes">
             {codes.map((c) => (
@@ -384,11 +410,10 @@ export function EnrolTotp() {
           <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(codes.join('\n'))}>
             Copy codes
           </Button>
-          <Button variant="primary" onClick={() => goNext(safeNext(params.get('next')))}>
+          <Button variant="primary" onClick={() => goNext(next)}>
             I've saved them, continue
           </Button>
-        </div>
-      </AuthLayout>
+        </div>,
     )
   }
 
@@ -397,11 +422,10 @@ export function EnrolTotp() {
     (result.flows.some((f) => f.id === 'reauthenticate' || f.id === 'mfa_reauthenticate') ||
       result.errors.some((e) => e.code === 'reauthenticate'))
 
-  return (
-    <AuthLayout
-      title={'Set up two\u2011step verification'} // a hyphen that never ends a line
-      lead="Owners, admins and Greenlit staff need an authenticator app before they can carry on. Scan the code, then enter the 6 digits it shows."
-    >
+  return frame(
+    'Set up two\u2011step verification', // a hyphen that never ends a line
+    'Owners, admins and Greenlit staff need an authenticator app before they can carry on. Scan the code, then enter the 6 digits it shows.',
+    <>
       {loadFailed ? (
         <FormError message="Couldn't start the setup. Sign in again and retry." />
       ) : !setup ? (
@@ -415,7 +439,7 @@ export function EnrolTotp() {
           <FormError message={formError} />
           {needsReauth ? (
             <Link
-              to={`/sign-in?next=${encodeURIComponent(`/two-step/setup?next=${encodeURIComponent(safeNext(params.get('next')))}`)}`}
+              to={`/sign-in?next=${encodeURIComponent(`/two-step/setup?next=${encodeURIComponent(next)}`)}`}
               className="btn btn-secondary"
             >
               Sign in again to continue
@@ -435,6 +459,6 @@ export function EnrolTotp() {
           </Button>
         </form>
       )}
-    </AuthLayout>
+    </>,
   )
 }

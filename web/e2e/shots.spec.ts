@@ -15,7 +15,10 @@ mkdirSync(OUT, { recursive: true })
 const WIDTHS = [375, 768, 1280] as const
 const THEMES = ['light', 'dark'] as const
 
-type Screen = { name: string; url: string; signedOut?: boolean; staff?: boolean }
+// A new account partway through guided setup.
+const SETTING_UP = { org: { slug: 'acme-studio', name: 'Acme Studio' }, mfa: true }
+
+type Screen = { name: string; url: string; signedOut?: boolean; staff?: boolean; setup?: object }
 
 const SCREENS: Screen[] = [
   { name: 'landing', url: '/', signedOut: true },
@@ -31,7 +34,9 @@ const SCREENS: Screen[] = [
   { name: 'settings-ai', url: '/settings/ai' },
   { name: 'settings-trash', url: '/settings/trash' },
   { name: 'two-step', url: '/two-step/setup' },
-  { name: 'welcome', url: '/welcome' },
+  { name: 'welcome', url: '/welcome', setup: {} },
+  { name: 'setup-project', url: '/welcome/project', setup: SETTING_UP },
+  { name: 'setup-team', url: '/welcome/team', setup: SETTING_UP },
   { name: 'beta', url: '/beta', signedOut: true },
   { name: 'privacy', url: '/privacy', signedOut: true },
   { name: 'terms', url: '/terms', signedOut: true },
@@ -154,6 +159,12 @@ for (const screen of SCREENS) {
         await page.setViewportSize({ width, height: 900 })
         await prepare(page, theme, !!screen.signedOut, screen.name)
         if (screen.staff) await page.addInitScript(() => localStorage.setItem('greenlit.mock.staff', '1'))
+        if (screen.setup) {
+          await page.addInitScript((state) => {
+            localStorage.setItem('greenlit.mock.setup', state)
+            localStorage.setItem('greenlit.setup', 'acme-studio')
+          }, JSON.stringify(screen.setup))
+        }
         await page.goto(screen.url)
         await settle(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

@@ -2,7 +2,10 @@ import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, useRouteError } from 'react-router'
 import { ErrorState, SkeletonRows } from '../design/states'
 import { EnrolTotp, RequestReset, ResetPassword, SignIn, SignUp, TwoStep, VerifyEmail } from '../features/auth/AuthPages'
-import { AcceptInvite, Welcome } from '../features/orgs/OrgPages'
+import { AcceptInvite } from '../features/orgs/AcceptInvite'
+import { SetupProject } from '../features/orgs/SetupProject'
+import { SetupTeam } from '../features/orgs/SetupTeam'
+import { Welcome } from '../features/orgs/Welcome'
 import { NotFound } from '../features/NotFound'
 import { AppShell } from './AppShell'
 import { Gate, SignedInOnly } from './Gate'
@@ -86,6 +89,8 @@ export const router = createBrowserRouter([
   { path: '/reset-password/:key', element: <ResetPassword /> },
   { path: '/two-step/setup', element: <SignedInOnly><EnrolTotp /></SignedInOnly> },
   { path: '/welcome', element: <SignedInOnly><Welcome /></SignedInOnly> },
+  { path: '/welcome/project', element: <Gate><SetupProject /></Gate> },
+  { path: '/welcome/team', element: <Gate><SetupTeam /></Gate> },
   { path: '/invite/:token', element: <SignedInOnly><AcceptInvite /></SignedInOnly> },
   {
     path: '/staff',
