@@ -47,6 +47,42 @@ export function useStartOrgExport() {
   })
 }
 
+export type OrgIdentity = components['schemas']['CurrentOrganisation']
+
+/** The organisation's logo and your own photo in it. Their links last 15 minutes. */
+export const useOrgIdentity = () =>
+  useQuery({
+    queryKey: keys.orgIdentity(),
+    queryFn: () => api<OrgIdentity>('/api/org/'),
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
+  })
+
+/** Save or remove the organisation's logo, or your own photo. */
+export function usePicture(which: 'logo' | 'photo') {
+  const client = useQueryClient()
+  const path = which === 'logo' ? '/api/org/logo/' : '/api/org/my-photo/'
+  const field = which === 'logo' ? 'logo_url' : 'photo_url'
+
+  function show(url: string | null) {
+    client.setQueryData<OrgIdentity>(keys.orgIdentity(), (old) => old && { ...old, [field]: url })
+    if (which === 'photo') void client.invalidateQueries({ queryKey: keys.members() })
+  }
+
+  return {
+    async save(file: File) {
+      const body = new FormData()
+      body.append('image', file)
+      const saved = await api<Record<typeof field, string>>(path, { method: 'PUT', body })
+      show(saved[field])
+    },
+    async remove() {
+      await api(path, { method: 'DELETE' })
+      show(null)
+    },
+  }
+}
+
 export type Member = components['schemas']['Member']
 
 export const useMembers = () => useQuery({ queryKey: keys.members(), queryFn: () => api<Member[]>('/api/members/') })

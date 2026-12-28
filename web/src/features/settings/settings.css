@@ -72,6 +72,8 @@
   flex-wrap: wrap;
 }
 .settings-member-info {
+  /* Takes the free space, so names line up; wide enough to push the actions below on phones. */
+  flex: 1 1 150px;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;

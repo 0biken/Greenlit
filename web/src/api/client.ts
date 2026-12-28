@@ -63,6 +63,7 @@ export function ensureCsrf() {
 
 type Options = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  /** Sent as JSON, except a FormData (a picture), which is sent as it is. */
   body?: unknown
   /** Send without the X-Org header (sign-in, /api/me/, creating an organisation). */
   noOrg?: boolean
@@ -74,12 +75,14 @@ async function send(url: string, { method = 'GET', body, noOrg, signal }: Option
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = csrfToken()
   if (token) headers['X-CSRFToken'] = token
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // The browser writes a form's Content-Type itself, because it names the boundary.
+  const form = body instanceof FormData
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (!noOrg && currentOrg) headers['X-Org'] = currentOrg
   return fetch(url, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
     signal,
   })

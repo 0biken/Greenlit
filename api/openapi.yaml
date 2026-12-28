@@ -608,6 +608,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrgExport'
           description: ''
+  /api/org/logo/:
+    put:
+      operationId: org_logo_update
+      description: 'PUT: set or replace the organisation''s logo. DELETE: remove it.'
+      tags:
+      - org
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PictureUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logo'
+          description: ''
+    delete:
+      operationId: org_logo_destroy
+      description: 'PUT: set or replace the organisation''s logo. DELETE: remove it.'
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/org/my-photo/:
+    put:
+      operationId: org_my_photo_update
+      description: 'PUT: set or replace your own photo in this organisation. DELETE:
+        remove it.'
+      tags:
+      - org
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PictureUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Photo'
+          description: ''
+    delete:
+      operationId: org_my_photo_destroy
+      description: 'PUT: set or replace your own photo in this organisation. DELETE:
+        remove it.'
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/orgs/:
     post:
       operationId: orgs_create
@@ -5653,9 +5717,19 @@ components:
           type: string
         role:
           type: string
+        logo_url:
+          type: string
+          nullable: true
+          description: A link valid for 15 minutes
+        photo_url:
+          type: string
+          nullable: true
+          description: The caller's own photo here
       required:
       - id
+      - logo_url
       - name
+      - photo_url
       - role
       - slug
     Decision:
@@ -6582,6 +6656,14 @@ components:
       - plan_no
       - stale
       - title
+    Logo:
+      type: object
+      properties:
+        logo_url:
+          type: string
+          description: A link valid for 15 minutes
+      required:
+      - logo_url
     Me:
       type: object
       properties:
@@ -6641,10 +6723,15 @@ components:
           type: boolean
           nullable: true
           readOnly: true
+        photo_url:
+          type: string
+          nullable: true
+          readOnly: true
       required:
       - email
       - email_delivery_blocked
       - name
+      - photo_url
       - role
       - status
       - user_id
@@ -7026,6 +7113,23 @@ components:
       required:
       - id
       - name
+    Photo:
+      type: object
+      properties:
+        photo_url:
+          type: string
+          description: A link valid for 15 minutes
+      required:
+      - photo_url
+    PictureUpload:
+      type: object
+      properties:
+        image:
+          type: string
+          format: uri
+          description: PNG, JPEG or WebP, up to 5 MB
+      required:
+      - image
     PlanActions:
       type: object
       properties:

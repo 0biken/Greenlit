@@ -28,6 +28,12 @@ form-action 'self' https://accounts.google.com; object-src 'none'
 
 `<storage>` is the object storage address: browsers upload to it and show evidence from it (docs/files.md). Do not add `'unsafe-inline'` or `'unsafe-eval'`. If the app and the API are on different origins, `connect-src` must name the API origin, and that origin must be in `CSRF_TRUSTED_ORIGINS`.
 
+## What search engines may list
+
+`robots.txt` keeps crawlers out of `/staff`, `/admin` and `/api`. Shared reports and invitations are different: their address is the secret, so `web/vercel.json` sends `X-Robots-Tag: noindex` for them and `robots.txt` leaves them out on purpose. A crawler told to stay away never sees `noindex`, and may still list the address.
+
+Public pages are listed once in `web/src/app/publicPages.ts`. A new one also needs a rewrite in `web/vercel.json` and a line in `web/public/sitemap.xml`; `pnpm check:public` fails after a build until all of them agree.
+
 ## CSRF
 
 State-changing API calls (anything but GET) need the token. The app calls `GET /api/csrf/` once, which sets the `csrftoken` cookie and returns the token, then sends it back in an `X-CSRFToken` header. A request without it is refused with 403 "CSRF Failed". `tests/security` checks this for every non-GET endpoint it finds, so a new endpoint cannot skip it.

@@ -43,7 +43,15 @@ from apps.runs.models import CaseResult
 from apps.runs.services import create_release, start_run
 from apps.sources import parsing as source_parsing
 from apps.sources import services as sources
-from tests.support import HANDLED, api_endpoints, declared, methods_of, stored_file, url_for
+from tests.support import (
+    HANDLED,
+    api_endpoints,
+    declared,
+    methods_of,
+    picture_form,
+    stored_file,
+    url_for,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -135,6 +143,10 @@ SAMPLES = {
         "post",
     ): lambda ctx: {"file_ids": [ctx["file_id"]]},
     ("api/org/export/", "post"): lambda ctx: {},
+    ("api/org/logo/", "put"): lambda ctx: picture_form(),
+    ("api/org/logo/", "delete"): lambda ctx: {},
+    ("api/org/my-photo/", "put"): lambda ctx: picture_form(),
+    ("api/org/my-photo/", "delete"): lambda ctx: {},
     ("api/trash/restore/", "post"): lambda ctx: {
         "kind": "defect",
         "id": ctx["fresh_deleted_defect"](),
@@ -288,7 +300,9 @@ def call(client: Client, route: str, method: str, org_slug: str | None, ctx: dic
     # A call that uses up its target gets a fresh one, without changing the route's other methods.
     params.update(ctx.get("method_params", {}).get((route, method), {}))
     params = {k: v() if callable(v) else v for k, v in params.items()}
-    if body is not None:
+    if isinstance(body, tuple):  # a form with a file, already encoded
+        kwargs.update(data=body[0], content_type=body[1])
+    elif body is not None:
         kwargs.update(data=body, content_type="application/json")
     return getattr(client, method)(url_for(route, params), **kwargs)
 

@@ -15,6 +15,7 @@ from apps.core.mfa import needs_staff_mfa, roles_requiring_mfa, user_has_mfa
 from apps.core.models import Membership, Organisation
 from apps.core.policy import Action, AuthenticatedOnly, Public, requires
 from apps.core.tenancy import scoped
+from apps.files import identity
 from apps.staff.policy import staff_roles_for
 
 
@@ -141,6 +142,8 @@ def me(request):
 
 class CurrentOrganisationSerializer(OrganisationSummarySerializer):
     role = serializers.CharField()
+    logo_url = serializers.CharField(allow_null=True, help_text="A link valid for 15 minutes")
+    photo_url = serializers.CharField(allow_null=True, help_text="The caller's own photo here")
 
 
 @extend_schema(responses=CurrentOrganisationSerializer)
@@ -151,7 +154,14 @@ def current_organisation(request):
     org, membership = request._request.org, request._request.membership
     return Response(
         CurrentOrganisationSerializer(
-            {"id": org.pk, "slug": org.slug, "name": org.name, "role": membership.role}
+            {
+                "id": org.pk,
+                "slug": org.slug,
+                "name": org.name,
+                "role": membership.role,
+                "logo_url": identity.logo_url(org.pk),
+                "photo_url": identity.photo_urls([request.user.pk]).get(request.user.pk),
+            }
         ).data
     )
 

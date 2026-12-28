@@ -13,6 +13,7 @@ from apps.core import services
 from apps.core.models import Membership, MembershipStatus, Project, ProjectMember, Role
 from apps.core.policy import Action, AuthenticatedOnly, project_or_404, requires, visible_projects
 from apps.core.project_settings import project_settings
+from apps.files import identity
 
 
 def _run(fn, *args, **kwargs):
@@ -162,11 +163,15 @@ class MemberSerializer(serializers.Serializer):
     role = serializers.CharField()
     status = serializers.CharField()
     email_delivery_blocked = serializers.SerializerMethodField(allow_null=True)
+    photo_url = serializers.SerializerMethodField(allow_null=True)
 
     def get_email_delivery_blocked(self, membership) -> bool | None:
         if not self.context.get("can_manage_members"):
             return None
         return membership.user.notification_email_undeliverable
+
+    def get_photo_url(self, membership) -> str | None:
+        return self.context["photos"].get(membership.user_id)
 
 
 class RoleChangeSerializer(serializers.Serializer):
@@ -184,9 +189,11 @@ def members(request):
         .order_by("created_at")
     )
     can_manage_members = request._request.membership.role in {Role.OWNER, Role.ADMIN}
-    return Response(
-        MemberSerializer(rows, many=True, context={"can_manage_members": can_manage_members}).data
-    )
+    context = {
+        "can_manage_members": can_manage_members,
+        "photos": identity.photo_urls(m.user_id for m in rows),
+    }
+    return Response(MemberSerializer(rows, many=True, context=context).data)
 
 
 @extend_schema(request=RoleChangeSerializer, responses={200: MemberSerializer, 204: None})
@@ -201,7 +208,8 @@ def member_detail(request, user_id: UUID):
     body = RoleChangeSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     changed = _run(services.change_role, actor, user_id, body.validated_data["role"])
-    return Response(MemberSerializer(changed).data)
+    context = {"photos": identity.photo_urls([changed.user_id])}
+    return Response(MemberSerializer(changed, context=context).data)
 
 
 # --- Projects ------------------------------------------------------------------------------
