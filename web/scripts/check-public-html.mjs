@@ -54,7 +54,7 @@ for (const claim of ['offers', 'aggregateRating', 'review']) check(!(claim in ab
 const sitemap = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 check(sitemap.join() === [`${SITE}/`, ...PAGES.map((p) => `${SITE}/${p}`)].join(), `sitemap.xml lists ${sitemap}`)
 
-const robots = read('robots.txt')
+const robots = read('robots.txt').replaceAll('\r', '') // a Windows checkout ends lines with both
 for (const area of ['/staff', '/admin', '/api']) check(robots.includes(`Disallow: ${area}\n`), `robots.txt allows ${area}`)
 // A crawler told to stay out never sees "noindex", and can still list the address itself.
 for (const area of ['/shared', '/invite']) check(!robots.includes(area), `robots.txt hides the noindex on ${area}`)
