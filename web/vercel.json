@@ -3,6 +3,7 @@
   "framework": "vite",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
+  "redirects": [{ "source": "/admin", "destination": "/admin/", "permanent": false }],
   "rewrites": [
     {
       "source": "/api/(.*)",
