@@ -1,13 +1,14 @@
 import react from '@vitejs/plugin-react'
 import { msw } from 'msw/vite'
 import { defineConfig } from 'vite'
+import { publicHtml } from './scripts/public-html.ts'
 
 const API = process.env.API_ORIGIN ?? 'http://localhost:8000'
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   // The mock worker is served in development only; builds never ship it.
-  plugins: [react(), ...(command === 'serve' ? [msw({ mode: 'worker-only' })] : [])],
+  plugins: [react(), publicHtml(), ...(command === 'serve' ? [msw({ mode: 'worker-only' })] : [])],
   build: {
     rolldownOptions: {
       output: {

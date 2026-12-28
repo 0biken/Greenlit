@@ -24,27 +24,27 @@ export function StaffAiPage() {
   return (
     <div>
       <PageHeader
-        title="AI spend & kill switch"
-        subtitle="Protect unit economics ($1.50–$2.00/org starter target) and manage allowances."
+        title="AI spend"
+        subtitle="What each organisation's AI drafting costs, and its limits. The aim is $1.50 to $2.00 a month for a Starter organisation."
       />
 
       {orgs.isPending ? (
         <SkeletonRows rows={4} />
       ) : orgs.isError ? (
-        <ErrorState message="Couldn't load AI spend leaderboard." onRetry={() => orgs.refetch()} />
+        <ErrorState message="Couldn't load AI spend." onRetry={() => orgs.refetch()} />
       ) : sortedOrgs.length === 0 ? (
         <EmptyState title="No organisations found." art="waiting" />
       ) : (
         <div className="staff-split">
           <div className="staff-table-wrap">
             <table className="staff-table">
-              <caption className="sr-only">Organisations sorted by month-to-date AI spend</caption>
+              <caption className="sr-only">Organisations, highest AI spend this month first</caption>
               <thead>
                 <tr>
                   <th>Organisation</th>
-                  <th>MTD USD</th>
-                  <th>Calls (Failed)</th>
-                  <th>AI Status</th>
+                  <th>This month</th>
+                  <th>Calls</th>
+                  <th>AI drafting</th>
                 </tr>
               </thead>
               <tbody>
@@ -59,17 +59,24 @@ export function StaffAiPage() {
                       }}
                       onClick={() => setSelectedId(o.id)}
                     >
-                      <td>
-                        <strong>{o.name}</strong>
+                      <td data-label="Organisation">
+                        <button
+                          type="button"
+                          className="staff-choose"
+                          aria-pressed={active}
+                          onClick={() => setSelectedId(o.id)}
+                        >
+                          {o.name}
+                        </button>
                         <div className="mono caption">/{o.slug}</div>
                       </td>
-                      <td className="mono">{formatUsd(o.mtd_cost_usd)}</td>
-                      <td className="mono">
-                        {o.mtd_calls} ({o.mtd_failed_calls})
+                      <td data-label="This month" className="mono">{formatUsd(o.mtd_cost_usd)}</td>
+                      <td data-label="Calls" className="mono">
+                        {o.mtd_calls} ({o.mtd_failed_calls} failed)
                       </td>
-                      <td>
+                      <td data-label="AI drafting">
                         <span className={o.ai_enabled ? 'chip chip-pass' : 'chip chip-fail'}>
-                          {o.ai_enabled ? 'Enabled' : 'Killed'}
+                          {o.ai_enabled ? 'On' : 'Off'}
                         </span>
                       </td>
                     </tr>
@@ -90,7 +97,7 @@ function AiControlsLoader({ orgId, canEdit }: { orgId: string; canEdit: boolean 
   const controls = useStaffAiControls(orgId)
   if (controls.isPending) return <SkeletonRows rows={3} />
   if (controls.isError || !controls.data) {
-    return <ErrorState message="Couldn't load org AI controls." onRetry={() => controls.refetch()} />
+    return <ErrorState message="Couldn't load this organisation's AI settings." onRetry={() => controls.refetch()} />
   }
   return (
     <AiControlsPanel
@@ -142,50 +149,50 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
           {data.name} <span className="mono faint">/{data.slug}</span>
         </h3>
         <p className="caption mono" style={{ margin: '4px 0 0' }}>
-          {data.used_credits} credits used · {formatUsd(data.mtd_cost_usd)} MTD
+          {data.used_credits} credits used · {formatUsd(data.mtd_cost_usd)} this month
         </p>
       </div>
 
       {data.by_feature.length > 0 ? (
         <div className="staff-table-wrap">
           <table className="staff-table">
-            <caption className="sr-only">Per-feature AI call and spend breakdown</caption>
+            <caption className="sr-only">AI calls and spend by feature</caption>
             <thead>
               <tr>
                 <th>Feature</th>
                 <th>Calls</th>
-                <th>Fail</th>
-                <th>USD</th>
+                <th>Failed</th>
+                <th>Spend</th>
               </tr>
             </thead>
             <tbody>
               {data.by_feature.map((f) => (
                 <tr key={f.feature}>
-                  <td className="mono">{f.feature}</td>
-                  <td className="mono">{f.calls}</td>
-                  <td className="mono">{f.failed}</td>
-                  <td className="mono">{formatUsd(f.cost_usd)}</td>
+                  <td data-label="Feature" className="mono">{f.feature}</td>
+                  <td data-label="Calls" className="mono">{f.calls}</td>
+                  <td data-label="Failed" className="mono">{f.failed}</td>
+                  <td data-label="Spend" className="mono">{formatUsd(f.cost_usd)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <p className="caption">No billable AI calls recorded this month.</p>
+        <p className="caption">No paid AI calls this month.</p>
       )}
 
       {canEdit ? (
         <form className="staff-form" onSubmit={submit}>
           <MutationError error={update.error} />
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <label className="staff-check">
             <Checkbox
               checked={aiEnabled}
               onChange={(e) => setAiEnabled(e.target.checked)}
             />
-            <span>AI drafting enabled (uncheck for immediate kill switch)</span>
+            <span>Allow AI drafting. Turning this off stops it at once.</span>
           </label>
           <div className="staff-field">
-            <label htmlFor="ai-allowance-input">Monthly credit allowance (0 = default)</label>
+            <label htmlFor="ai-allowance-input">Monthly AI credits (0 for the default)</label>
             <input
               id="ai-allowance-input"
               type="number"
@@ -198,7 +205,7 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
           <ReasonField id="ai-controls-reason" value={reason} onChange={setReason} />
           <div className="staff-actions-row">
             <Button type="submit" variant={aiEnabled ? 'primary' : 'danger'} disabled={update.isPending}>
-              {update.isPending ? 'Applying...' : aiEnabled ? 'Save AI controls' : 'Enforce AI kill switch'}
+              {update.isPending ? 'Saving…' : aiEnabled ? 'Save changes' : 'Turn off AI drafting'}
             </Button>
           </div>
         </form>
@@ -207,16 +214,16 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
       <Dialog
         open={confirmKillOpen}
         onOpenChange={setConfirmKillOpen}
-        title={`Confirm AI kill switch for /${data.slug}`}
+        title={`Turn off AI drafting for ${data.name}?`}
         size="sm"
       >
         <div className="staff-form">
           <MutationError error={update.error} />
           <p>
-            Disabling AI will immediately block all new and cached AI drafting jobs for{' '}
-            <strong>{data.name}</strong>. Existing manual QA workflows continue normally.
+            <strong>{data.name}</strong> can't draft anything with AI until you turn it back on. Everything else keeps
+            working.
           </p>
-          <p className="caption mono">Reason: {reason.trim()}</p>
+          <p className="caption">Reason: {reason.trim()}</p>
           <div className="staff-actions-row">
             <Button variant="quiet" onClick={() => setConfirmKillOpen(false)}>
               Cancel
@@ -226,7 +233,7 @@ function AiControlsPanel({ data, canEdit }: { data: StaffAiControls; canEdit: bo
               disabled={update.isPending}
               onClick={() => applyUpdate(true)}
             >
-              {update.isPending ? 'Disabling...' : 'Confirm kill switch'}
+              {update.isPending ? 'Turning off…' : 'Turn off AI drafting'}
             </Button>
           </div>
         </div>

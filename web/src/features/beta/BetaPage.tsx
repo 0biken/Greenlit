@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { PUBLIC_PAGES } from '../../app/publicPages'
 import { Logo } from '../../design/Logo'
 import { LandingFooter } from '../landing/LandingFooter'
 import { usePageMeta } from '../landing/usePageMeta'
@@ -6,10 +7,6 @@ import '../landing/landing.css'
 import { BetaForm } from './BetaForm'
 import './beta.css'
 import { Photo } from './Photo'
-
-const TITLE = 'Apply for the beta · Greenlit'
-const DESCRIPTION =
-  'Greenlit is opening a private beta for product teams that ship their own software. Bring a real release and run it from requirement to sign-off.'
 
 // A real sequence, so it is numbered. No price, length or number of places: none is decided.
 const STEPS = [
@@ -64,7 +61,7 @@ const FEATURES = [
 // The public page at /beta. It borrows the landing page's canvas and type, and leads with
 // photographs. They are stock: nothing here calls the people in them customers or staff.
 export default function BetaPage() {
-  usePageMeta(TITLE, DESCRIPTION)
+  usePageMeta(PUBLIC_PAGES.beta)
   return (
     <div className="landing beta">
       <a className="landing-skip" href="#beta-main">

@@ -313,14 +313,14 @@ Partial AP items and review notes left for after beta. AP-01 to AP-24 are otherw
 - [x] **UI-2.3** Legal pages match the facts, with a cookies page.
 - [x] **UI-3.1** Beta applications API for staff.
 - [x] **UI-3.2** Beta applications page.
-- [ ] **UI-3.3** Admin Portal in plain words, readable on a phone.
+- [x] **UI-3.3** Admin Portal in plain words, readable on a phone.
 - [x] **UI-4.1** Guided setup that survives leaving and coming back.
 - [x] **UI-4.2** Live preview beside the setup form.
 - [x] **UI-5** Tab indicator, copy tick and row removal motion.
 - [x] **UI-6.1** Logo and photo storage rules.
 - [x] **UI-6.2** Logo and photo endpoints.
 - [x] **UI-6.3** Logo and photo in the interface.
-- [ ] **UI-7** Page descriptions, social preview, sitemap and robots.txt.
+- [x] **UI-7** Page descriptions, social preview, sitemap and robots.txt.
 
 ## Later (not v1)
 

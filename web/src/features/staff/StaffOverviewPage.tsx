@@ -9,6 +9,8 @@ import { MutationError, ReasonField, StatusBanner } from './StaffControls'
 import { useStaff } from './staffContext'
 import { formatDate, formatUsd } from './staffFormat'
 
+const SEVERITY: Record<string, string> = { critical: 'Urgent', warn: 'Warning', info: 'Note' }
+
 export function StaffOverviewPage() {
   const { canMutate } = useStaff()
   const overview = useStaffOverview()
@@ -25,7 +27,7 @@ export function StaffOverviewPage() {
       onSuccess: () => {
         setDrillReason('')
         setDrillOpen(false)
-        setNotice('Backup restore drill recorded in StaffAuditEvent.')
+        setNotice('Backup test recorded in the audit log.')
       },
     })
   }
@@ -33,12 +35,12 @@ export function StaffOverviewPage() {
   return (
     <div>
       <PageHeader
-        title="Platform overview"
-        subtitle="Cross-tenant operational metrics (zero customer content exposed)."
+        title="Overview"
+        subtitle="How Greenlit is running today. Customer content is never shown here."
         actions={
           canOps ? (
             <Button variant="secondary" onClick={() => setDrillOpen(true)}>
-              Log backup drill
+              Record a backup test
             </Button>
           ) : null
         }
@@ -54,7 +56,7 @@ export function StaffOverviewPage() {
         <>
           <div className="staff-kpi-grid">
             <div className="staff-kpi">
-              <div className="overline">Active orgs</div>
+              <div className="overline">Active organisations</div>
               <div className="staff-kpi-val">{overview.data.active_orgs}</div>
               <div className="caption">
                 {overview.data.suspended_orgs} suspended · {overview.data.deleted_orgs} deleted
@@ -64,73 +66,76 @@ export function StaffOverviewPage() {
               <div className="overline">Beta requests waiting</div>
               <div className="staff-kpi-val">{overview.data.waiting_beta_applications}</div>
               <div className="caption">
-                {canOps ? <Link to="/staff/beta">Review requests</Link> : 'Decided by ops'}
+                {canOps ? <Link to="/staff/beta">Review requests</Link> : 'Decided by operations staff'}
               </div>
             </div>
             <div className="staff-kpi">
-              <div className="overline">MTD AI spend</div>
+              <div className="overline">AI spend this month</div>
               <div className="staff-kpi-val">{formatUsd(overview.data.mtd_ai_cost_usd)}</div>
-              <div className="caption">{overview.data.mtd_ai_calls} billable calls</div>
+              <div className="caption">{overview.data.mtd_ai_calls} paid calls</div>
             </div>
             <div className="staff-kpi">
-              <div className="overline">Dead / failed jobs</div>
+              <div className="overline">Failed jobs</div>
               <div className="staff-kpi-val">{overview.data.dead_jobs}</div>
-              <div className="caption">{overview.data.failed_jobs} retrying</div>
+              <div className="caption">{overview.data.failed_jobs} being retried</div>
             </div>
             <div className="staff-kpi">
-              <div className="overline">Global users</div>
+              <div className="overline">Users</div>
               <div className="staff-kpi-val">{overview.data.total_users}</div>
-              <div className="caption">{overview.data.blocked_email_users} email bounce blocks</div>
+              <div className="caption">{overview.data.blocked_email_users} with email blocked</div>
             </div>
           </div>
 
           <section aria-labelledby="health-h" style={{ marginBottom: 24 }}>
             <h2 id="health-h" className="overline" style={{ marginBottom: 10 }}>
-              Scheduler &amp; operational health
+              Regular checks
             </h2>
             <div className="staff-health-grid">
               <div className="staff-kpi">
-                <div className="overline">Hourly usage rollup</div>
+                <div className="overline">Usage totals (hourly)</div>
                 <div style={{ margin: '6px 0' }}>
                   <span className={overview.data.rollup_stale ? 'chip chip-hold' : 'chip chip-pass'}>
-                    {overview.data.rollup_stale ? 'Stale (> 2h)' : 'Healthy'}
+                    {overview.data.rollup_stale ? 'More than 2 hours late' : 'On time'}
                   </span>
                 </div>
                 <div className="caption mono">{formatDate(overview.data.last_rollup_at)}</div>
               </div>
               <div className="staff-kpi">
-                <div className="overline">Nightly 30-day purge</div>
+                <div className="overline">Permanent deletion (nightly)</div>
                 <div style={{ margin: '6px 0' }}>
                   <span className={overview.data.last_purge_at ? 'chip chip-pass' : 'chip chip-open'}>
-                    {overview.data.last_purge_at ? 'Recorded' : 'No purge runs yet'}
+                    {overview.data.last_purge_at ? 'Has run' : 'Not run yet'}
                   </span>
                 </div>
                 <div className="caption mono">{formatDate(overview.data.last_purge_at)}</div>
               </div>
               <div className="staff-kpi">
-                <div className="overline">Backup restore drill</div>
+                <div className="overline">Backup test</div>
                 <div style={{ margin: '6px 0' }}>
                   <span className={overview.data.last_backup_restore_at ? 'chip chip-pass' : 'chip chip-hold'}>
-                    {overview.data.last_backup_restore_at ? 'Verified' : 'Due'}
+                    {overview.data.last_backup_restore_at ? 'Restored and checked' : 'Due'}
                   </span>
                 </div>
                 <div className="caption mono">{formatDate(overview.data.last_backup_restore_at)}</div>
               </div>
               <div className="staff-kpi">
-                <div className="overline">Security signals (24h)</div>
+                <div className="overline">Blocked access, last 24 hours</div>
                 <div className="staff-kpi-val">
                   {overview.data.cross_org_404_probes_24h + overview.data.login_lockouts_24h}
                 </div>
                 <div className="caption">
-                  {overview.data.cross_org_404_probes_24h} 404 probes · {overview.data.login_lockouts_24h} lockouts ·{' '}
-                  {overview.data.rls_errors_24h} RLS errors
+                  Requests for hidden records: {overview.data.cross_org_404_probes_24h}
+                  <br />
+                  Sign-in lockouts: {overview.data.login_lockouts_24h}
+                  <br />
+                  Blocked data access: {overview.data.rls_errors_24h}
                 </div>
               </div>
               <div className="staff-kpi">
-                <div className="overline">Staff actions (24h)</div>
+                <div className="overline">Staff actions, last 24 hours</div>
                 <div className="staff-kpi-val">{overview.data.staff_actions_24h}</div>
                 <div className="caption">
-                  <Link to="/staff/audit">Inspect StaffAuditEvent</Link>
+                  <Link to="/staff/audit">Open the audit log</Link>
                 </div>
               </div>
             </div>
@@ -138,28 +143,28 @@ export function StaffOverviewPage() {
 
           <section aria-labelledby="ops-alerts-h" style={{ marginBottom: 24 }}>
             <h2 id="ops-alerts-h" className="overline" style={{ marginBottom: 10 }}>
-              Operational &amp; security alerts
+              Needs attention
             </h2>
             {overview.data.operational_alerts.length === 0 ? (
-              <EmptyState title="All operational checks clear." art="clear">
-                No RLS errors, probe spikes, stale schedulers, or overdue backup checks.
+              <EmptyState title="Nothing needs attention." art="clear">
+                No blocked data access, unusual requests, late checks or overdue backup tests.
               </EmptyState>
             ) : (
               <div className="staff-table-wrap">
                 <table className="staff-table">
-                  <caption className="sr-only">Live platform operational and security alerts</caption>
+                  <caption className="sr-only">What needs attention now</caption>
                   <thead>
                     <tr>
                       <th>Severity</th>
-                      <th>Signal</th>
+                      <th>What happened</th>
                       <th>Count</th>
-                      <th>Detail</th>
+                      <th>What to do</th>
                     </tr>
                   </thead>
                   <tbody>
                     {overview.data.operational_alerts.map((al) => (
                       <tr key={al.code}>
-                        <td>
+                        <td data-label="Severity">
                           <span
                             className={
                               al.severity === 'critical'
@@ -169,14 +174,14 @@ export function StaffOverviewPage() {
                                   : 'chip chip-open'
                             }
                           >
-                            {al.severity}
+                            {SEVERITY[al.severity] ?? al.severity}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="What happened">
                           <strong>{al.title}</strong>
                         </td>
-                        <td className="mono">{al.count}</td>
-                        <td className="caption">{al.detail}</td>
+                        <td data-label="Count" className="mono">{al.count}</td>
+                        <td data-label="What to do" className="caption">{al.detail}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -187,41 +192,41 @@ export function StaffOverviewPage() {
 
           <section aria-labelledby="ai-alerts-h">
             <h2 id="ai-alerts-h" className="overline" style={{ marginBottom: 10 }}>
-              AI allowance alerts (&ge; 80% used)
+              Close to their AI limit (80% used or more)
             </h2>
             {overview.data.ai_cap_alerts.length === 0 ? (
-              <EmptyState title="No organisations near their AI cap." art="clear">
-                Hourly rollups will flag any organisation above 80% of its monthly AI credits here.
+              <EmptyState title="No organisation is close to its AI limit." art="clear">
+                Any organisation that uses 80% of its monthly AI credits appears here within the hour.
               </EmptyState>
             ) : (
               <div className="staff-table-wrap">
                 <table className="staff-table">
-                  <caption className="sr-only">Organisations approaching or exceeding AI credit allowance</caption>
+                  <caption className="sr-only">Organisations close to or over their AI credits</caption>
                   <thead>
                     <tr>
                       <th>Organisation</th>
                       <th>Used</th>
                       <th>Allowance</th>
-                      <th>%</th>
+                      <th>Share</th>
                       <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {overview.data.ai_cap_alerts.map((a) => (
                       <tr key={a.org_id}>
-                        <td>
+                        <td data-label="Organisation">
                           <strong>{a.name}</strong> <span className="mono faint">/{a.slug}</span>
                         </td>
-                        <td className="mono">{a.used_credits}</td>
-                        <td className="mono">{a.allowance}</td>
-                        <td>
+                        <td data-label="Used" className="mono">{a.used_credits}</td>
+                        <td data-label="Allowance" className="mono">{a.allowance}</td>
+                        <td data-label="Share">
                           <span className={a.pct_used >= 100 ? 'chip chip-fail' : 'chip chip-hold'}>
                             {a.pct_used}%
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Action">
                           <Link className="btn btn-quiet btn-sm" to={`/staff/ai?org=${a.org_id}`}>
-                            Inspect AI controls
+                            Open AI settings
                           </Link>
                         </td>
                       </tr>
@@ -233,11 +238,11 @@ export function StaffOverviewPage() {
           </section>
         </>
       )}
-      <Dialog open={drillOpen} onOpenChange={setDrillOpen} title="Log PostgreSQL backup restore drill" size="sm">
+      <Dialog open={drillOpen} onOpenChange={setDrillOpen} title="Record a backup test" size="sm">
         <form className="staff-form" onSubmit={submitDrill}>
           <MutationError error={recordDrill.error} />
           <p className="caption">
-            Record the snapshot timestamp, target verification environment, and row-count parity outcome.
+            Say which backup you restored, where, and whether the row counts matched.
           </p>
           <ReasonField id="backup-drill-reason" value={drillReason} onChange={setDrillReason} />
           <div className="staff-actions-row">
@@ -245,7 +250,7 @@ export function StaffOverviewPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={recordDrill.isPending}>
-              {recordDrill.isPending ? 'Recording...' : 'Record verified drill'}
+              {recordDrill.isPending ? 'Recording…' : 'Record backup test'}
             </Button>
           </div>
         </form>

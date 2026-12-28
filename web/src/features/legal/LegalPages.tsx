@@ -1,24 +1,29 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
+import { PUBLIC_PAGES, type PublicPage } from '../../app/publicPages'
 import { PageTitle } from '../../design/PageTitle'
 import { KarmaCredit } from '../../design/KarmaCredit'
 import { Logo } from '../../design/Logo'
+import { usePageMeta } from '../landing/usePageMeta'
 import './legal.css'
 
 const CONTACT = 'hello@karmagroups.tech'
 const Contact = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 
 function LegalLayout({
+  page,
   title,
   updated,
   lead,
   children,
 }: {
+  page: PublicPage
   title: string
   updated: string
   lead: string
   children: ReactNode
 }) {
+  usePageMeta(page)
   return (
     <div className="legal-shell">
       <header className="legal-header">
@@ -74,6 +79,7 @@ function LegalLayout({
 export function PrivacyPage() {
   return (
     <LegalLayout
+      page={PUBLIC_PAGES.privacy}
       title="Privacy Policy"
       updated="December 2026"
       lead="What Greenlit collects, why, who helps us run it, and how to have it deleted. Greenlit is operated by Karma Groups."
@@ -205,6 +211,7 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <LegalLayout
+      page={PUBLIC_PAGES.terms}
       title="Terms of Service"
       updated="December 2026"
       lead="The terms for using Greenlit. Greenlit is operated by Karma Groups."
@@ -266,6 +273,7 @@ export function TermsPage() {
 export function SecurityPage() {
   return (
     <LegalLayout
+      page={PUBLIC_PAGES.security}
       title="Security"
       updated="December 2026"
       lead="How Greenlit keeps organisations apart, protects accounts and files, and limits what AI can do."
@@ -350,6 +358,7 @@ const COOKIES = [
 export function CookiesPage() {
   return (
     <LegalLayout
+      page={PUBLIC_PAGES.cookies}
       title="Cookies"
       updated="December 2026"
       lead="What Greenlit, operated by Karma Groups, stores in your browser. There are no advertising or analytics cookies."

@@ -151,6 +151,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Public pages are readable without JavaScript
+        run: pnpm check:public
       - name: Dependency scan
         run: pnpm audit --audit-level high
 

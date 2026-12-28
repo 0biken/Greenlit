@@ -6,10 +6,11 @@ import { expect as baseExpect, test, type Locator } from '@playwright/test'
 // The dev server compiles each page the first time it is opened, which takes a while in CI.
 const expect = baseExpect.configure({ timeout: 15_000 })
 
+/** Where something is. It has no box for a moment if the page redraws it, so ask until it has. */
 const box = async (locator: Locator) => {
-  const b = await locator.boundingBox()
-  if (!b) throw new Error('not on screen')
-  return b
+  let found: Awaited<ReturnType<Locator['boundingBox']>> = null
+  await expect.poll(async () => (found = await locator.boundingBox()), { message: 'not on screen' }).not.toBeNull()
+  return found!
 }
 
 for (const route of ['/hube/bugs', '/hube/requirements']) {

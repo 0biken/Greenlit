@@ -101,7 +101,7 @@ def _refuse_unless_superadmin_for_staff(actor: User, target: User) -> None:
 
 def set_user_active(actor: User, target: User, *, is_active: bool, reason: str) -> dict:
     if target.pk == actor.pk and not is_active:
-        raise ServiceError("You cannot deactivate your own staff account.")
+        raise ServiceError("You cannot disable your own staff account.")
     _refuse_unless_superadmin_for_staff(actor, target)
     before = {"is_active": target.is_active}
     target.is_active = is_active
