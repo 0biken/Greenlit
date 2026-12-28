@@ -65,9 +65,9 @@ for (const route of ['/privacy', '/terms', '/security', '/cookies']) {
 test('the privacy policy names the services we use', async ({ page }) => {
   await open(page, '/privacy')
   const table = page.getByRole('table')
-  await expect(table).toContainText('Railway')
+  await expect(table).toContainText('Render')
+  await expect(table).not.toContainText('Railway')
   await expect(table).toContainText('Have I Been Pwned')
-  await expect(table).not.toContainText('Render')
   await expect(page.locator('main')).toContainText('operated by Karma Groups')
 })
 
