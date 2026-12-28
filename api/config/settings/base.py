@@ -73,7 +73,8 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # Listed here so it is read before allauth's own copies of the account emails.
+        "DIRS": [BASE_DIR / "apps" / "core" / "email_templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
