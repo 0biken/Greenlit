@@ -1,4 +1,4 @@
-# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + PostgreSQL 16 + Redis + ClamAV).
+# Render Blueprint for Greenlit backend (API + Celery worker + Celery beat + PostgreSQL 18 + Key Value + ClamAV).
 # Pair with Vercel (web/vercel.json) for the React SPA.
 #
 # How PostgreSQL RLS works on Render:
@@ -12,12 +12,14 @@ databases:
   - name: greenlit-db
     databaseName: greenlit
     user: greenlit_owner
-    postgresMajorVersion: "16"
+    postgresMajorVersion: "18"
     plan: basic-256mb
+    region: frankfurt
 
 services:
   - type: web
     name: greenlit-api
+    region: frankfurt
     runtime: docker
     dockerfilePath: ./docker/production/Dockerfile.api
     dockerContext: .
@@ -51,17 +53,17 @@ services:
           property: connectionString
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       - key: CACHE_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       # --- Credentials to fill once in Render dashboard ---
       - key: DJANGO_SECRET_KEY
-        generateValue: true
+        sync: false
       - key: FIELD_ENCRYPTION_KEYS
         sync: false
       - key: POSTGRES_APP_PASSWORD
@@ -76,6 +78,13 @@ services:
       - key: CSRF_TRUSTED_ORIGINS
         sync: false
       - key: FRONTEND_URL
+        sync: false
+      # The frontend host, when its proxy does not forward it (Google sign-in callbacks).
+      - key: PUBLIC_HOST
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: BREVO_API_KEY
         sync: false
@@ -100,6 +109,7 @@ services:
 
   - type: worker
     name: greenlit-worker
+    region: frankfurt
     runtime: docker
     dockerfilePath: ./docker/production/Dockerfile.api
     dockerContext: .
@@ -124,43 +134,83 @@ services:
           property: host
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       - key: CACHE_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       - key: DJANGO_SECRET_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: DJANGO_SECRET_KEY
       - key: FIELD_ENCRYPTION_KEYS
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FIELD_ENCRYPTION_KEYS
       - key: FRONTEND_URL
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FRONTEND_URL
       - key: DATABASE_URL
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: DATABASE_URL
       - key: BREVO_API_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: BREVO_API_KEY
       - key: DEFAULT_FROM_EMAIL
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: DEFAULT_FROM_EMAIL
       - key: GEMINI_API_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: GEMINI_API_KEY
       - key: FILE_STORAGE_BUCKET
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FILE_STORAGE_BUCKET
       - key: FILE_STORAGE_ENDPOINT
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FILE_STORAGE_ENDPOINT
       - key: FILE_STORAGE_REGION
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FILE_STORAGE_REGION
       - key: FILE_STORAGE_ACCESS_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FILE_STORAGE_ACCESS_KEY
       - key: FILE_STORAGE_SECRET_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FILE_STORAGE_SECRET_KEY
       - key: SENTRY_DSN
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: SENTRY_DSN
 
   - type: worker
     name: greenlit-beat
+    region: frankfurt
     runtime: docker
     dockerfilePath: ./docker/production/Dockerfile.api
     dockerContext: .
@@ -170,29 +220,44 @@ services:
         value: config.settings.production
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       - key: CACHE_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: greenlit-redis
           property: connectionString
       - key: DJANGO_SECRET_KEY
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: DJANGO_SECRET_KEY
+      - key: FIELD_ENCRYPTION_KEYS
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: FIELD_ENCRYPTION_KEYS
       - key: DATABASE_URL
-        sync: false
+        fromService:
+          type: web
+          name: greenlit-api
+          envVarKey: DATABASE_URL
 
   # Scans every upload before anyone can download it. Reachable only from the services above. It
   # holds the virus signatures in memory (about 1.5 GB), so a 512 MB plan cannot run it.
   - type: pserv
     name: greenlit-clamav
+    region: frankfurt
     runtime: docker
     dockerfilePath: ./docker/production/Dockerfile.clamav
     dockerContext: .
     plan: standard
 
-  - type: redis
+  - type: keyvalue
     name: greenlit-redis
+    region: frankfurt
     plan: starter
     ipAllowList: []
+    # Celery keeps queued jobs here, so they must never be evicted.
+    maxmemoryPolicy: noeviction
