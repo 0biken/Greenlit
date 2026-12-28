@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Ping /api/health/
         env:
-          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL || 'https://greenlit.karmagroups.tech/api/health/' }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL || 'https://greenlit-api-qz3s.onrender.com/api/health/' }}
         run: |
           curl -fsS --max-time 30 "$HEALTHCHECK_URL"
           echo ""

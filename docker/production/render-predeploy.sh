@@ -34,14 +34,13 @@ with psycopg.connect(owner_url, autocommit=True) as conn:
             cur.execute(
                 sql.SQL(
                     "CREATE ROLE greenlit_app LOGIN PASSWORD {} "
-                    "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+                    "NOCREATEDB NOCREATEROLE"
                 ).format(sql.Literal(app_password))
             )
         else:
             cur.execute(
                 sql.SQL(
-                    "ALTER ROLE greenlit_app WITH LOGIN PASSWORD {} "
-                    "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+                    "ALTER ROLE greenlit_app WITH LOGIN PASSWORD {}"
                 ).format(sql.Literal(app_password))
             )
         cur.execute("SELECT current_database()")
