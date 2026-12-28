@@ -65,7 +65,7 @@ def rerun_staff_job(actor: User, job_id: UUID, *, org_id: UUID, reason: str) -> 
             return None
         previous = job.state
         if not jobs.rerun(job):
-            raise ServiceError("Only a failed or dead job can be re-run.", code="not_rerunnable")
+            raise ServiceError("Only a job that failed can be retried.", code="not_rerunnable")
         job.refresh_from_db()
         result = {
             "id": job.id,

@@ -103,7 +103,7 @@ def onboard_beta_org(
         )
     unknown_flags = set(enabled_module_flags) - set(MODULE_FLAGS)
     if unknown_flags:
-        raise ServiceError(f"Unknown flags: {', '.join(sorted(unknown_flags))}")
+        raise ServiceError(f"Unknown features: {', '.join(sorted(unknown_flags))}")
 
     org_id = uuid.uuid4()
     try:

@@ -12,9 +12,7 @@ from apps.staff.models import BetaStatus, BetaTeamType
 def _validate_reason(value: str) -> str:
     cleaned = value.strip()
     if len(cleaned) < 10:
-        raise serializers.ValidationError(
-            "Provide an operational reason of at least 10 characters."
-        )
+        raise serializers.ValidationError("Give a reason of at least 10 characters.")
     return cleaned
 
 
