@@ -147,7 +147,7 @@ export function PrivacyPage() {
             </thead>
             <tbody>
               <tr>
-                <td>Railway</td>
+                <td>Render</td>
                 <td>Hosting for the Greenlit API</td>
               </tr>
               <tr>

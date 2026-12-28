@@ -4,8 +4,8 @@
 
 | Service Category | Data Processed | Security & Contractual Requirements | Status / Configuration |
 | --- | --- | --- | --- |
-| **API hosting (Railway)** | All API traffic, in transit | TLS in transit; region per `D-007` | Railway: the web app sends API traffic there (`web/vercel.json`) |
-| **Web hosting (Vercel)** | Page requests, and API traffic passed on to Railway | TLS in transit | Vercel (`web/vercel.json`) |
+| **API hosting (Render)** | All API traffic, in transit | TLS in transit; region per `D-007` | Render: the web app sends API traffic there (`web/vercel.json`) |
+| **Web hosting (Vercel)** | Page requests, and API traffic passed on to Render | TLS in transit | Vercel (`web/vercel.json`) |
 | **PostgreSQL, Redis & worker hosting** | All tenant records, account records, audit logs | Encryption at rest, TLS in transit, single chosen region (`D-007`), published SOC 2 / ISO security report | `[Vendor & Region per D-007]` |
 | **Object Storage (S3 / Cloudflare R2)** | Uploaded PRDs, screenshots, videos, QA reports, evidence attachments | Private buckets only, versioning enabled, 15-minute presigned GET/PUT URLs, served as attachments (`nosniff`) | `[Vendor & Region per D-007]` |
 | **AI Model Provider** | Delimited document passages, screenshots, or aggregate release facts submitted for drafting | Business terms **excluding training on customer data**, short/zero data retention (`D-008`) | Google Gemini API. `[confirm the paid API and its non-training terms, D-008]`. Until then the public privacy policy makes no promise about Google's use |
