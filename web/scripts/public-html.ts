@@ -7,7 +7,7 @@ import { PUBLIC_PAGES, SITE, type PublicPage } from '../src/app/publicPages.ts'
 const { landing, ...others } = PUBLIC_PAGES
 const HEAD = '<!-- public page: head -->'
 const BODY = '<!-- public page: body -->'
-const IMAGE_ALT = 'Greenlit: ship with proof. Release QA for teams and agencies.'
+const IMAGE_ALT = 'Greenlit: ship with proof. Every fix retested, every release signed off.'
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
