@@ -31,12 +31,25 @@ async function createOrganisation(name: string) {
 }
 
 /** In the private beta, organisations are made for people: say how to get in. */
-function InviteOnly() {
+function InviteOnly({ account }: { account: Me }) {
   const signOut = useSignOut()
+  const staffDestination = account.needs_staff_mfa
+    ? '/two-step/setup?next=%2Fstaff'
+    : '/staff'
+  const staffLabel = account.needs_staff_mfa
+    ? 'Set up two-step verification for Admin Portal'
+    : 'Open Admin Portal'
+
   return (
     <AuthLayout
-      title="Greenlit is in private beta"
-      lead="If we invited you, open the link in your invitation email. If that link has expired, ask whoever invited you for a new one: applying again won't send one. If you haven't applied yet, apply and we'll email you if the beta fits your team."
+      title={account.is_staff ? 'Welcome to Greenlit' : 'Greenlit is in private beta'}
+      lead={
+        account.is_staff
+          ? account.needs_staff_mfa
+            ? 'Your account has staff access. Set up two-step verification with an authenticator app to open the Admin Portal.'
+            : 'Your account has staff access. Open the Admin Portal to manage organisations and beta requests.'
+          : "If we invited you, open the link in your invitation email. If that link has expired, ask whoever invited you for a new one: applying again won't send one. If you haven't applied yet, apply and we'll email you if the beta fits your team."
+      }
       footer={
         <button type="button" className="link-button" onClick={signOut}>
           Sign out
@@ -44,9 +57,15 @@ function InviteOnly() {
       }
     >
       <div className="auth-form">
-        <Link className="btn btn-primary" to="/beta">
-          Apply for the beta
-        </Link>
+        {account.is_staff ? (
+          <Link className="btn btn-primary" to={staffDestination}>
+            {staffLabel}
+          </Link>
+        ) : (
+          <Link className="btn btn-primary" to="/beta">
+            Apply for the beta
+          </Link>
+        )}
       </div>
     </AuthLayout>
   )
@@ -73,7 +92,7 @@ export function Welcome() {
   // Signed up from an invitation, then came back without the link: finish joining.
   const invite = pendingInvite()
   if (!busy && invite) return <Navigate to={invite} replace />
-  if (account.can_create_org === false) return <InviteOnly />
+  if (account.can_create_org === false) return <InviteOnly account={account} />
   const personName = typedName ?? account.name
 
   const freshMe = () =>
