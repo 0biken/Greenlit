@@ -221,6 +221,10 @@
   font-size: var(--text-label);
   white-space: nowrap;
 }
+/* The tags are placed for the 3D sheets, so they never sit over the drawing. */
+.beta-stage:not([data-live]) .beta-tag {
+  visibility: hidden;
+}
 .beta-tag[data-missing] {
   border-color: var(--status-hold-line);
   background: var(--status-hold-bg);
