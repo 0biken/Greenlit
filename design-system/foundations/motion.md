@@ -74,8 +74,8 @@ registered, that a release just turned ready.
   the browser refuses, it says what to do instead.
 
 ## Landing page
-The public landing page (`web/src/features/landing/landing.css`) is the one place with larger,
-slower motion. It still uses the tokens above.
+The public landing page (`web/src/features/landing/landing.css`) and the beta page are the only places
+with larger, slower motion. It still uses the tokens above.
 - The hero's words and stage arrive once on load: 700 ms, `--ease-out`, rising 14 px, the stage
   120 ms later (`[data-enter]`).
 - The three.js hero object fades in over 600 ms once its first frame is drawn, as the SVG poster
@@ -91,6 +91,18 @@ slower motion. It still uses the tokens above.
   not change, so nothing reflows.
 - Under reduced motion the hero appears at once, the readiness steps sit side by side with no pinning,
   and the chain's Marks are not animated.
+
+## Beta page
+`/beta` (`web/src/features/beta`) tells one story and has one scene that follows the scroll.
+- **The release taken apart** (`TodaySection`): at 1024 px and wider the stack of six sheets stays put
+  (`position: sticky`; the page always scrolls natively) while its six lines pass. Each sheet leaves as
+  its line arrives, and the retest fades to an empty dashed outline. GSAP's ScrollTrigger only reads the
+  position; three.js draws a frame only when something changed. Both load when the section is close.
+- Lines still to come take `--fg-3`, never opacity.
+- **The stack closes** (`StackStill`): once, over 900 ms with `--ease-in-out`, then the tick draws.
+- One 3D scene at a time: the hero's is put away when the pinned one is close.
+- Under 1024 px and under reduced motion nothing is pinned and neither library loads: each line sits
+  beside a still drawing of its sheet.
 
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.

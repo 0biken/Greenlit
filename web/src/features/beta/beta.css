@@ -1,165 +1,418 @@
-/* The public beta page. Canvas, type and buttons come from landing.css; this file only lays out
-   the photographs and the form. No gradients here, and green stays reserved for status. */
+/* The public beta page. Canvas, type and buttons come from landing.css; this file lays out the
+   story, its pinned scene and the form. Green stays reserved for the sign-off tick. */
 
 .beta ::selection {
   background: var(--primary);
   color: var(--fg-on-primary);
 }
+
+/* ---------- header: stays, and offers the form once the hero's own button has gone ---------- */
 .beta-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--landing-canvas);
+  border-bottom: 1px solid transparent;
+}
+.beta-header[data-past] {
+  border-color: var(--border-soft);
+}
+.beta-header-row,
+.beta-header-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: var(--space-4);
+}
+.beta-header-row {
+  padding-block: var(--space-3);
+}
+.beta-header-actions {
+  gap: var(--space-2);
 }
 .beta-header .btn {
-  margin-right: -20px; /* the quiet button's own padding: its word lines up with the page edge */
+  min-height: var(--tap-min);
+}
+.beta-header-apply {
+  visibility: hidden;
+}
+.beta-header[data-past] .beta-header-apply {
+  visibility: visible;
 }
 .beta-home {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
 }
-.beta-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-  border-radius: var(--radius-2xl);
-  background: var(--surface-2);
-}
 
-/* ---------- hero: words across the top, the photograph under them ---------- */
+/* ---------- hero ---------- */
 .beta-hero {
-  padding-top: var(--space-8);
-}
-.beta-hero-words {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  column-gap: 72px;
-  align-items: end;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: var(--space-10);
+  min-height: calc(100svh - 69px);
+  padding-block: var(--space-8) var(--space-12);
 }
 .beta-h1 {
   margin-top: 0;
-  font-size: clamp(44px, 5.6vw, 76px);
+  font-size: clamp(42px, 5.6vw, 76px);
   text-wrap: balance;
 }
 .beta-lead {
+  margin-top: var(--space-6);
+  max-width: 46ch;
   font-size: var(--text-lead);
   line-height: 1.55;
   color: var(--fg-2);
   text-wrap: pretty;
 }
-.beta-hero-side .btn {
-  margin-top: var(--space-6);
+.beta-hero .landing-btn {
+  margin-top: var(--space-8);
 }
-.beta-hero-photo {
-  margin-top: var(--space-12);
-  aspect-ratio: 2 / 1;
-  /* Uncovered once, on load, from a photograph that is already mostly showing. */
-  animation: beta-uncover 900ms var(--ease-out) 80ms both;
-}
-@keyframes beta-uncover {
-  from {
-    clip-path: inset(0 0 38% 0 round var(--radius-2xl));
-  }
-  to {
-    clip-path: inset(0 0 0 0 round var(--radius-2xl));
-  }
+.beta-status {
+  margin-top: var(--space-4);
+  font-size: var(--text-body-2);
+  color: var(--fg-3);
 }
 
-/* ---------- who it is for ---------- */
+/* ---------- shared by the sections ---------- */
 .beta-h2 {
   margin-top: 0;
   max-width: 18ch;
 }
-.beta-who {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-8);
-  margin-top: var(--space-12);
+.beta-h2-wide {
+  max-width: 24ch;
 }
-.beta-who-photo {
-  height: 420px;
-  margin-bottom: var(--space-5);
-}
-
-/* ---------- what you get ---------- */
-.beta-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-  gap: var(--space-8);
-  margin-top: var(--space-10);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border);
-}
-.beta-stage .landing-h3 {
-  margin-top: 0;
-}
-.beta-features {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-  gap: var(--space-6) var(--space-8);
-  padding: 0;
-  list-style: none;
-}
-.beta-features h4 {
-  margin: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-medium);
-}
-.beta-features p {
-  margin-top: 4px;
-}
-.beta-features-cta {
-  margin-top: var(--space-10);
-}
-@media (max-width: 1023.98px) {
-  .beta-stage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-}
-
-/* ---------- how it works ---------- */
-.beta-next {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 72px;
-  align-items: center;
-}
-.beta-next-photo {
-  aspect-ratio: 1 / 1.05;
-}
-.beta-steps {
-  list-style: none;
-  padding: 0;
-  margin-top: var(--space-10);
-}
-.beta-steps li {
-  display: grid;
-  grid-template-columns: var(--space-12) minmax(0, 1fr);
-  padding-block: var(--space-5);
-  border-top: 1px solid var(--border);
-}
-.beta-steps .landing-h3 {
-  margin-top: 0;
-}
-.beta-step-no {
+.beta-close {
+  margin-top: var(--space-8);
   font-size: var(--text-h4);
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
+  max-width: 48ch;
+}
+.beta-source {
+  margin-top: var(--space-4);
+  font-size: var(--text-label);
   color: var(--fg-3);
 }
-
-/* ---------- apply ---------- */
-#apply {
-  scroll-margin-top: 0;
-}
-.beta-apply {
+.beta-split {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: 72px;
   align-items: start;
+}
+
+/* ---------- the shift: two shares on one scale ---------- */
+.beta-bars {
+  display: grid;
+  gap: var(--space-10);
+  margin-top: var(--space-12);
+}
+.beta-bar {
+  display: grid;
+  grid-template-columns: 3.2ch minmax(0, 1fr);
+  column-gap: var(--space-8);
+  align-items: center;
+  font-size: clamp(64px, 9vw, 120px);
+}
+.beta-bar dt {
+  line-height: 1;
+  font-weight: var(--weight-light);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.beta-bar dd {
+  margin: 0;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.beta-bar-track {
+  display: block;
+  height: 12px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+.beta-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fg);
+}
+.beta-bar:last-child .beta-bar-track span {
+  background: var(--status-hold);
+}
+
+/* ---------- today: the release stays while its six lines pass ---------- */
+.beta-lines {
+  list-style: none;
+  padding: 0;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: var(--weight-light);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-snug);
+}
+.beta-lines li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.beta-lines strong {
+  font-weight: var(--weight-medium);
+}
+.beta-trail {
+  margin-top: var(--space-10);
+}
+.beta-trail-pinned {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 72px;
+}
+/* Room for the last line to reach the middle while the release is still in place. */
+.beta-trail-pinned .beta-lines {
+  padding-bottom: 24svh;
+}
+.beta-trail-pinned .beta-lines li {
+  display: flex;
+  min-height: 46svh;
+  padding: 0;
+  border: 0;
+  transition: color var(--dur-collapse) var(--ease-standard);
+}
+/* Lines still to come dim by colour, not opacity: --fg-3 keeps 4.5:1. */
+.beta-lines li[data-waiting] {
+  color: var(--fg-3);
+}
+.beta-stage {
+  position: sticky;
+  top: 84px;
+  align-self: start;
+  height: min(calc(100svh - 108px), 760px);
+}
+.beta-stage .beta-still,
+.beta-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.beta-canvas {
+  opacity: 0;
+  transition: opacity 400ms var(--ease-standard);
+}
+.beta-stage[data-live] .beta-canvas {
+  opacity: 1;
+}
+.beta-stage[data-live] .beta-still {
+  opacity: 0;
+}
+.beta-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+.beta-tag[data-missing] {
+  border-color: var(--status-hold-line);
+  background: var(--status-hold-bg);
+  color: var(--status-hold-text);
+}
+
+/* The release as a drawing. */
+.beta-still {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.beta-still-sheet {
+  transition: transform 900ms var(--ease-in-out);
+}
+.beta-still-sheet[data-lit] .landing-poster-sheet {
+  fill: color-mix(in oklab, var(--primary) 22%, var(--surface));
+  stroke: var(--primary);
+}
+.beta-still-sheet[data-missing] .landing-poster-sheet {
+  fill: none;
+  stroke: var(--status-hold);
+  stroke-width: 3;
+  stroke-dasharray: 12 9;
+}
+.beta-still-sheet[data-missing] .landing-poster-line {
+  opacity: 0;
+}
+.beta-still-tick {
+  stroke-dasharray: 1;
+  animation: beta-tick 520ms var(--ease-out) 900ms both;
+}
+@keyframes beta-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- the cost: a plan of two steps that grew five more ---------- */
+.beta-timeline {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--space-12);
+  padding: 0;
+  list-style: none;
+}
+.beta-timeline li {
+  position: relative;
+  padding: var(--space-6) var(--space-3) 0 0;
+  border-top: 2px solid var(--fg);
+  font-weight: var(--weight-medium);
+}
+.beta-timeline li::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.beta-timeline li[data-unplanned] {
+  border-top: 2px dashed var(--status-hold);
+}
+.beta-timeline li[data-unplanned]::before {
+  background: var(--status-hold);
+}
+.beta-figure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-top: var(--space-12);
+  max-width: 640px;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.beta-figure strong {
+  font-size: clamp(56px, 7vw, 96px);
+  font-weight: var(--weight-light);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+
+/* ---------- who it is for: one wide photograph, two beneath ---------- */
+.beta-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12) var(--space-8);
+  margin-top: var(--space-12);
+}
+.beta-teams > :first-child {
+  grid-column: 1 / -1;
+}
+.beta-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius-2xl);
+  background: var(--surface-2);
+}
+.beta-teams > :first-child .beta-photo {
+  aspect-ratio: 2 / 1;
+}
+
+/* ---------- Greenlit: the stack closes, then the product itself ---------- */
+.beta-answer-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 72px;
+}
+.beta-answer-head .beta-still {
+  max-width: 400px;
+  justify-self: end;
+}
+.beta-point {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-10);
+  align-items: center;
+  margin-top: 72px;
+}
+.beta-point .landing-h3 {
+  margin-top: 0;
+  font-size: var(--text-h3);
+}
+.beta-screen {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--surface-2);
+}
+.beta-screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- other tools ---------- */
+.beta-tools > div {
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.beta-tools dt {
+  font-weight: var(--weight-medium);
+}
+.beta-tools dd {
+  margin: var(--space-1) 0 0;
+  color: var(--fg-2);
+}
+.beta-tools > div:last-child {
+  border-top: 2px solid var(--fg);
+}
+.beta-tools > div:last-child dd {
+  color: var(--fg);
+}
+
+/* ---------- what works, and what does not yet ---------- */
+.beta-honest {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-10);
+  margin-top: var(--space-12);
+}
+.beta-honest .landing-h3 {
+  margin-top: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 2px solid var(--fg);
+}
+.beta-honest ul {
+  list-style: none;
+  padding: 0;
+}
+.beta-honest li {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-2);
+}
+
+/* ---------- apply ---------- */
+.beta-privacy {
+  margin-top: var(--space-5);
 }
 .beta-card {
   padding: 28px;
@@ -222,50 +475,87 @@
 
 /* ---------- tablets ---------- */
 @media (max-width: 1023.98px) {
-  .beta-hero-words,
-  .beta-next,
-  .beta-apply {
+  .beta-hero,
+  .beta-split,
+  .beta-point {
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-8);
   }
-  .beta-lead {
-    max-width: 52ch;
+  .beta-hero {
+    min-height: 0;
   }
-  .beta-next-photo {
-    aspect-ratio: 3 / 2;
+  .beta-hero .landing-hero-stage {
+    max-width: 420px;
   }
-  .beta-who {
-    gap: var(--space-6);
+  .beta-point > div {
+    order: 0;
   }
-  .beta-who-photo {
-    height: 320px;
+  .beta-timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beta-timeline li {
+    padding: 0 0 var(--space-6) var(--space-6);
+    border-top: 0;
+    border-left: 2px solid var(--fg);
+    line-height: 1;
+  }
+  .beta-timeline li[data-unplanned] {
+    border-top: 0;
+    border-left: 2px dashed var(--status-hold);
+  }
+  .beta-timeline li:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+  }
+  .beta-timeline li::before {
+    top: 1px;
+    left: -7px;
   }
 }
 
 /* ---------- phones ---------- */
 @media (max-width: 639.98px) {
   .beta-hero {
-    padding-top: var(--space-4);
+    padding-block: var(--space-6) var(--space-8);
   }
-  .beta-hero-photo {
-    margin-top: var(--space-8);
-    aspect-ratio: 4 / 3;
-    object-position: 78% 50%; /* keep both faces in the narrower frame */
-  }
-  .beta-hero-side .btn,
+  .beta-hero .landing-btn,
   .beta-submit {
     width: 100%;
   }
-  .beta-who,
+  .beta-hero .landing-hero-stage {
+    max-width: 260px;
+  }
+  .beta-header[data-past] .btn-quiet {
+    display: none;
+  }
+  .beta-bar {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-3);
+  }
+  .beta-lines li {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .beta-figure {
+    display: block;
+  }
+  .beta-figure strong {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+  .beta-answer-head,
+  .beta-teams,
+  .beta-honest,
   .beta-form-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .beta-who {
-    gap: var(--space-10);
+  .beta-answer-head .beta-still {
+    max-width: 240px;
+    justify-self: start;
   }
-  .beta-who-photo {
-    height: auto;
+  .beta-teams > :first-child .beta-photo {
     aspect-ratio: 4 / 3;
+    object-position: 78% 50%; /* keep both faces in the narrower frame */
   }
   .beta-card {
     padding: var(--space-5);
@@ -273,7 +563,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beta-hero-photo,
+  .beta-still-sheet,
+  .beta-lines li,
+  .beta-canvas {
+    transition: none;
+  }
+  .beta-still-tick,
   .beta-done {
     animation: none;
   }

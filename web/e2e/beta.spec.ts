@@ -66,3 +66,68 @@ test('no connection: says so and keeps what was typed', async ({ page }) => {
   await expect(page.getByText(/Couldn't reach Greenlit/)).toBeVisible()
   await expect(page.getByLabel('Your name')).toHaveValue('Ada Tester')
 })
+
+// ---------- the story ----------
+
+const line = (page: Page, i: number) => page.locator('.beta-lines li').nth(i)
+// Scrolls as a person would, in steps, until a line is in the middle of the screen.
+const bringToMiddle = (page: Page, i: number) =>
+  line(page, i).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2 + el.clientHeight / 2))
+
+test('every number names its source', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('link', { name: /Sonar developer survey/ })).toHaveAttribute('href', /sonarsource\.com/)
+  await expect(page.getByRole('link', { name: /TestRail, Software Testing/ })).toHaveAttribute('href', /testrail\.com/)
+})
+
+test('the page says what it cannot do yet', async ({ page }) => {
+  await open(page)
+  const honest = page.getByRole('region', { name: /What works, and what doesn/ })
+  await expect(honest.getByText('Running automated tests')).toBeVisible()
+  await expect(honest.getByText('Jira, Figma and GitHub connections')).toBeVisible()
+})
+
+test('the header offers the form once the hero button has gone', async ({ page }) => {
+  await open(page)
+  const apply = page.locator('.beta-header-apply')
+  await expect(apply).toBeHidden()
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await expect(apply).toBeVisible()
+  await apply.click()
+  await expect(page.getByLabel('Your name')).toBeInViewport()
+})
+
+test('on a wide screen the release stays put while its lines pass', async ({ page }) => {
+  await open(page)
+  await bringToMiddle(page, 0)
+  await expect(line(page, 3)).toHaveAttribute('data-waiting', 'true')
+  await bringToMiddle(page, 3)
+  await expect(line(page, 3)).not.toHaveAttribute('data-waiting')
+  await expect(line(page, 5)).toHaveAttribute('data-waiting', 'true')
+  await expect(page.locator('.beta-stage')).toBeInViewport({ ratio: 0.9 })
+})
+
+for (const [name, options] of [
+  ['a phone', { viewport: { width: 375, height: 812 } }],
+  ['reduced motion', { reducedMotion: 'reduce' }],
+] as const) {
+  test(`${name}: nothing is pinned, nothing 3D is loaded, every line reads`, async ({ browser }) => {
+    const page = await browser.newPage({ ...options, baseURL: 'http://localhost:5173' })
+    const loaded: string[] = []
+    page.on('request', (r) => loaded.push(r.url()))
+    await open(page)
+    await bringToMiddle(page, 5)
+    for (let i = 0; i < 6; i++) await expect(line(page, i)).not.toHaveAttribute('data-waiting')
+    await expect(page.locator('main canvas, .beta-stage')).toHaveCount(0)
+    expect(loaded.filter((url) => /releaseScene|storyMotion|gsap/.test(url))).toEqual([])
+    await page.close()
+  })
+}
+
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`does not scroll sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await open(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  })
+}

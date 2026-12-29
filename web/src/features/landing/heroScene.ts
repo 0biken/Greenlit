@@ -14,18 +14,15 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
-  Scene,
   SRGBColorSpace,
   TorusGeometry,
   TubeGeometry,
   Vector3,
-  WebGLRenderer,
-  type BufferGeometry,
-  type Material,
   type Texture,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { cssColour, hostScene, type SceneParts } from './sceneHost'
 
 // The landing hero: four glass record sheets (requirement, case, run, evidence) threaded on a
 // thin ring. They lean toward the pointer and settle; a green tick draws itself once on the top
@@ -39,15 +36,6 @@ const TICK_DELAY = 0.45 // seconds after the first frame
 const TICK_TIME = 0.7
 
 type Options = { onFirstFrame?: () => void; onContextLost?: () => void }
-
-function cssColour(el: Element, name: string, fallback: string) {
-  const v = getComputedStyle(el).getPropertyValue(name).trim()
-  try {
-    return new Color(v || fallback)
-  } catch {
-    return new Color(fallback)
-  }
-}
 
 // A soft field of the brand's cool gradient colours, drawn once into a canvas, behind the glass.
 function glowTexture() {
@@ -71,56 +59,12 @@ function glowTexture() {
 }
 
 export function mountHero(canvas: HTMLCanvasElement, options: Options = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
-  const scene = new Scene()
-  // Everything built after the renderer registers its undo here, so a throw part-way through
-  // (a shader or PMREM failure) still frees what was made before it.
-  const undo: (() => void)[] = []
-  let disposed = false
-  const dispose = () => {
-    if (disposed) return
-    disposed = true
-    renderer.setAnimationLoop(null)
-    for (const u of undo.reverse()) {
-      try {
-        u()
-      } catch {
-        // keep going: the rest still needs freeing
-      }
-    }
-    const geos = new Set<BufferGeometry>()
-    const mats = new Set<Material>()
-    scene.traverse((o) => {
-      if (o instanceof Mesh) {
-        geos.add(o.geometry)
-        ;(Array.isArray(o.material) ? o.material : [o.material]).forEach((m: Material) => mats.add(m))
-      }
-    })
-    geos.forEach((g) => g.dispose())
-    mats.forEach((m) => m.dispose())
-    renderer.dispose()
-    try {
-      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
-    } catch {
-      // the context may already be gone
-    }
-  }
-  try {
-    build(canvas, renderer, scene, undo, dispose, options)
-  } catch (err) {
-    dispose()
-    throw err
-  }
-  // Safe to call twice: StrictMode mounts effects twice.
-  return { dispose }
+  return hostScene(canvas, (parts) => build(canvas, parts, options))
 }
 
 function build(
   canvas: HTMLCanvasElement,
-  renderer: WebGLRenderer,
-  scene: Scene,
-  undo: (() => void)[],
-  dispose: () => void,
+  { renderer, scene, undo, dispose }: SceneParts,
   { onFirstFrame, onContextLost }: Options,
 ) {
   const host = canvas.parentElement ?? canvas

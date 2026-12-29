@@ -91,6 +91,7 @@ test.describe('without JavaScript', () => {
     const contact = page.locator('noscript p').nth(2)
     await expect(contact).toBeVisible()
     await expect(contact).toContainText('hello@karmagroups.tech')
+    await expect(page.locator('noscript h2')).toHaveCount(9)
   })
 })
 
@@ -141,13 +142,13 @@ test('files can be sent to and shown from object storage', async ({ page }) => {
   expect(result).toEqual({ sent: true, shown: true, elsewhere: false })
 })
 
-test('the beta page shows its photographs', async ({ page }) => {
+test('the beta page shows its photographs and the product', async ({ page }) => {
   await page.goto(`${ORIGIN}/beta`)
   await rendered(page)
-  const photos = page.locator('main img')
-  await expect(photos).toHaveCount(4)
-  for (const photo of await photos.all()) {
-    await photo.scrollIntoViewIfNeeded()
-    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const pictures = page.locator('main img')
+  await expect(pictures).toHaveCount(6)
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded()
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   }
 })

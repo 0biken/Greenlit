@@ -29,7 +29,7 @@ export const PUBLIC_PAGES = {
     path: '/beta',
     title: 'Apply for the beta · Greenlit',
     description:
-      'Greenlit is opening a private beta for product teams that ship their own software. Bring one real release and run it from requirement to sign-off.',
+      'Software ships faster than teams can check it. Bring one real release to the Greenlit private beta and take it from requirement to a named sign-off.',
     summary: [
       'Greenlit is opening a private beta for product teams that ship their own software.',
       'Apply, get an invitation if the beta fits your team, then take one real release from requirement to a named sign-off.',

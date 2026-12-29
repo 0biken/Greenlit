@@ -3,6 +3,7 @@
 // same app. `vercel.json` serves the files, and `check-public-html.mjs` checks the result.
 import type { Plugin } from 'vite'
 import { PUBLIC_PAGES, SITE, type PublicPage } from '../src/app/publicPages.ts'
+import { PLAIN } from '../src/features/beta/story.ts'
 
 const { landing, ...others } = PUBLIC_PAGES
 const HEAD = '<!-- public page: head -->'
@@ -47,12 +48,21 @@ function head(page: PublicPage) {
   ].join('\n    ')
 }
 
+// The beta page's whole story, so it can be read and found without running the app.
+function story() {
+  return PLAIN.flatMap(({ title, text }) => [
+    `  <h2>${escape(title)}</h2>`,
+    ...text.map((line) => `  <p>${escape(line)}</p>`),
+  ])
+}
+
 function body(page: PublicPage) {
   const links = Object.values(PUBLIC_PAGES).filter((other) => other.path !== page.path)
   return [
     '<noscript>',
     `  <h1>${escape(page.title.replace(' · Greenlit', ''))}</h1>`,
     ...page.summary.map((text) => `  <p>${escape(text)}</p>`),
+    ...(page.path === PUBLIC_PAGES.beta.path ? story() : []),
     '  <p>This page needs JavaScript to show everything.</p>',
     `  <ul>${links.map((p) => `<li><a href="${p.path}">${escape(p.title)}</a></li>`).join('')}</ul>`,
     '  <p>A property of <a href="https://karmagroups.tech">Karma Groups</a></p>',

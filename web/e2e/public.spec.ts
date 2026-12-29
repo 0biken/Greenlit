@@ -38,7 +38,7 @@ test('the landing page leads to the beta, not to open sign-up', async ({ page })
 
 test('the beta page has no link to open sign-up', async ({ page }) => {
   await open(page, '/beta')
-  await expect(page.locator('h1')).toHaveText('Bring your next release. Leave with proof.')
+  await expect(page.locator('h1')).toHaveText('Software ships faster than teams can check it.')
   await expect(page.locator('a[href="/sign-up"]')).toHaveCount(0)
 })
 
