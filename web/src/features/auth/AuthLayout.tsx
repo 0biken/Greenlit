@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PageTitle } from '../../design/PageTitle'
 import { KarmaCredit } from '../../design/KarmaCredit'
@@ -67,12 +68,39 @@ export function Field({
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
   const id = input.id ?? input.name
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
+  const [shown, setShown] = useState(false)
+  const secret = input.type === 'password'
+  const control = (
+    <input
+      className="input"
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      {...input}
+      type={secret && shown ? 'text' : input.type}
+    />
+  )
   return (
     <div className="field">
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <input className="input" id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      {secret ? (
+        <div className="password-field">
+          {control}
+          <button
+            type="button"
+            className="password-toggle"
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-controls={id}
+            onClick={() => setShown(!shown)}
+          >
+            {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        </div>
+      ) : (
+        control
+      )}
       {error ? (
         <span className="field-error" id={`${id}-error`}>
           {error}
