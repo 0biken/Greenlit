@@ -77,3 +77,17 @@ test('the cookies page lists everything the site stores', async ({ page }) => {
     await expect(page.locator('main')).toContainText(name)
   }
 })
+
+for (const route of ['/sign-in', '/sign-up', '/reset-password/sample-key']) {
+  test(`${route} lets you look at the password you typed`, async ({ page }) => {
+    await open(page, route)
+    const box = page.locator('input[name="password"]')
+    await box.fill('a long sample phrase')
+    await expect(box).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show password' }).click()
+    await expect(box).toHaveAttribute('type', 'text')
+    await expect(box).toHaveValue('a long sample phrase')
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    await expect(box).toHaveAttribute('type', 'password')
+  })
+}

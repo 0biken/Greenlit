@@ -70,9 +70,18 @@ test('no connection: says so and keeps what was typed', async ({ page }) => {
 // ---------- the story ----------
 
 const line = (page: Page, i: number) => page.locator('.beta-lines li').nth(i)
-// Scrolls as a person would, in steps, until a line is in the middle of the screen.
+// Scrolls a line to the middle of the screen, once the page has its fonts and has stopped growing:
+// before that, the line moves away after the jump.
 const bringToMiddle = (page: Page, i: number) =>
-  line(page, i).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2 + el.clientHeight / 2))
+  line(page, i).evaluate(async (el) => {
+    await document.fonts.ready
+    for (let height = 0, steady = 0; steady < 5; steady++) {
+      if (height !== document.documentElement.scrollHeight) steady = 0
+      height = document.documentElement.scrollHeight
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    window.scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2 + el.clientHeight / 2)
+  })
 
 test('every number names its source', async ({ page }) => {
   await open(page)
@@ -87,14 +96,46 @@ test('the page says what it cannot do yet', async ({ page }) => {
   await expect(honest.getByText('Jira, Figma and GitHub connections')).toBeVisible()
 })
 
-test('the header offers the form once the hero button has gone', async ({ page }) => {
+test('the bar offers the form from anywhere on the page', async ({ page }) => {
   await open(page)
-  const apply = page.locator('.beta-header-apply')
-  await expect(apply).toBeHidden()
   await page.evaluate(() => window.scrollTo(0, 2000))
-  await expect(apply).toBeVisible()
-  await apply.click()
+  await page.getByRole('banner').getByRole('link', { name: 'Apply for the beta' }).click()
   await expect(page.getByLabel('Your name')).toBeInViewport()
+})
+
+const theme = (page: Page) => page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('greenlit.theme')])
+const toggle = (page: Page) => page.getByRole('button', { name: 'Dark theme' })
+const sweeping = (page: Page) => page.locator('canvas[data-symbiote]')
+
+test('the theme button spreads the dark theme, cleans up and is remembered', async ({ page }) => {
+  await open(page)
+  await toggle(page).click()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => theme(page)).toEqual(['dark', 'dark'])
+  await expect(sweeping(page)).toHaveCount(0)
+  await page.reload()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  expect(await theme(page)).toEqual(['dark', 'dark'])
+})
+
+test('a second click turns the theme back midway', async ({ page }) => {
+  await open(page)
+  await toggle(page).evaluate((button) => {
+    const click = () => button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    click()
+    setTimeout(click, 200)
+  })
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(sweeping(page)).toHaveCount(0)
+  expect(await theme(page)).toEqual(['light', 'light'])
+})
+
+test('from the keyboard the theme changes at once', async ({ page }) => {
+  await open(page)
+  await toggle(page).focus()
+  await page.keyboard.press('Enter')
+  expect(await theme(page)).toEqual(['dark', 'dark'])
+  await expect(sweeping(page)).toHaveCount(0)
 })
 
 test('on a wide screen the release stays put while its lines pass', async ({ page }) => {

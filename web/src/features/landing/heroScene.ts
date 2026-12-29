@@ -23,6 +23,7 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { cssColour, hostScene, type SceneParts } from './sceneHost'
+import { sweeping } from './symbiote'
 
 // The landing hero: four glass record sheets (requirement, case, run, evidence) threaded on a
 // thin ring. They lean toward the pointer and settle; a green tick draws itself once on the top
@@ -244,6 +245,7 @@ function build(
     const t = performance.now()
     const dt = Math.min((t - last) / 1000, 0.1)
     last = t
+    if (sweeping()) return
     clock += dt
 
     const k = 1 - Math.pow(1 - 0.06, dt * 60)

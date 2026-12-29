@@ -19,6 +19,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { cssColour, hostScene, type SceneParts } from '../landing/sceneHost'
+import { sweeping } from '../landing/symbiote'
 
 // One release as six glass records, taken apart as the page scrolls: each sheet leaves the stack
 // in turn, and the retest turns out to be an empty outline. Same material and light as the
@@ -136,6 +137,7 @@ function build(canvas: HTMLCanvasElement, { renderer, scene, undo, dispose }: Sc
 
   const draw = () => {
     frameId = 0
+    if (sweeping()) return ask() // hold still, and look again next frame
     sheets.forEach((sheet, i) => {
       const o = out[i]
       const level = middle - i

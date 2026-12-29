@@ -130,7 +130,6 @@ export const HONEST = {
       items: [
         'Jira, Figma and GitHub connections',
         'Running automated tests',
-        'AI drafts you can trust unread. We are still measuring them, so you review each one',
       ],
     },
     {

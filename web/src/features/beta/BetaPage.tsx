@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { PUBLIC_PAGES } from '../../app/publicPages'
-import { Logo } from '../../design/Logo'
 import { useMediaQuery } from '../../design/useMediaQuery'
 import { HeroObject } from '../landing/HeroObject'
 import { LandingFooter } from '../landing/LandingFooter'
+import { LandingHeader } from '../landing/LandingHeader'
 import { usePageMeta } from '../landing/usePageMeta'
 import { useReveal } from '../landing/useReveal'
 import '../landing/landing.css'
@@ -15,6 +15,13 @@ import { Screen } from './Screen'
 import { StackStill } from './StackStill'
 import { ANSWER, APPLY, COST, HERO, HONEST, SHIFT, TEAMS, TOOLS } from './story'
 import { TodaySection } from './TodaySection'
+
+const SECTIONS = [
+  { href: '#beta-shift', label: 'The problem' },
+  { href: '#beta-teams', label: 'Who it is for' },
+  { href: '#beta-answer', label: 'How it works' },
+  { href: '#beta-honest', label: 'What works now' },
+]
 
 function Source({ text, href }: { text: string; href: string }) {
   return (
@@ -32,40 +39,25 @@ function Source({ text, href }: { text: string; href: string }) {
 export default function BetaPage() {
   usePageMeta(PUBLIC_PAGES.beta)
   const wide = useMediaQuery('(min-width: 1024px)')
-  const heroAction = useRef<HTMLAnchorElement>(null)
-  const [pastHero, setPastHero] = useState(false)
   // One 3D scene at a time: the hero's is put away when the pinned one is close.
   const [storyNear, setStoryNear] = useState(false)
   const [closing, closed] = useReveal<HTMLDivElement>('0px 0px -35% 0px')
-
-  useEffect(() => {
-    const el = heroAction.current
-    if (!el || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
 
   return (
     <div className="landing beta">
       <a className="landing-skip" href="#beta-main">
         Skip to content
       </a>
-      <header className="beta-header" data-past={pastHero || undefined}>
-        <div className="landing-wrap beta-header-row">
-          <Link to="/" className="beta-home" aria-label="Greenlit home">
-            <Logo width={104} />
-          </Link>
-          <div className="beta-header-actions">
-            <a href="#apply" className="btn btn-primary beta-header-apply">
-              Apply for the beta
-            </a>
-            <Link to="/sign-in" className="btn btn-quiet">
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </header>
+      <LandingHeader
+        sections={SECTIONS}
+        action={
+          <a href="#apply" className="btn btn-primary btn-sm">
+            <span>
+              Apply<span className="landing-long"> for the beta</span>
+            </span>
+          </a>
+        }
+      />
 
       <main id="beta-main">
         <section className="landing-wrap beta-hero" aria-labelledby="beta-title">
@@ -74,7 +66,7 @@ export default function BetaPage() {
               {HERO.title}
             </h1>
             <p className="beta-lead">{HERO.lead}</p>
-            <a href="#apply" ref={heroAction} className="btn btn-primary landing-btn">
+            <a href="#apply" className="btn btn-primary landing-btn">
               Apply for the beta
             </a>
             <p className="beta-status">{HERO.status}</p>

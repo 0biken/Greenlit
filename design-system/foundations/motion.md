@@ -104,6 +104,12 @@ with larger, slower motion. It still uses the tokens above.
 - Under 1024 px and under reduced motion nothing is pinned and neither library loads: each line sits
   beside a still drawing of its sheet.
 
+## Changing the theme on the public pages
+A click on `ThemeToggle` spreads the dark theme from the button in black strands, over 1.2 s
+(`symbiote.js`, adapted from Vishal Kaithoju's MIT-licensed Symbiote). It is long because it is rare.
+A second click turns it back midway; scrolling ends it. It is instant from the keyboard, under reduced
+motion, and when several frames in a row take longer than 250 ms. The app's own theme setting never animates.
+
 ## Signature moments
 - **The tick draws itself** (520 ms) once, when a release turns Ready. The only celebratory motion.
 - **Skeleton shimmer** while loading: a 1.4 s sweep across `--surface-2`.

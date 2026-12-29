@@ -204,6 +204,9 @@ In section 5 the sheets close over 900 ms, once, and the tick draws. Nothing els
 - **Static HTML:** the whole story is written into `beta.html` inside `<noscript>`, for crawlers and people without JavaScript. The page itself still waits for the app to start before it paints.
 - **Stock photographs:** three stay, at the owner's request, in a new "who it is for" section. They show the kind of team; nothing calls the people in them users or customers. Real product screens carry the proof.
 
+- **Top bar:** one floating glass bar with section links and a theme button, shared with the home page.
+- **"AI drafts you can trust unread":** removed from the "Not yet" list at the owner's request. The page still says that people approve every draft.
+
 ## Decisions for the owner
 
 1. **Approach B**, and this copy.

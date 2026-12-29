@@ -6,51 +6,13 @@
   color: var(--fg-on-primary);
 }
 
-/* ---------- header: stays, and offers the form once the hero's own button has gone ---------- */
-.beta-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: var(--landing-canvas);
-  border-bottom: 1px solid transparent;
-}
-.beta-header[data-past] {
-  border-color: var(--border-soft);
-}
-.beta-header-row,
-.beta-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.beta-header-row {
-  padding-block: var(--space-3);
-}
-.beta-header-actions {
-  gap: var(--space-2);
-}
-.beta-header .btn {
-  min-height: var(--tap-min);
-}
-.beta-header-apply {
-  visibility: hidden;
-}
-.beta-header[data-past] .beta-header-apply {
-  visibility: visible;
-}
-.beta-home {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
-
 /* ---------- hero ---------- */
 .beta-hero {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   align-items: center;
   gap: var(--space-10);
-  min-height: calc(100svh - 69px);
+  min-height: calc(100svh - 72px);
   padding-block: var(--space-8) var(--space-12);
 }
 .beta-h1 {
@@ -76,6 +38,10 @@
 }
 
 /* ---------- shared by the sections ---------- */
+/* A section link stops clear of the floating bar. */
+.beta h2[id] {
+  scroll-margin-top: 112px;
+}
 .beta-h2 {
   margin-top: 0;
   max-width: 18ch;
@@ -528,9 +494,6 @@
   }
   .beta-hero .landing-hero-stage {
     max-width: 260px;
-  }
-  .beta-header[data-past] .btn-quiet {
-    display: none;
   }
   .beta-bar {
     grid-template-columns: minmax(0, 1fr);
