@@ -41,3 +41,10 @@ In dark mode shadows barely show, so the white hairline ring does the separating
 - **Don't** stack shadows on nested cards; only the outermost raised surface gets one.
 - **Don't** use shadow to show selection: use `--selected` fill or a `--primary` border.
 - A list is one card with hairline rows, not a stack of small cards.
+
+## Glass
+Only the floating bar of the public pages (`web/src/features/landing/Glass.tsx`) is glass, because it is
+the one thing the page moves behind. The app's own bars stay opaque, and body text never sits on glass.
+- The frost is `backdrop-filter`. Chromium also bends the rim, through a displacement map made once per size.
+- An 84% tint of `--surface` sits under the words, so they stay readable over photographs.
+- It turns solid when the visitor asks for less transparency or more contrast.

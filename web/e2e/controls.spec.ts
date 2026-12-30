@@ -45,10 +45,3 @@ test('no screen is left with a browser dropdown or checkbox', async ({ page }) =
     await expect(page.locator('select:not([aria-hidden]), input[type="checkbox"]:not([aria-hidden])')).toHaveCount(0)
   }
 })
-
-test('the beta page lists what the product does', async ({ page }) => {
-  await page.goto('/beta')
-  const features = page.getByRole('region', { name: 'What you get in the beta.' })
-  await expect(features.getByRole('heading', { level: 3 })).toHaveCount(4)
-  await expect(features.getByText('Release readiness')).toBeVisible()
-})

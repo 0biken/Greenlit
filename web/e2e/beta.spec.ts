@@ -66,3 +66,109 @@ test('no connection: says so and keeps what was typed', async ({ page }) => {
   await expect(page.getByText(/Couldn't reach Greenlit/)).toBeVisible()
   await expect(page.getByLabel('Your name')).toHaveValue('Ada Tester')
 })
+
+// ---------- the story ----------
+
+const line = (page: Page, i: number) => page.locator('.beta-lines li').nth(i)
+// Scrolls a line to the middle of the screen, once the page has its fonts and has stopped growing:
+// before that, the line moves away after the jump.
+const bringToMiddle = (page: Page, i: number) =>
+  line(page, i).evaluate(async (el) => {
+    await document.fonts.ready
+    for (let height = 0, steady = 0; steady < 5; steady++) {
+      if (height !== document.documentElement.scrollHeight) steady = 0
+      height = document.documentElement.scrollHeight
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    window.scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2 + el.clientHeight / 2)
+  })
+
+test('every number names its source', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('link', { name: /Sonar developer survey/ })).toHaveAttribute('href', /sonarsource\.com/)
+  await expect(page.getByRole('link', { name: /TestRail, Software Testing/ })).toHaveAttribute('href', /testrail\.com/)
+})
+
+test('the page says what it cannot do yet', async ({ page }) => {
+  await open(page)
+  const honest = page.getByRole('region', { name: /What works, and what doesn/ })
+  await expect(honest.getByText('Running automated tests')).toBeVisible()
+  await expect(honest.getByText('Jira, Figma and GitHub connections')).toBeVisible()
+})
+
+test('the bar offers the form from anywhere on the page', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await page.getByRole('banner').getByRole('link', { name: 'Apply for the beta' }).click()
+  await expect(page.getByLabel('Your name')).toBeInViewport()
+})
+
+const theme = (page: Page) => page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('greenlit.theme')])
+const toggle = (page: Page) => page.getByRole('button', { name: 'Dark theme' })
+const sweeping = (page: Page) => page.locator('canvas[data-symbiote]')
+
+test('the theme button spreads the dark theme, cleans up and is remembered', async ({ page }) => {
+  await open(page)
+  await toggle(page).click()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => theme(page)).toEqual(['dark', 'dark'])
+  await expect(sweeping(page)).toHaveCount(0)
+  await page.reload()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  expect(await theme(page)).toEqual(['dark', 'dark'])
+})
+
+test('a second click turns the theme back midway', async ({ page }) => {
+  await open(page)
+  await toggle(page).evaluate((button) => {
+    const click = () => button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    click()
+    setTimeout(click, 200)
+  })
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(sweeping(page)).toHaveCount(0)
+  expect(await theme(page)).toEqual(['light', 'light'])
+})
+
+test('from the keyboard the theme changes at once', async ({ page }) => {
+  await open(page)
+  await toggle(page).focus()
+  await page.keyboard.press('Enter')
+  expect(await theme(page)).toEqual(['dark', 'dark'])
+  await expect(sweeping(page)).toHaveCount(0)
+})
+
+test('on a wide screen the release stays put while its lines pass', async ({ page }) => {
+  await open(page)
+  await bringToMiddle(page, 0)
+  await expect(line(page, 3)).toHaveAttribute('data-waiting', 'true')
+  await bringToMiddle(page, 3)
+  await expect(line(page, 3)).not.toHaveAttribute('data-waiting')
+  await expect(line(page, 5)).toHaveAttribute('data-waiting', 'true')
+  await expect(page.locator('.beta-stage')).toBeInViewport({ ratio: 0.9 })
+})
+
+for (const [name, options] of [
+  ['a phone', { viewport: { width: 375, height: 812 } }],
+  ['reduced motion', { reducedMotion: 'reduce' }],
+] as const) {
+  test(`${name}: nothing is pinned, nothing 3D is loaded, every line reads`, async ({ browser }) => {
+    const page = await browser.newPage({ ...options, baseURL: 'http://localhost:5173' })
+    const loaded: string[] = []
+    page.on('request', (r) => loaded.push(r.url()))
+    await open(page)
+    await bringToMiddle(page, 5)
+    for (let i = 0; i < 6; i++) await expect(line(page, i)).not.toHaveAttribute('data-waiting')
+    await expect(page.locator('main canvas, .beta-stage')).toHaveCount(0)
+    expect(loaded.filter((url) => /releaseScene|storyMotion|gsap/.test(url))).toEqual([])
+    await page.close()
+  })
+}
+
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`does not scroll sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await open(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  })
+}
