@@ -174,14 +174,68 @@ def test_invite_then_accept_joins_with_the_role_the_inviter_chose(team):
     assert body["role"] == "qa_lead"
 
 
-def test_a_token_works_once(team):
+def test_opening_a_used_link_again_lets_the_member_back_in_and_changes_nothing(team):
     org, owner, invitee, capture = team
+    as_app_role()
+    with capture(execute=True):
+        invite(signed_in(owner), org, invitee.email, "qa_lead")
+    token = token_from_outbox()
+    first = post(signed_in(invitee), "/api/invites/accept/", {"token": token})
+    assert first.status_code == 200
+    with org_scope(org.id):
+        Membership.objects.filter(user=invitee).update(role=Role.VIEWER)
+        accepted_at = Invitation.objects.get().accepted_at
+
+    again = post(signed_in(invitee), "/api/invites/accept/", {"token": token})
+    assert again.status_code == 200 and again.json() == first.json()
+    with org_scope(org.id):
+        assert Membership.objects.get(user=invitee).role == Role.VIEWER
+        assert Invitation.objects.get().accepted_at == accepted_at
+        assert AuditEvent.objects.filter(action="member.joined").count() == 1
+
+
+def test_a_used_link_helps_neither_a_removed_member_nor_anyone_else(team):
+    org, owner, invitee, capture = team
+    mallory = new_user("mallory3@example.com")
     as_app_role()
     with capture(execute=True):
         invite(signed_in(owner), org, invitee.email)
     token = token_from_outbox()
     assert post(signed_in(invitee), "/api/invites/accept/", {"token": token}).status_code == 200
+    assert post(signed_in(mallory), "/api/invites/accept/", {"token": token}).status_code == 400
+
+    with org_scope(org.id):
+        Membership.objects.filter(user=invitee).update(status=MembershipStatus.REMOVED)
     assert post(signed_in(invitee), "/api/invites/accept/", {"token": token}).status_code == 400
+    with org_scope(org.id):
+        assert Membership.objects.get(user=invitee).status == MembershipStatus.REMOVED
+
+
+def test_a_link_to_a_deleted_organisation_is_refused_used_or_not(team):
+    org, owner, invitee, capture = team
+    as_app_role()
+    with capture(execute=True):
+        invite(signed_in(owner), org, invitee.email)
+        invite(signed_in(owner), org, "late@example.com")
+    used, unused = token_from_outbox(0), token_from_outbox(1)
+    late = new_user("late@example.com")
+    assert post(signed_in(invitee), "/api/invites/accept/", {"token": used}).status_code == 200
+    with org_scope(org.id):
+        Organisation.objects.filter(pk=org.id).update(deleted_at=timezone.now())
+    assert post(signed_in(invitee), "/api/invites/accept/", {"token": used}).status_code == 400
+    assert post(signed_in(late), "/api/invites/accept/", {"token": unused}).status_code == 400
+
+
+def test_an_earlier_replaced_link_works_for_someone_who_has_since_joined(team):
+    org, owner, invitee, capture = team
+    as_app_role()
+    with capture(execute=True):
+        invite(signed_in(owner), org, invitee.email)
+        invite(signed_in(owner), org, invitee.email)
+    first, second = token_from_outbox(0), token_from_outbox(1)
+    assert post(signed_in(invitee), "/api/invites/accept/", {"token": first}).status_code == 400
+    assert post(signed_in(invitee), "/api/invites/accept/", {"token": second}).status_code == 200
+    assert post(signed_in(invitee), "/api/invites/accept/", {"token": first}).status_code == 200
 
 
 def test_the_token_is_stored_only_as_a_hash(team):

@@ -350,7 +350,12 @@ export const backendHandlers = [
     saveSetup({ org })
     return HttpResponse.json({ ...ORG, ...org }, { status: 201 })
   }),
-  http.post('/api/invites/accept/', () => {
+  http.post('/api/invites/accept/', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string }
+    if (token === 'refused') {
+      return HttpResponse.json({ detail: 'This invitation is not valid.', code: 'invalid_invitation' }, { status: 400 })
+    }
+    if (token === 'server-down') return HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
     const org = { slug: 'northwind', name: 'Northwind' }
     if (mockSetup()) saveSetup({ org })
     // An organisation staff made for a beta applicant has nothing in it yet.
