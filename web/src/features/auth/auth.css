@@ -93,6 +93,30 @@
   gap: var(--space-5);
   margin-top: var(--space-8);
 }
+.password-field {
+  position: relative;
+}
+.password-field .input {
+  padding-right: var(--tap-min);
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--fg);
+}
 .auth-form .btn {
   width: 100%;
   height: var(--tap-min);
@@ -108,6 +132,10 @@
 .auth-footer a {
   color: var(--ink);
   font-weight: var(--weight-medium);
+}
+.auth-consent {
+  font-size: 13px;
+  color: var(--ink-2);
 }
 .auth-row {
   display: flex;

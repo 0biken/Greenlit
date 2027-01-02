@@ -21,6 +21,7 @@ export const org = () => getCurrentOrg() ?? '-'
 
 export const keys = {
   me: ['me'] as const,
+  orgIdentity: () => ['org', org(), 'identity'] as const,
   aiUsage: () => ['org', org(), 'ai-usage'] as const,
   trash: () => ['org', org(), 'trash'] as const,
   orgExport: () => ['org', org(), 'export'] as const,

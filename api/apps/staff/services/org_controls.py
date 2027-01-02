@@ -49,7 +49,8 @@ def update_org_controls(
             # Suspending or lifting a suspension needs the typed slug, like soft-delete (FR-AP-02).
             if (confirm_slug or "").strip().lower() != org.slug:
                 raise ServiceError(
-                    "Organisation slug confirmation did not match.", code="slug_mismatch"
+                    "What you typed does not match the organisation's address.",
+                    code="slug_mismatch",
                 )
             org.suspended_at = timezone.now() if changes["suspended"] else None
             update_fields.append("suspended_at")
@@ -213,7 +214,7 @@ def update_org_flags(
 ) -> dict | None:
     unknown = set(overrides.keys()) - set(MODULE_FLAGS)
     if unknown:
-        raise ServiceError(f"Unknown feature flags: {', '.join(sorted(unknown))}")
+        raise ServiceError(f"Unknown features: {', '.join(sorted(unknown))}")
     current = get_org_flags(org_id)
     if current is None:
         return None
@@ -251,10 +252,11 @@ def soft_delete_org(actor: User, org_id: UUID, *, confirm_slug: str, reason: str
             return None
         if confirm_slug.strip().lower() != org.slug:
             raise ServiceError(
-                "Organisation slug confirmation did not match.", code="slug_mismatch"
+                "What you typed does not match the organisation's address.",
+                code="slug_mismatch",
             )
         if org.deleted_at is not None:
-            raise ServiceError("Organisation is already soft-deleted.", code="already_deleted")
+            raise ServiceError("This organisation is already deleted.", code="already_deleted")
         now = timezone.now()
         org.deleted_at = now
         org.save(update_fields=["deleted_at", "updated_at"])
@@ -287,13 +289,15 @@ def restore_org(actor: User, org_id: UUID, *, confirm_slug: str, reason: str) ->
             return None
         if confirm_slug.strip().lower() != org.slug:
             raise ServiceError(
-                "Organisation slug confirmation did not match.", code="slug_mismatch"
+                "What you typed does not match the organisation's address.",
+                code="slug_mismatch",
             )
         if org.deleted_at is None:
-            raise ServiceError("Organisation is not soft-deleted.", code="not_deleted")
+            raise ServiceError("This organisation is not deleted.", code="not_deleted")
         if (timezone.now() - org.deleted_at) > timedelta(days=PURGE_AFTER_DAYS):
             raise ServiceError(
-                "The 30-day recovery window has expired.", code="purge_window_expired"
+                "It is more than 30 days since this was deleted, so it can no longer be restored.",
+                code="purge_window_expired",
             )
         prev_deleted = org.deleted_at.isoformat()
         org.deleted_at = None

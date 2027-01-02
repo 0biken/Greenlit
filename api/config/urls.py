@@ -16,6 +16,7 @@ from apps.core.views import (
 )
 from apps.defects import views as defect_views
 from apps.files import views as file_views
+from apps.files import views_identity
 from apps.inbox import views as inbox_views
 from apps.plans import views as plan_views
 from apps.reports import views as report_views
@@ -41,6 +42,8 @@ urlpatterns = [
     path("api/me/delete/", views_export.delete_me, name="me-delete"),
     path("api/sessions/end-all/", end_all_sessions, name="end-all-sessions"),
     path("api/org/", current_organisation, name="current-organisation"),
+    path("api/org/logo/", views_identity.org_logo, name="org-logo"),
+    path("api/org/my-photo/", views_identity.my_photo, name="org-my-photo"),
     path("api/org/export/", views_export.export_organisation, name="org-export"),
     path("api/trash/", views_trash.trash_list, name="trash-list"),
     path("api/trash/restore/", views_trash.trash_restore, name="trash-restore"),
@@ -380,6 +383,31 @@ urlpatterns = [
         "api/staff/orgs/<uuid:org_id>/notify-export/",
         staff_views.org_notify_export,
         name="staff-org-notify-export",
+    ),
+    path(
+        "api/staff/beta-applications/",
+        staff_views.beta_applications,
+        name="staff-beta-applications",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/accept/",
+        staff_views.beta_application_accept,
+        name="staff-beta-application-accept",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/decline/",
+        staff_views.beta_application_decline,
+        name="staff-beta-application-decline",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/reopen/",
+        staff_views.beta_application_reopen,
+        name="staff-beta-application-reopen",
+    ),
+    path(
+        "api/staff/beta-applications/<uuid:application_id>/resend-invite/",
+        staff_views.beta_application_resend_invite,
+        name="staff-beta-application-resend-invite",
     ),
     path("api/staff/jobs/", staff_views.jobs_list, name="staff-jobs"),
     path("api/staff/jobs/<uuid:job_id>/rerun/", staff_views.job_rerun, name="staff-job-rerun"),

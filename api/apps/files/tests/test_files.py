@@ -76,6 +76,8 @@ SAMPLES = {
         (b"{not json", "result.json", None),
         (b"", "empty.txt", None),
     ],
+    # Not the bytes: a zip holds the time it was made, and parallel workers must agree on names.
+    ids=lambda value: "data" if isinstance(value, bytes) else str(value),
 )
 def test_files_are_identified_by_their_content(data, name, expected):
     assert identify(io.BytesIO(data), name) == expected

@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
-import type { OrgExport } from '../api/queries'
-import type { InboxItem, ReleaseDetail } from '../api/records'
+import type { OrgExport, TrashItem } from '../api/queries'
+import type { Blocker, InboxItem, ReleaseDetail } from '../api/records'
+import type { StaffBetaApplication } from '../api/staffQueries'
 import {
   HUBE_BLOCKERS,
   INBOX_ITEMS,
@@ -13,19 +14,74 @@ import {
   inboxFrom,
   newProjectSummary,
 } from './fixtures'
+import {
+  CHANGES,
+  PLAN_DIFF,
+  REQUIREMENT_ROWS,
+  SCREEN_ROWS,
+  SOURCE_ROWS,
+  caseDetail,
+  caseDrafts,
+  planDetail,
+  planVersion,
+  requirementDetail,
+  screenSet,
+  sourceDetail,
+} from './records-fixtures'
 import { DEFECT_ROWS, RUN_DETAILS, RUN_ROWS, defectDetail, sharedReport } from './work-fixtures'
 
 // In-memory state so actions (snooze, retest, sign-off) change what later requests return.
 let items: InboxItem[] = structuredClone(INBOX_ITEMS)
 let blockers = structuredClone(HUBE_BLOCKERS)
+const daysFrom = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+let trash: TrashItem[] = [
+  { kind: 'defect', id: '50000000-0000-4000-8000-000000000001', display_id: 'BUG-1029', title: 'Duplicate of the discount bug', deleted_at: daysAgo(3), purge_at: daysFrom(27) },
+  { kind: 'project', id: '50000000-0000-4000-8000-000000000002', display_id: 'PILO', title: 'Pilot project', deleted_at: daysAgo(12), purge_at: daysFrom(18) },
+]
 let signOff: ReleaseDetail['sign_off'] = null
 
 const SIGNED_OUT_KEY = 'greenlit.mock.signedOut'
 const STAFF_MOCK_KEY = 'greenlit.mock.staff'
+// A new account, for previewing guided setup: `{}` is someone with no organisation yet. What they
+// do is kept here, so a reload carries on. Set it from the console or a test.
+const SETUP_KEY = 'greenlit.mock.setup'
+type MockSetup = {
+  name?: string
+  org?: { slug: string; name: string }
+  mfa?: boolean
+  role?: string
+  projects?: { id: string; key: string; name: string; client_name: string }[]
+}
+const pictures: Record<'logo_url' | 'photo_url', string | null> = { logo_url: null, photo_url: null }
+const mockSetup = (): MockSetup | null => JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null')
+const saveSetup = (more: MockSetup) => localStorage.setItem(SETUP_KEY, JSON.stringify({ ...mockSetup(), ...more }))
+const mockMe = () => {
+  const s = mockSetup()
+  if (!s) return ME
+  const organisation = s.org && { ...ORG, ...s.org }
+  return {
+    ...ME,
+    name: s.name ?? '',
+    mfa_enabled: Boolean(s.mfa),
+    memberships: organisation ? [{ organisation, role: s.role ?? 'owner', status: 'active', needs_mfa: !s.mfa }] : [],
+  }
+}
 const mockSignedOut = () => localStorage.getItem(SIGNED_OUT_KEY) === '1'
+// Which staff role to be (superadmin unless set), to see what the others can reach.
+const mockStaffRole = () => localStorage.getItem('greenlit.mock.staffRole') ?? 'superadmin'
+const mockInviteOnly = () => localStorage.getItem('greenlit.mock.inviteOnly') === '1'
 const mockIsStaff = () => localStorage.getItem(STAFF_MOCK_KEY) === '1'
 
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 280 + Math.random() * 220)
+
+// The server's own wording: api/apps/reports/recommend.py, BLOCKER_TEXT.
+const BLOCKER_TEXT: Record<Blocker['type'], (id: string) => string> = {
+  closed_failed_retest: (id) => `${id} was closed although its last retest failed. Reopen or retest it.`,
+  open_critical: (id) => `${id} is a critical defect that is still open.`,
+  needs_retest: (id) => `${id} is fixed and waiting for a retest.`,
+  unfiled_failure: (id) => `${id} failed and has no defect filed. File one, or rerun it.`,
+  uncovered_critical: (id) => `${id} is a critical requirement with no test case. Add one.`,
+}
 
 // An export takes a few seconds to prepare, like the real one.
 let exportStartedAt = 0
@@ -149,11 +205,13 @@ export const sampleHandlers = [
 
   http.get('/api/trash/', async () => {
     await wait()
-    return HttpResponse.json([])
+    return HttpResponse.json(trash)
   }),
 
-  http.post('/api/trash/restore/', async () => {
+  http.post('/api/trash/restore/', async ({ request }) => {
     await wait()
+    const { id } = (await request.json()) as { id: string }
+    trash = trash.filter((t) => t.id !== id)
     return new HttpResponse(null, { status: 204 })
   }),
 
@@ -184,8 +242,8 @@ export const sampleHandlers = [
       blockers.map((b) => ({
         kind: b.type,
         rank: 1,
-        text: `${b.display_id}: ${b.title}`,
-        action: 'open',
+        text: `${BLOCKER_TEXT[b.type](b.display_id)} (${b.title})`,
+        action: b.type === 'uncovered_critical' ? 'add_case' : 'retest',
         refs: [b.display_id],
         release: '2.4.1',
       })),
@@ -235,14 +293,6 @@ export const backendHandlers = [
     return new HttpResponse(null, { status: 204 })
   }),
   http.post('/api/files/:id/complete/', () => HttpResponse.json({ state: 'scanning' }, { status: 202 })),
-  http.post('/api/invites/accept/', async ({ request }) => {
-    const { token } = (await request.json()) as { token: string }
-    if (token === 'refused') {
-      return HttpResponse.json({ detail: 'This invitation is not valid.', code: 'invalid_invitation' }, { status: 400 })
-    }
-    if (token === 'server-down') return HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
-    return HttpResponse.json({ slug: 'northwind', name: 'Northwind' })
-  }),
   http.get('/_allauth/browser/v1/config', () => HttpResponse.json({ status: 200, data: {} })),
   // Mock sign-in state lives in localStorage so it survives reloads: signed in unless the flag is set.
   // Sign-out (DELETE) sets it, sign-in (POST login) clears it. The screenshot harness sets it directly.
@@ -259,14 +309,83 @@ export const backendHandlers = [
     localStorage.setItem(SIGNED_OUT_KEY, '1')
     return HttpResponse.json({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } }, { status: 401 })
   }),
+  // Two-step setup: allauth answers 404 with a fresh secret until an authenticator is added.
+  http.get('/_allauth/browser/v1/account/authenticators/totp', () =>
+    HttpResponse.json(
+      {
+        status: 404,
+        meta: {
+          secret: 'SAMPLESECRETONLYFORPREVIEW234567',
+          totp_url: 'otpauth://totp/Greenlit:ada%40karmagroups.example?secret=SAMPLESECRETONLYFORPREVIEW234567&issuer=Greenlit',
+        },
+      },
+      { status: 404 },
+    ),
+  ),
+  http.post('/_allauth/browser/v1/account/authenticators/totp', () => {
+    if (mockSetup()) saveSetup({ mfa: true })
+    return HttpResponse.json({ status: 200, data: {} })
+  }),
+  http.get('/_allauth/browser/v1/account/authenticators/recovery-codes', () =>
+    HttpResponse.json({
+      status: 200,
+      data: { unused_codes: ['sample-01', 'sample-02', 'sample-03', 'sample-04', 'sample-05', 'sample-06'] },
+    }),
+  ),
   http.get('/api/me/', () =>
     HttpResponse.json(
       mockIsStaff()
-        ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: ['superadmin'] }
-        : ME,
+        ? { ...ME, is_staff: true, needs_staff_mfa: false, staff_roles: [mockStaffRole()] }
+        : { ...mockMe(), can_create_org: !mockInviteOnly() },
     ),
   ),
-  http.get('/api/org/', () => HttpResponse.json({ ...ORG, role: 'owner' })),
+  http.patch('/api/me/', async ({ request }) => {
+    const body = (await request.json()) as { name?: string }
+    if (mockSetup()) saveSetup({ name: body.name })
+    return HttpResponse.json({ ...mockMe(), ...body })
+  }),
+  http.post('/api/orgs/', async ({ request }) => {
+    const { name } = (await request.json()) as { name: string }
+    const org = { slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name }
+    saveSetup({ org })
+    return HttpResponse.json({ ...ORG, ...org }, { status: 201 })
+  }),
+  http.post('/api/invites/accept/', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string }
+    if (token === 'refused') {
+      return HttpResponse.json({ detail: 'This invitation is not valid.', code: 'invalid_invitation' }, { status: 400 })
+    }
+    if (token === 'server-down') return HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+    const org = { slug: 'northwind', name: 'Northwind' }
+    if (mockSetup()) saveSetup({ org })
+    // An organisation staff made for a beta applicant has nothing in it yet.
+    const needs_setup = localStorage.getItem('greenlit.mock.newOrg') === '1'
+    return HttpResponse.json(mockSetup() ? { ...ORG, ...org, needs_setup } : ORG)
+  }),
+  http.get('/api/org/', () => HttpResponse.json({ ...ORG, ...mockSetup()?.org, role: 'owner', ...pictures })),
+  ...(['logo', 'my-photo'] as const).flatMap((path) => {
+    const field = path === 'logo' ? 'logo_url' : 'photo_url'
+    return [
+      http.put(`/api/org/${path}/`, async ({ request }) => {
+        await wait()
+        const file = (await request.formData()).get('image') as File
+        // The server goes by the bytes, not the name (api/apps/files/identity.py).
+        const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+        if (![0x89, 0xff, 0x52].includes(head[0])) {
+          return HttpResponse.json({ detail: 'Use a PNG, JPEG or WebP picture.', code: 'unsupported_type' }, { status: 400 })
+        }
+        pictures[field] = URL.createObjectURL(file)
+        return HttpResponse.json({ [field]: pictures[field] })
+      }),
+      http.delete(`/api/org/${path}/`, async () => {
+        await wait()
+        pictures[field] = null
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ]
+  }),
+  // What a file link answers once its 15 minutes are up.
+  http.get('/files/local/download/expired/', () => new HttpResponse(null, { status: 403 })),
   http.get('/api/flags/', () => HttpResponse.json({ enabled: ['plan', 'shot', 'imp', 'tc', 'run', 'def', 'inb', 'rpt'] })),
   ...(() => {
     const defaultSettings = {
@@ -279,7 +398,7 @@ export const backendHandlers = [
     const projectStore = PROJECTS.map((p) => ({ ...p, settings: structuredClone(defaultSettings) }))
     const memberStore = [
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner', status: 'active' },
-      { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active' },
+      { user_id: 'u2', email: 'ngozi@karmagroups.example', name: 'Ngozi Eze', role: 'qa_lead', status: 'active', photo_url: '/files/local/download/expired/' },
       { user_id: 'u3', email: 'femi@karmagroups.example', name: 'Femi Adeyemi', role: 'developer', status: 'active' },
     ]
     const inviteStore = [
@@ -294,7 +413,24 @@ export const backendHandlers = [
     return [
       http.get('/api/projects/', async () => {
         await wait()
-        return HttpResponse.json(projectStore)
+        return HttpResponse.json(mockSetup()?.projects ?? (mockSetup() ? [] : projectStore))
+      }),
+      http.post('/api/projects/', async ({ request }) => {
+        await wait()
+        const body = (await request.json()) as { name: string; key: string; client_name?: string }
+        const refuse = (detail: string) => HttpResponse.json({ detail, code: 'invalid' }, { status: 400 })
+        const setup = mockSetup()
+        // The server's own wording: create_project in api/apps/core/services.py.
+        if (setup && body.key === 'HUBE') {
+          return refuse('A deleted project still uses that key. Restore it from the trash, or pick another key.')
+        }
+        if ((setup ? (setup.projects ?? []) : projectStore).some((p) => p.key === body.key)) {
+          return refuse('That project key is already used in this organisation.')
+        }
+        const created = { id: crypto.randomUUID(), key: body.key, name: body.name, client_name: body.client_name ?? '' }
+        if (setup) saveSetup({ projects: [...(setup.projects ?? []), created] })
+        else projectStore.push({ ...created, settings: structuredClone(defaultSettings) })
+        return HttpResponse.json(created, { status: 201 })
       }),
       http.get('/api/projects/:key/', ({ params }) => {
         const p = projectStore.find((x) => x.key === String(params.key).toUpperCase())
@@ -311,7 +447,9 @@ export const backendHandlers = [
         }
         return HttpResponse.json(p)
       }),
-      http.get('/api/members/', () => HttpResponse.json(memberStore)),
+      http.get('/api/members/', () =>
+        HttpResponse.json(memberStore.map((m) => ({ photo_url: m.user_id === ME.id ? pictures.photo_url : null, ...m }))),
+      ),
       http.patch('/api/members/:userId/', async ({ params, request }) => {
         const m = memberStore.find((x) => x.user_id === params.userId)
         if (!m) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
@@ -328,6 +466,9 @@ export const backendHandlers = [
       http.get('/api/invites/', () => HttpResponse.json(inviteStore)),
       http.post('/api/invites/', async ({ request }) => {
         const body = (await request.json()) as { email: string; role: string }
+        if (memberStore.some((m) => m.email === body.email)) {
+          return HttpResponse.json({ detail: 'That person is already a member.', code: 'invalid' }, { status: 400 })
+        }
         const created = {
           id: crypto.randomUUID(),
           email: body.email,
@@ -349,6 +490,20 @@ export const backendHandlers = [
 ]
 
 const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
+
+const sampleList = (path: string, rows: object[]) => [
+  http.get(`/api/projects/:key/${path}/`, async () => {
+    await wait()
+    return HttpResponse.json(rows)
+  }),
+]
+const sampleRecord = (path: string, find: (id: string) => object | null) => [
+  http.get(`/api/projects/:key/${path}/`, async ({ params }) => {
+    await wait()
+    const record = find(String(params.id))
+    return record ? HttpResponse.json(record) : notFound()
+  }),
+]
 
 /** Runs, defects, releases, plans, people and a share link: what the HUBE work screens read. */
 export const workHandlers = [
@@ -384,6 +539,20 @@ export const workHandlers = [
       { display_id: 'TP-2', number: 2, title: 'Account and sign-in', version: '2.0', cases: 12, has_draft: false, draft_submitted: false, case_drafts: 0 },
     ]),
   ),
+  ...sampleList('sources', SOURCE_ROWS),
+  ...sampleList('screens', SCREEN_ROWS),
+  ...sampleList('requirements', REQUIREMENT_ROWS),
+  ...sampleList('changes', CHANGES),
+  ...sampleRecord('sources/:id', sourceDetail),
+  ...sampleRecord('screens/:id', screenSet),
+  ...sampleRecord('requirements/:id', requirementDetail),
+  ...sampleRecord('plans/:id', planDetail),
+  ...sampleRecord('plans/:id/case-drafts', caseDrafts),
+  ...sampleRecord('cases/:id', caseDetail),
+  http.get('/api/projects/:key/plans/:id/versions/:version/', ({ params }) =>
+    HttpResponse.json(planVersion(String(params.version))),
+  ),
+  http.get('/api/projects/:key/plans/:id/diff/', () => HttpResponse.json(PLAN_DIFF)),
   http.get('/api/projects/:key/members/', () =>
     HttpResponse.json([
       { user_id: ME.id, email: ME.email, name: ME.name, role: 'owner' },
@@ -477,7 +646,106 @@ export const workHandlers = [
       },
     ]
     const staffOnly = () => (!mockIsStaff() ? notFound() : null)
+    const betaRequest = (n: number, request: Partial<StaffBetaApplication>): StaffBetaApplication => ({
+      id: `00000000-0000-4000-8000-0000000000b${n}`,
+      name: '',
+      email: '',
+      company: '',
+      team_type: 'agency',
+      note: '',
+      status: 'waiting',
+      created_at: daysAgo(6 - n),
+      decided_at: null,
+      decided_by_email: null,
+      organisation: null,
+      ...request,
+    })
+    const betaRequests = [
+      betaRequest(1, {
+        name: 'Ada Tester',
+        email: 'ada@agency.example',
+        company: 'Agency Example',
+        note: 'We track bugs in a spreadsheet and a chat thread, and lose track of retests before each release.',
+      }),
+      betaRequest(2, {
+        name: 'Kenji Mori',
+        email: 'kenji@harbourlabs.example',
+        company: 'Harbour Labs',
+        team_type: 'in_house',
+      }),
+      betaRequest(3, {
+        name: 'Sofia Lindqvist',
+        email: 'sofia@nordpay.example',
+        company: 'Nordpay',
+        team_type: 'in_house',
+        note: 'Two product teams, one tester.',
+      }),
+      betaRequest(4, {
+        name: 'Tom Reyes',
+        email: 'tom@oldfield.example',
+        company: 'Oldfield Studio',
+        status: 'accepted',
+        decided_at: daysAgo(40),
+        decided_by_email: ME.email,
+        organisation: {
+          id: '00000000-0000-4000-8000-0000000000c4',
+          name: 'Oldfield Studio',
+          slug: 'oldfield-studio',
+          owner_joined: false,
+          deleted: true,
+        },
+      }),
+    ]
+    const decided = (request: StaffBetaApplication, status: StaffBetaApplication['status']) => {
+      request.status = status
+      request.decided_at = status === 'waiting' ? null : new Date().toISOString()
+      request.decided_by_email = status === 'waiting' ? null : ME.email
+      return HttpResponse.json(request)
+    }
+    const refused = (detail: string, code: string) => HttpResponse.json({ detail, code }, { status: 409 })
     return [
+      http.get('/api/staff/beta-applications/', ({ request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const status = new URL(request.url).searchParams.get('status') ?? 'waiting'
+        const count = (s: string) => betaRequests.filter((r) => r.status === s).length
+        return HttpResponse.json({
+          counts: { waiting: count('waiting'), accepted: count('accepted'), declined: count('declined') },
+          results: betaRequests.filter((r) => r.status === status),
+        })
+      }),
+      http.post('/api/staff/beta-applications/:id/:action/', async ({ params, request }) => {
+        const denied = staffOnly()
+        if (denied) return denied
+        const found = betaRequests.find((r) => r.id === params.id)
+        if (!found) return notFound()
+        const body = (await request.json()) as { name?: string; slug?: string; reason: string }
+        if (body.reason.trim().length < 10) {
+          return HttpResponse.json(
+            { reason: ['Provide an operational reason of at least 10 characters.'] },
+            { status: 400 },
+          )
+        }
+        if (params.action === 'resend-invite') return new HttpResponse(null, { status: 204 })
+        if (params.action === 'reopen') {
+          found.organisation = null
+          return decided(found, 'waiting')
+        }
+        if (params.action === 'decline') return decided(found, 'declined')
+        // Harbour Labs stands in for a request that a colleague decided a moment ago.
+        if (found.company === 'Harbour Labs') decided(found, 'declined')
+        if (found.status !== 'waiting') {
+          return refused('Someone has already decided on this request.', 'already_decided')
+        }
+        found.organisation = {
+          id: crypto.randomUUID(),
+          name: body.name ?? found.company,
+          slug: body.slug || 'agency-example',
+          owner_joined: false,
+          deleted: false,
+        }
+        return decided(found, 'accepted')
+      }),
       http.get('/api/staff/overview/', () => {
         const denied = staffOnly()
         if (denied) return denied
@@ -495,12 +763,23 @@ export const workHandlers = [
           rollup_stale: false,
           last_purge_at: daysAgo(1),
           last_backup_restore_at: daysAgo(5),
+          waiting_beta_applications: betaRequests.filter((r) => r.status === 'waiting').length,
           staff_actions_24h: 1,
           cross_org_404_probes_24h: 0,
           login_lockouts_24h: 0,
           rls_errors_24h: 0,
-          ai_cap_alerts: [],
-          operational_alerts: [],
+          ai_cap_alerts: [
+            { org_id: ORG.id, slug: ORG.slug, name: ORG.name, used_credits: 1720, allowance: 2000, pct_used: 86 },
+          ],
+          operational_alerts: [
+            {
+              code: 'dead_jobs',
+              severity: 'warn',
+              title: 'Background jobs failed',
+              count: 1,
+              detail: 'Open Jobs to see why, and retry them.',
+            },
+          ],
         })
       }),
       http.get('/api/staff/orgs/', () => staffOnly() ?? HttpResponse.json(staffOrgs)),
@@ -529,6 +808,7 @@ export const workHandlers = [
         }
         return HttpResponse.json(found)
       }),
+      http.post('/api/staff/orgs/:id/owner-invite/', () => staffOnly() ?? new HttpResponse(null, { status: 204 })),
       http.get('/api/staff/orgs/:id/ai-controls/', ({ params }) => {
         const denied = staffOnly()
         if (denied) return denied
@@ -621,11 +901,22 @@ export const workHandlers = [
       http.get('/api/staff/compliance/', () =>
         staffOnly() ??
         HttpResponse.json({
-          soft_deleted_orgs: [],
+          soft_deleted_orgs: [
+            {
+              ...staffOrgs[0],
+              id: '00000000-0000-4000-8000-0000000000d1',
+              name: 'Old Pilot',
+              slug: 'old-pilot',
+              deleted_at: daysAgo(12),
+              days_until_purge: 18,
+            },
+          ],
           inactive_users: 0,
           deleted_accounts: 0,
-          org_exports_30d: 0,
-          recent_org_exports: [],
+          org_exports_30d: 1,
+          recent_org_exports: [
+            { org_id: ORG.id, org_name: ORG.name, org_slug: ORG.slug, exported_at: daysAgo(3) },
+          ],
           recent_compliance_events: staffAudit,
         }),
       ),

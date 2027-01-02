@@ -1,4 +1,6 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import { recordPath } from '../../app/recordPath'
+import { PageTitle } from '../../design/PageTitle'
 import type { Coverage, OpenWorkRow, ProjectSummary } from '../../api/records'
 import { useProjectMetrics, useProjects, useProjectSummary } from '../../api/queries'
 import { IdTag } from '../../design/IdTag'
@@ -26,6 +28,8 @@ const OPEN_ORDER: OpenWorkRow['kind'][] = ['retest_failed', 'needs_retest', 'unf
 export function ProjectHome() {
   const { projectKey = '' } = useParams()
   const key = projectKey.toUpperCase()
+  // Arriving from the last step of setup.
+  const justSetUp = Boolean((useLocation().state as { ready?: boolean } | null)?.ready)
   const projects = useProjects()
   const summary = useProjectSummary(key)
   const metrics = useProjectMetrics(key)
@@ -41,14 +45,14 @@ export function ProjectHome() {
             <p className="crumbs">
               <Link to="/projects">Projects</Link>
             </p>
-            <h1 className="page-title">{key}</h1>
+            <PageTitle>{key}</PageTitle>
           </div>
         </header>
         <SkeletonRows rows={6} />
       </div>
     )
   }
-  if (summary.isError) return <ErrorState message="Couldn't load the project." onRetry={() => summary.refetch()} />
+  if (summary.isError) return <ErrorState as="h1" message="Couldn't load the project." onRetry={() => summary.refetch()} />
 
   const s: ProjectSummary = { ...summary.data, name: project?.name ?? summary.data.name, client_name: project?.client_name ?? summary.data.client_name }
   return (
@@ -60,14 +64,14 @@ export function ProjectHome() {
             <span aria-hidden="true">/</span>
             <span className="mono">{s.key}</span>
           </p>
-          <h1 className="page-title">{s.name}</h1>
+          <PageTitle>{s.name}</PageTitle>
           {s.client_name ? <p className="page-sub">For {s.client_name}</p> : null}
         </div>
       </header>
       <ProjectNav projectKey={projectKey} />
 
       {s.is_new ? (
-        <FirstVisit projectKey={s.key} />
+        <FirstVisit projectKey={s.key} readyName={justSetUp ? s.name : undefined} />
       ) : (
         <>
           {s.release ? <ReleaseStrip projectKey={s.key} release={s.release} /> : null}
@@ -240,11 +244,11 @@ function Count({ label, value }: { label: string; value: number | string }) {
   )
 }
 
-function FirstVisit({ projectKey }: { projectKey: string }) {
+function FirstVisit({ projectKey, readyName }: { projectKey: string; readyName?: string }) {
   const base = `/${projectKey.toLowerCase()}`
   return (
     <EmptyState
-      title="Start with a PRD, screenshots, or a test plan."
+      title={readyName ? `${readyName} is ready.` : 'Start with a PRD, screenshots, or a test plan.'}
       art="draft"
       actions={
         <>
@@ -260,15 +264,14 @@ function FirstVisit({ projectKey }: { projectKey: string }) {
         </>
       }
     >
-      This project has no records yet. Greenlit drafts requirements and test cases from what you add, and you
-      review every draft before it counts.
+      {readyName
+        ? 'Add a PRD and Greenlit will draft the first requirements for you to review.'
+        : 'This project has no records yet. Greenlit drafts requirements and test cases from what you add, and you review every draft before it counts.'}
     </EmptyState>
   )
 }
 
-const ROUTE_FOR: Record<string, string> = { BUG: 'bugs', TC: 'cases', REQ: 'requirements', RUN: 'runs', TP: 'plans', EV: 'evidence', RPT: 'reports' }
-
-/** Turn the record IDs inside a sentence into clickable ID tags. */
+/** Turn the record IDs inside a sentence into ID tags, clickable when the record has a page. */
 export function Linkified({ text, refs, projectKey }: { text: string; refs: string[]; projectKey: string }) {
   if (!refs.length) return <>{text}</>
   const pattern = new RegExp(`(${refs.map((r) => r.replace(/[-]/g, '\\-')).join('|')})`, 'g')
@@ -276,9 +279,7 @@ export function Linkified({ text, refs, projectKey }: { text: string; refs: stri
     <>
       {text.split(pattern).map((part, i) => {
         if (!refs.includes(part)) return <span key={i}>{part}</span>
-        const [prefix, no] = part.split('-')
-        if (prefix === 'CR') return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/changes`} />
-        return <IdTag key={i} id={part} to={`/${projectKey.toLowerCase()}/${ROUTE_FOR[prefix] ?? 'records'}/${no}`} />
+        return <IdTag key={i} id={part} to={recordPath(projectKey, part) ?? undefined} />
       })}
     </>
   )

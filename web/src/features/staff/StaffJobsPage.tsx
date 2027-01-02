@@ -13,6 +13,17 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField, StatusBanner } from './StaffControls'
 import { useStaff } from './staffContext'
 import { formatDate } from './staffFormat'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
+
+const JOB_STATES: Record<string, string> = {
+  dead: 'Failed',
+  failed: 'Being retried',
+  running: 'Running',
+  queued: 'Waiting',
+  succeeded: 'Done',
+}
+const jobCount = (n: number) => `${n} ${n === 1 ? 'job' : 'jobs'}`
 
 export function StaffJobsPage() {
   const { canMutate } = useStaff()
@@ -55,7 +66,7 @@ export function StaffJobsPage() {
       { jobId: retrying.id, orgId: retrying.org_id, reason },
       {
         onSuccess: () => {
-          setNotice(`Re-queued ${retrying.kind} for /${retrying.org_slug}.`)
+          setNotice(`${retrying.kind} for ${retrying.org_name} will run again.`)
           setReason('')
           setRetrying(null)
         },
@@ -78,8 +89,8 @@ export function StaffJobsPage() {
           setBulkOpen(false)
           setNotice(
             failed > 0
-              ? `Re-queued ${succeeded} job(s); ${failed} could not be re-queued.`
-              : `Re-queued ${succeeded} job(s). Polling for status updates.`,
+              ? `${jobCount(succeeded)} will run again. ${jobCount(failed)} could not be retried.`
+              : `${jobCount(succeeded)} will run again. This page updates as they finish.`,
           )
         },
       },
@@ -90,7 +101,7 @@ export function StaffJobsPage() {
     <div>
       <PageHeader
         title="Background jobs"
-        subtitle="Cross-tenant queue monitor (error classes only, zero document text)."
+        subtitle="Background work that failed or is waiting."
         actions={
           canRetry && selectedJobs.length > 0 ? (
             <Button variant="primary" onClick={() => setBulkOpen(true)}>
@@ -103,23 +114,23 @@ export function StaffJobsPage() {
       <StatusBanner message={notice} />
 
       <div className="staff-toolbar">
-        <select
+        <Select
           className="staff-select"
-          aria-label="Filter by job state"
+          aria-label="Filter by status"
           value={state}
           onChange={(e) => {
             setState(e.target.value)
             setSelectedIds([])
           }}
         >
-          <option value="">All states</option>
-          <option value="dead">Dead</option>
-          <option value="failed">Failed</option>
+          <option value="">All statuses</option>
+          <option value="dead">Failed</option>
+          <option value="failed">Being retried</option>
           <option value="running">Running</option>
-          <option value="queued">Queued</option>
-          <option value="succeeded">Succeeded</option>
-        </select>
-        <select
+          <option value="queued">Waiting</option>
+          <option value="succeeded">Done</option>
+        </Select>
+        <Select
           className="staff-select"
           aria-label="Filter by organisation"
           value={orgId}
@@ -134,15 +145,21 @@ export function StaffJobsPage() {
               {o.name} (/{o.slug})
             </option>
           ))}
-        </select>
+        </Select>
         <input
           className="staff-input"
           type="search"
-          aria-label="Filter by job kind"
-          placeholder="Filter by kind (e.g. scan_file)..."
+          aria-label="Filter by job"
+          placeholder="Filter by job, such as scan_file"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
         />
+        {canRetry && retryableJobs.length > 0 ? (
+          <label className="staff-check">
+            <Checkbox checked={allSelected} onChange={toggleAll} />
+            <span>Select all that can be retried</span>
+          </label>
+        ) : null}
       </div>
 
       {jobs.isPending ? (
@@ -154,25 +171,19 @@ export function StaffJobsPage() {
       ) : (
         <div className="staff-table-wrap">
           <table className="staff-table">
-            <caption className="sr-only">Cross-organisation background jobs</caption>
+            <caption className="sr-only">Background jobs</caption>
             <thead>
               <tr>
                 {canRetry ? (
-                  <th style={{ width: 44 }}>
-                    <input
-                      type="checkbox"
-                      aria-label="Select all retryable jobs"
-                      checked={allSelected}
-                      disabled={retryableJobs.length === 0}
-                      onChange={toggleAll}
-                    />
+                  <th>
+                    <span className="sr-only">Select</span>
                   </th>
                 ) : null}
-                <th>Kind</th>
+                <th>Job</th>
                 <th>Organisation</th>
-                <th>State</th>
-                <th>Attempts</th>
-                <th>Error class</th>
+                <th>Status</th>
+                <th>Tries</th>
+                <th>Error</th>
                 <th>Created</th>
                 <th>Action</th>
               </tr>
@@ -184,24 +195,25 @@ export function StaffJobsPage() {
                 return (
                   <tr key={job.id}>
                     {canRetry ? (
-                      <td>
+                      <td data-label="Select">
                         {retryable ? (
-                          <input
-                            type="checkbox"
-                            aria-label={`Select job ${job.kind} for ${job.org_slug}`}
-                            checked={checked}
-                            onChange={() => toggleOne(job.id)}
-                          />
+                          <label className="staff-check">
+                            <Checkbox
+                              aria-label={`Select ${job.kind} for ${job.org_name}`}
+                              checked={checked}
+                              onChange={() => toggleOne(job.id)}
+                            />
+                          </label>
                         ) : null}
                       </td>
                     ) : null}
-                    <td className="mono">
+                    <td data-label="Job" className="mono">
                       <strong>{job.kind}</strong>
                     </td>
-                    <td>
+                    <td data-label="Organisation">
                       {job.org_name} <span className="mono caption">/{job.org_slug}</span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span
                         className={
                           job.state === 'dead'
@@ -213,13 +225,13 @@ export function StaffJobsPage() {
                                 : 'chip chip-open'
                         }
                       >
-                        {job.state}
+                        {JOB_STATES[job.state] ?? job.state}
                       </span>
                     </td>
-                    <td className="mono">{job.attempts}</td>
-                    <td className="mono">{job.error || '—'}</td>
-                    <td className="mono caption">{formatDate(job.created_at)}</td>
-                    <td>
+                    <td data-label="Tries" className="mono">{job.attempts}</td>
+                    <td data-label="Error" className="mono">{job.error || '—'}</td>
+                    <td data-label="Created" className="mono caption">{formatDate(job.created_at)}</td>
+                    <td data-label="Action">
                       {canRetry && retryable ? (
                         <Button variant="secondary" size="sm" onClick={() => setRetrying(job)}>
                           Retry
@@ -241,12 +253,12 @@ export function StaffJobsPage() {
         onOpenChange={(o) => {
           if (!o) setRetrying(null)
         }}
-        title={retrying ? `Retry ${retrying.kind} (/${retrying.org_slug})` : 'Retry job'}
+        title={retrying ? `Retry ${retrying.kind} for ${retrying.org_name}` : 'Retry job'}
       >
         <form className="staff-form" onSubmit={submitRetry}>
           <MutationError error={rerun.error} />
           <p className="caption mono">
-            Job ID: {retrying?.id} · Error: {retrying?.error || 'none'}
+            ID {retrying?.id} · Error: {retrying?.error || 'none'}
           </p>
           <ReasonField id="job-retry-reason" value={reason} onChange={setReason} />
           <div className="staff-actions-row">
@@ -254,7 +266,7 @@ export function StaffJobsPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={rerun.isPending}>
-              {rerun.isPending ? 'Queueing...' : 'Re-queue job'}
+              {rerun.isPending ? 'Retrying…' : 'Retry job'}
             </Button>
           </div>
         </form>
@@ -263,13 +275,12 @@ export function StaffJobsPage() {
       <Dialog
         open={bulkOpen}
         onOpenChange={setBulkOpen}
-        title={`Retry ${selectedJobs.length} selected job${selectedJobs.length === 1 ? '' : 's'}`}
+        title={`Retry ${jobCount(selectedJobs.length)}`}
       >
         <form className="staff-form" onSubmit={submitBulkRetry}>
           <MutationError error={bulkRerun.error} />
           <p className="caption">
-            Each selected job will be re-queued inside its organisation&apos;s RLS scope and logged in{' '}
-            <code>StaffAuditEvent</code>.
+            Each job runs again for its own organisation, and is recorded in the audit log.
           </p>
           <ReasonField id="bulk-job-retry-reason" value={bulkReason} onChange={setBulkReason} />
           <div className="staff-actions-row">
@@ -277,7 +288,7 @@ export function StaffJobsPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={bulkRerun.isPending}>
-              {bulkRerun.isPending ? 'Queueing...' : `Re-queue ${selectedJobs.length} job(s)`}
+              {bulkRerun.isPending ? 'Retrying…' : `Retry ${jobCount(selectedJobs.length)}`}
             </Button>
           </div>
         </form>

@@ -55,8 +55,9 @@
 }
 .release-strip-state {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
 }
 
 /* ---------- dashboard grid ---------- */
@@ -130,6 +131,10 @@
 }
 .mark-gap {
   width: 16px;
+}
+.open-age,
+.release-strip-state .muted {
+  white-space: nowrap;
 }
 .open-age {
   margin-left: auto;
@@ -212,6 +217,8 @@
   margin-bottom: 28px;
   padding: 4px;
   background: var(--surface-2);
+  --tab-pill: var(--surface);
+  --tab-pill-shadow: var(--shadow-sm);
   border-radius: var(--radius-full);
   overflow-x: auto;
   scrollbar-width: none;
@@ -237,9 +244,7 @@
   transform: scale(0.97);
 }
 .project-nav a.active {
-  background: var(--surface);
   color: var(--fg);
-  box-shadow: var(--shadow-sm);
 }
 @media (hover: hover) and (pointer: fine) {
   .project-nav a:not(.active):hover {

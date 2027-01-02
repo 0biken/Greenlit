@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router'
+import { useTabIndicator } from '../../design/useTabIndicator'
 import './projects.css'
 
 // Inside a project, in the order work usually happens (UX navigation map).
@@ -9,6 +10,7 @@ export function ProjectNav({ projectKey }: { projectKey: string }) {
   const base = `/${projectKey.toLowerCase()}`
   const ref = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
+  const onClickCapture = useTabIndicator(ref, `project:${base}`, pathname)
 
   // Keep the current section in view, and mark which edges have more to scroll to, so the
   // fade (projects.css) only ever sits over an edge with hidden items, never the current one.
@@ -55,14 +57,25 @@ export function ProjectNav({ projectKey }: { projectKey: string }) {
   }, [pathname])
 
   return (
-    <nav ref={ref} className="project-nav" aria-label={`${projectKey.toUpperCase()} sections`}>
+    <nav
+      ref={ref}
+      className="project-nav tab-slide"
+      aria-label={`${projectKey.toUpperCase()} sections`}
+      onClickCapture={onClickCapture}
+    >
       <NavLink to={base} end>
         Home
       </NavLink>
       <NavLink to={`${base}/sources`}>Sources</NavLink>
       <NavLink to={`${base}/screens`}>Screens</NavLink>
       <NavLink to={`${base}/requirements`}>Requirements</NavLink>
-      <NavLink to={`${base}/plans`}>Plans</NavLink>
+      {/* A test case is reached through its plan. */}
+      <NavLink
+        to={`${base}/plans`}
+        className={({ isActive }) => (isActive || pathname.startsWith(`${base}/cases/`) ? 'active' : undefined)}
+      >
+        Plans
+      </NavLink>
       <NavLink to={`${base}/runs`}>Runs</NavLink>
       <NavLink to={`${base}/bugs`}>Defects</NavLink>
       <NavLink to={`${base}/changes`}>Changes</NavLink>

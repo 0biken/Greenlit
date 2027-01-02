@@ -419,6 +419,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description PUT: set or replace the organisation's logo. DELETE: remove it. */
+        put: operations["org_logo_update"];
+        post?: never;
+        /** @description PUT: set or replace the organisation's logo. DELETE: remove it. */
+        delete: operations["org_logo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/my-photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description PUT: set or replace your own photo in this organisation. DELETE: remove it. */
+        put: operations["org_my_photo_update"];
+        post?: never;
+        /** @description PUT: set or replace your own photo in this organisation. DELETE: remove it. */
+        delete: operations["org_my_photo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/": {
         parameters: {
             query?: never;
@@ -428,7 +464,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Create an organisation. The caller becomes its owner. */
+        /** @description Create an organisation. The caller becomes its owner. Closed while the beta is private. */
         post: operations["orgs_create"];
         delete?: never;
         options?: never;
@@ -1912,6 +1948,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/beta-applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requests to join the beta with one status (waiting unless asked), and a count of each. */
+        get: operations["staff_beta_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/beta-applications/{application_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create the applicant's organisation and email them the owner invitation. */
+        post: operations["staff_beta_applications_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/beta-applications/{application_id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turn a request down. Nothing is sent to the applicant. */
+        post: operations["staff_beta_applications_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/beta-applications/{application_id}/reopen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Undo a decline: the request goes back to waiting. */
+        post: operations["staff_beta_applications_reopen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/beta-applications/{application_id}/resend-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Email the accepted applicant a new owner invitation, replacing the earlier one. */
+        post: operations["staff_beta_applications_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/compliance/": {
         parameters: {
             query?: never;
@@ -2477,6 +2598,10 @@ export interface components {
             slug: string;
             name: string;
             role: string;
+            /** @description A link valid for 15 minutes */
+            logo_url: string | null;
+            /** @description The caller's own photo here */
+            photo_url: string | null;
         };
         Decision: {
             decision: string;
@@ -2777,6 +2902,14 @@ export interface components {
             email: string;
             role: components["schemas"]["RoleEnum"];
         };
+        InviteAccepted: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            /** @description The person joined as owner and the organisation has no project yet */
+            needs_setup: boolean;
+        };
         Job: {
             /** Format: uuid */
             id: string;
@@ -2836,6 +2969,10 @@ export interface components {
             /** @description Written against an older text of the requirement */
             stale: boolean;
         };
+        Logo: {
+            /** @description A link valid for 15 minutes */
+            logo_url: string;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -2847,6 +2984,7 @@ export interface components {
             is_staff: boolean;
             needs_staff_mfa: boolean;
             staff_roles: string[];
+            can_create_org: boolean;
             memberships: components["schemas"]["MembershipSummary"][];
         };
         Member: {
@@ -2858,6 +2996,7 @@ export interface components {
             role: string;
             status: string;
             readonly email_delivery_blocked: boolean | null;
+            readonly photo_url: string | null;
         };
         MembershipSummary: {
             organisation: components["schemas"]["OrganisationSummary"];
@@ -3030,6 +3169,17 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        Photo: {
+            /** @description A link valid for 15 minutes */
+            photo_url: string;
+        };
+        PictureUpload: {
+            /**
+             * Format: uri
+             * @description PNG, JPEG or WebP, up to 5 MB
+             */
+            image: string;
         };
         PlanActions: {
             edit: boolean;
@@ -3892,6 +4042,59 @@ export interface components {
             /** Format: date-time */
             at: string;
         };
+        /** @description The new organisation. No email: the invitation goes to the address that applied. */
+        StaffBetaAccept: {
+            reason: string;
+            name: string;
+            slug?: string;
+            /** @default design_partner */
+            plan_tier: string;
+            /** @default 2000 */
+            ai_allowance: number;
+            enabled_flags?: string[];
+        };
+        StaffBetaApplication: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            company: string;
+            team_type: components["schemas"]["TeamTypeEnum"];
+            note: string;
+            status: components["schemas"]["StaffBetaApplicationStatusEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: email */
+            decided_by_email: string | null;
+            organisation: components["schemas"]["StaffBetaOrganisation"] | null;
+        };
+        StaffBetaApplicationList: {
+            counts: components["schemas"]["StaffBetaCounts"];
+            results: components["schemas"]["StaffBetaApplication"][];
+        };
+        /**
+         * @description * `waiting` - Waiting
+         *     * `accepted` - Accepted
+         *     * `declined` - Declined
+         * @enum {string}
+         */
+        StaffBetaApplicationStatusEnum: "waiting" | "accepted" | "declined";
+        StaffBetaCounts: {
+            waiting: number;
+            accepted: number;
+            declined: number;
+        };
+        StaffBetaOrganisation: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            owner_joined: boolean;
+            deleted: boolean;
+        };
         StaffComplianceSummary: {
             soft_deleted_orgs: components["schemas"]["StaffOrgSummary"][];
             inactive_users: number;
@@ -3951,6 +4154,7 @@ export interface components {
             allowance: number;
             pct_used: number;
         };
+        /** @description The new organisation. No email: the invitation goes to the address that applied. */
         StaffOrgCreate: {
             reason: string;
             name: string;
@@ -3959,9 +4163,9 @@ export interface components {
             plan_tier: string;
             /** @default 2000 */
             ai_allowance: number;
+            enabled_flags?: string[];
             /** Format: email */
             owner_email: string;
-            enabled_flags?: string[];
         };
         StaffOrgExportEvent: {
             /** Format: uuid */
@@ -4037,6 +4241,7 @@ export interface components {
             last_purge_at: string | null;
             /** Format: date-time */
             last_backup_restore_at: string | null;
+            waiting_beta_applications: number;
             staff_actions_24h: number;
             cross_org_404_probes_24h: number;
             login_lockouts_24h: number;
@@ -4605,7 +4810,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrganisationCreated"];
+                    "application/json": components["schemas"]["InviteAccepted"];
                 };
             };
         };
@@ -4912,6 +5117,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrgExport"];
                 };
+            };
+        };
+    };
+    org_logo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PictureUpload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Logo"];
+                };
+            };
+        };
+    };
+    org_logo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    org_my_photo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PictureUpload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+        };
+    };
+    org_my_photo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7711,6 +7998,134 @@ export interface operations {
                 content: {
                     "text/csv": string;
                 };
+            };
+        };
+    };
+    staff_beta_applications_retrieve: {
+        parameters: {
+            query?: {
+                status?: "accepted" | "declined" | "waiting";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBetaApplicationList"];
+                };
+            };
+        };
+    };
+    staff_beta_applications_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffBetaAccept"];
+                "application/x-www-form-urlencoded": components["schemas"]["StaffBetaAccept"];
+                "multipart/form-data": components["schemas"]["StaffBetaAccept"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBetaApplication"];
+                };
+            };
+        };
+    };
+    staff_beta_applications_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBetaApplication"];
+                };
+            };
+        };
+    };
+    staff_beta_applications_reopen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBetaApplication"];
+                };
+            };
+        };
+    };
+    staff_beta_applications_resend_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

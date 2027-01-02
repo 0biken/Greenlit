@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
@@ -12,6 +13,7 @@ from apps.core import services
 from apps.core.models import Membership, MembershipStatus, Project, ProjectMember, Role
 from apps.core.policy import Action, AuthenticatedOnly, project_or_404, requires, visible_projects
 from apps.core.project_settings import project_settings
+from apps.files import identity
 
 
 def _run(fn, *args, **kwargs):
@@ -47,7 +49,15 @@ class OrganisationCreatedSerializer(serializers.Serializer):
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def create_organisation(request):
-    """Create an organisation. The caller becomes its owner."""
+    """Create an organisation. The caller becomes its owner. Closed while the beta is private."""
+    if settings.BETA_INVITE_ONLY:
+        return Response(
+            {
+                "detail": "Greenlit is in private beta. Apply at /beta and we'll invite you.",
+                "code": "invite_only",
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
     body = OrganisationCreateSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     org = _run(
@@ -114,7 +124,13 @@ class AcceptInviteSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=200)
 
 
-@extend_schema(request=AcceptInviteSerializer, responses={200: OrganisationCreatedSerializer})
+class InviteAcceptedSerializer(OrganisationCreatedSerializer):
+    needs_setup = serializers.BooleanField(
+        help_text="The person joined as owner and the organisation has no project yet"
+    )
+
+
+@extend_schema(request=AcceptInviteSerializer, responses={200: InviteAcceptedSerializer})
 @api_view(["POST"])
 @permission_classes([AuthenticatedOnly])
 def accept_invite(request):
@@ -127,8 +143,13 @@ def accept_invite(request):
 
     with org_scope(membership.org_id, request.user.pk):
         org = Organisation.objects.get(pk=membership.org_id)
+        needs_setup = (
+            membership.role == Role.OWNER and not Project.objects.filter(org_id=org.pk).exists()
+        )
     return Response(
-        OrganisationCreatedSerializer({"id": org.pk, "slug": org.slug, "name": org.name}).data
+        InviteAcceptedSerializer(
+            {"id": org.pk, "slug": org.slug, "name": org.name, "needs_setup": needs_setup}
+        ).data
     )
 
 
@@ -142,11 +163,15 @@ class MemberSerializer(serializers.Serializer):
     role = serializers.CharField()
     status = serializers.CharField()
     email_delivery_blocked = serializers.SerializerMethodField(allow_null=True)
+    photo_url = serializers.SerializerMethodField(allow_null=True)
 
     def get_email_delivery_blocked(self, membership) -> bool | None:
         if not self.context.get("can_manage_members"):
             return None
         return membership.user.notification_email_undeliverable
+
+    def get_photo_url(self, membership) -> str | None:
+        return self.context["photos"].get(membership.user_id)
 
 
 class RoleChangeSerializer(serializers.Serializer):
@@ -164,9 +189,11 @@ def members(request):
         .order_by("created_at")
     )
     can_manage_members = request._request.membership.role in {Role.OWNER, Role.ADMIN}
-    return Response(
-        MemberSerializer(rows, many=True, context={"can_manage_members": can_manage_members}).data
-    )
+    context = {
+        "can_manage_members": can_manage_members,
+        "photos": identity.photo_urls(m.user_id for m in rows),
+    }
+    return Response(MemberSerializer(rows, many=True, context=context).data)
 
 
 @extend_schema(request=RoleChangeSerializer, responses={200: MemberSerializer, 204: None})
@@ -181,7 +208,8 @@ def member_detail(request, user_id: UUID):
     body = RoleChangeSerializer(data=request.data)
     body.is_valid(raise_exception=True)
     changed = _run(services.change_role, actor, user_id, body.validated_data["role"])
-    return Response(MemberSerializer(changed).data)
+    context = {"photos": identity.photo_urls([changed.user_id])}
+    return Response(MemberSerializer(changed, context=context).data)
 
 
 # --- Projects ------------------------------------------------------------------------------

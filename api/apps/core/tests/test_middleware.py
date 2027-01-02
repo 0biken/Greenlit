@@ -73,6 +73,8 @@ def test_naming_an_organisation_you_belong_to_sets_the_scope(world):
         "slug": "alpha",
         "name": "Alpha",
         "role": "qa_lead",
+        "logo_url": None,
+        "photo_url": None,
     }
 
 

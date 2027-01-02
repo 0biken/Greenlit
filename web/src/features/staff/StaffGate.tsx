@@ -22,7 +22,7 @@ export function StaffGate({ children }: { children: ReactNode }) {
   }
   if (me.isPending) return <div className="splash" aria-busy="true" aria-label="Loading Admin Portal" />
   if (me.isError || !me.data) {
-    return <ErrorState message="Couldn't load your operator profile." onRetry={() => me.refetch()} />
+    return <ErrorState as="h1" message="Couldn't load your staff account." onRetry={() => me.refetch()} />
   }
   if (!me.data.is_staff) return <NotFound />
   if (me.data.needs_staff_mfa) {

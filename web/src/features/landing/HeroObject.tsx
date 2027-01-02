@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '../../design/useMediaQuery'
 import { REDUCED_MOTION } from './useReveal'
-
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    const gl = c.getContext('webgl2') ?? c.getContext('webgl')
-    if (!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch {
-    return false
-  }
-}
+import { hasWebGL } from './webgl'
 
 // A still drawing of the same object. It is what loads first, what stays under reduced motion
 // or without WebGL, and what shows if the scene fails.
@@ -41,8 +30,9 @@ function HeroPoster() {
   )
 }
 
-export function HeroObject() {
-  const reduced = useMediaQuery(REDUCED_MOTION)
+/** `still` keeps the drawing and frees the scene, so a page never runs two scenes at once. */
+export function HeroObject({ still = false }: { still?: boolean }) {
+  const reduced = useMediaQuery(REDUCED_MOTION) || still
   const canvas = useRef<HTMLCanvasElement>(null)
   const [live, setLive] = useState(false)
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError, api } from '../../api/client'
 import { serverMessage, useImportReport, useReview, useSource } from '../../api/queries'
 import type { Severity, SourceDetail, SourceItem } from '../../api/records'
@@ -33,7 +34,7 @@ export function DraftReview() {
   if (source.error instanceof ApiError && source.error.isNotFound) return <NotFound />
   if (source.isPending) return <SkeletonRows rows={6} />
   if (source.isError && !source.data) {
-    return <ErrorState message="Couldn't load the document." onRetry={() => source.refetch()} />
+    return <ErrorState as="h1" message="Couldn't load the document." onRetry={() => source.refetch()} />
   }
   return <Review projectKey={projectKey} source={source.data} />
 }
@@ -70,7 +71,7 @@ function Review({ projectKey, source }: { projectKey: string; source: SourceDeta
             <span aria-hidden="true">/</span>
             <Link to={`${base}/sources`}>Sources</Link>
           </p>
-          <h1 className="page-title defect-heading">{source.title}</h1>
+          <PageTitle className="page-title defect-heading">{source.title}</PageTitle>
           <p className="page-sub defect-facts">
             <span>{source.drafts} to review</span>
             <span>{source.accepted} accepted</span>

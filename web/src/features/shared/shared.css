@@ -35,11 +35,6 @@
   font-family: var(--font-sans);
   font-size: 20px;
 }
-.shared-h {
-  padding-bottom: 6px;
-  margin-top: 12px;
-  border-bottom: 1px solid var(--border);
-}
 .shared-rows {
   padding: 0;
   list-style: none;

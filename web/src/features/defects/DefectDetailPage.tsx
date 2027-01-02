@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { can } from '../../app/roles'
 import {
@@ -26,6 +27,7 @@ import { SEVERITY_WORD } from './DefectsList'
 import { EvidenceList } from './EvidenceList'
 import { RetestDialog } from './RetestDialog'
 import { TriagePanel } from './TriagePanel'
+import { Select } from '../../design/Select'
 import './defects.css'
 
 // Defect detail (M5-09, UX Flow 2). The record on the left; on the right what can be done
@@ -56,13 +58,13 @@ export function DefectDetailPage() {
     return (
       <div>
         <header className="page-head">
-          <h1 className="page-title">BUG-{no}</h1>
+          <PageTitle>BUG-{no}</PageTitle>
         </header>
         <SkeletonRows rows={5} />
       </div>
     )
   }
-  if (defect.isError) return <ErrorState message="Couldn't load the defect." onRetry={() => defect.refetch()} />
+  if (defect.isError) return <ErrorState as="h1" message="Couldn't load the defect." onRetry={() => defect.refetch()} />
 
   const d = defect.data
   return (
@@ -259,7 +261,7 @@ function AssignControl({ projectKey, defect }: { projectKey: string; defect: Def
       <label className="field-label" htmlFor="assignee">
         Developer
       </label>
-      <select
+      <Select
         className="input"
         id="assignee"
         value={defect.assignee_id ?? ''}
@@ -272,7 +274,7 @@ function AssignControl({ projectKey, defect }: { projectKey: string; defect: Def
             {m.name || m.email}
           </option>
         ))}
-      </select>
+      </Select>
       {assign.isError ? (
         <p className="field-error" role="alert">
           {serverMessage(assign.error) ?? "Couldn't assign it. Try again."}
@@ -531,7 +533,7 @@ function EditDefectDialog({
             <label className="field-label" htmlFor="edit-defect-severity">
               Severity
             </label>
-            <select
+            <Select
               id="edit-defect-severity"
               className="input"
               value={severity}
@@ -542,7 +544,7 @@ function EditDefectDialog({
                   {SEVERITY_WORD[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="edit-defect-area">

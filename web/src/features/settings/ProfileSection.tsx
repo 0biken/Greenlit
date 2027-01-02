@@ -7,6 +7,8 @@ import { ROLE_WORD } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { useForgetSession } from '../auth/session'
+import { Select } from '../../design/Select'
+import { PhotoPicker } from './pictures'
 
 const COMMON_TIME_ZONES = [
   'UTC',
@@ -60,6 +62,7 @@ export function ProfileSection() {
         Your profile
       </h2>
       <form className="settings-form" onSubmit={submit}>
+        <PhotoPicker />
         <dl className="settings-kv">
           <div>
             <dt className="overline">Email</dt>
@@ -101,22 +104,23 @@ export function ProfileSection() {
             <label className="field-label" htmlFor="profile-tz">
               Time zone (for 07:00 daily digest)
             </label>
-            <input
+            <Select
               id="profile-tz"
               className="input mono"
-              list="common-tz-list"
               value={timeZone}
               onChange={(e) => {
                 setTimeZone(e.target.value)
                 setSaved(false)
               }}
-              required
-            />
-            <datalist id="common-tz-list">
-              {Array.from(new Set([detectedTz, ...COMMON_TIME_ZONES])).map((tz) => (
-                <option key={tz} value={tz} />
-              ))}
-            </datalist>
+            >
+              {Array.from(new Set([timeZone, detectedTz, ...COMMON_TIME_ZONES, ...Intl.supportedValuesOf('timeZone')])).map(
+                (tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ),
+              )}
+            </Select>
           </div>
         </div>
 

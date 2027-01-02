@@ -19,7 +19,7 @@ from apps.core.models import (
 )
 from apps.core.ops_metrics import count_security_events_24h
 from apps.core.tenancy import org_switcher
-from apps.staff.models import OrgUsageRollup
+from apps.staff.models import BetaApplication, BetaStatus, OrgUsageRollup
 from apps.staff.services.organisations import _org_in_scope, _org_summary_in_scope, _rollup_map
 
 
@@ -70,9 +70,12 @@ def get_platform_overview() -> dict:
             {
                 "code": "rls_error",
                 "severity": "critical",
-                "title": "PostgreSQL RLS scope errors detected",
+                "title": "Blocked data access",
                 "count": rls_errors_24h,
-                "detail": "Inspect Sentry and worker logs for missing org_scope wrappers.",
+                "detail": (
+                    "Code asked for data outside its organisation and was refused. "
+                    "Check Sentry and the worker logs."
+                ),
             }
         )
     if cross_org_404_probes_24h >= 10:
@@ -80,9 +83,12 @@ def get_platform_overview() -> dict:
             {
                 "code": "cross_org_probing",
                 "severity": "warn",
-                "title": "Elevated cross-organisation 404 lookups",
+                "title": "Many requests for hidden records",
                 "count": cross_org_404_probes_24h,
-                "detail": "Multiple refused X-Org requests recorded in the past 24 hours.",
+                "detail": (
+                    "Someone tried to open other organisations in the past 24 hours, "
+                    "and was refused."
+                ),
             }
         )
     if login_lockouts_24h >= 10:
@@ -90,9 +96,11 @@ def get_platform_overview() -> dict:
             {
                 "code": "login_lockouts",
                 "severity": "warn",
-                "title": "Elevated sign-in lockout alerts",
+                "title": "Many sign-in lockouts",
                 "count": login_lockouts_24h,
-                "detail": "Repeated failed sign-in thresholds triggered in the past 24 hours.",
+                "detail": (
+                    "Accounts were locked after repeated wrong passwords in the past 24 hours."
+                ),
             }
         )
     if rollup_stale:
@@ -100,9 +108,11 @@ def get_platform_overview() -> dict:
             {
                 "code": "rollup_stale",
                 "severity": "warn",
-                "title": "Hourly AI & storage rollup is stale",
+                "title": "Usage totals are late",
                 "count": 1,
-                "detail": "Check Celery Beat and worker health for usage_rollup.",
+                "detail": (
+                    "The hourly usage_rollup job has not run. Check the scheduler and the worker."
+                ),
             }
         )
     if dead_jobs > 0:
@@ -110,9 +120,9 @@ def get_platform_overview() -> dict:
             {
                 "code": "dead_jobs",
                 "severity": "warn",
-                "title": "Dead background jobs awaiting triage",
+                "title": "Background jobs failed",
                 "count": dead_jobs,
-                "detail": "Review and safely re-queue transient failures in /staff/jobs.",
+                "detail": "Open Jobs to see why, and retry them.",
             }
         )
     if last_backup_restore_at is None or (now - last_backup_restore_at) > timedelta(days=30):
@@ -120,9 +130,11 @@ def get_platform_overview() -> dict:
             {
                 "code": "backup_drill_due",
                 "severity": "info" if last_backup_restore_at is None else "warn",
-                "title": "Backup restore verification overdue",
+                "title": "Backup test overdue",
                 "count": 1,
-                "detail": "Log a PostgreSQL backup restore test in the past 30 days.",
+                "detail": (
+                    "Restore a backup, check it, then record the test here. Do this every 30 days."
+                ),
             }
         )
 
@@ -165,6 +177,9 @@ def get_platform_overview() -> dict:
         "rollup_stale": rollup_stale,
         "last_purge_at": last_purge_at,
         "last_backup_restore_at": last_backup_restore_at,
+        "waiting_beta_applications": BetaApplication.objects.filter(
+            status=BetaStatus.WAITING
+        ).count(),
         "staff_actions_24h": staff_actions_24h,
         "cross_org_404_probes_24h": cross_org_404_probes_24h,
         "login_lockouts_24h": login_lockouts_24h,

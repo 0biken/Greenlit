@@ -101,7 +101,7 @@ export function BetaForm() {
           We have your application.
         </h3>
         <p className="landing-body">
-          If the beta fits your team, the invitation goes to <strong>{sentTo}</strong>.
+          We read every application. If the beta fits your team, we'll send an invitation to <strong>{sentTo}</strong>.
         </p>
       </div>
     )

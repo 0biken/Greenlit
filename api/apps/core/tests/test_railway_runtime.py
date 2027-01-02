@@ -26,3 +26,23 @@ def test_production_settings_railway_hosts_and_cache_fallback(monkeypatch):
         monkeypatch.delenv("RAILWAY_PUBLIC_DOMAIN", raising=False)
         importlib.reload(base_mod)
         importlib.reload(prod_mod)
+
+
+def test_production_is_invite_only_unless_told_otherwise(monkeypatch):
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///test_railway.db")
+    monkeypatch.delenv("BETA_INVITE_ONLY", raising=False)
+
+    import config.settings.base as base_mod
+    import config.settings.production as prod_mod
+
+    try:
+        importlib.reload(base_mod)
+        assert base_mod.BETA_INVITE_ONLY is False
+        assert importlib.reload(prod_mod).BETA_INVITE_ONLY is True
+        monkeypatch.setenv("BETA_INVITE_ONLY", "false")
+        assert importlib.reload(prod_mod).BETA_INVITE_ONLY is False
+    finally:
+        monkeypatch.delenv("BETA_INVITE_ONLY", raising=False)
+        importlib.reload(base_mod)
+        importlib.reload(prod_mod)

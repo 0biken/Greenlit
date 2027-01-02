@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { serverMessage, useCreateRelease, useReleases } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can } from '../../app/roles'
@@ -32,7 +33,7 @@ export function ReleasesList() {
             <span aria-hidden="true">/</span>
             <span className="mono">{key}</span>
           </p>
-          <h1 className="page-title">Releases</h1>
+          <PageTitle>Releases</PageTitle>
         </div>
         {canCreate ? (
           <Button variant="primary" onClick={() => setCreating(true)}>

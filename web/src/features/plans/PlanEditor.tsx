@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { serverMessage, useDraftCase, usePlan, usePlanVersion, useAllRequirements } from '../../api/queries'
 import type { PlanCase, Severity } from '../../api/records'
@@ -10,6 +11,7 @@ import { StatusChip } from '../../design/StatusChip'
 import { SEVERITY_WORD as PRIORITY_WORD } from '../defects/DefectsList'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Checkbox } from '../../design/Checkbox'
 import './plans.css'
 
 // The draft editor (M3-02, M3-10). Cases on the left in run order; the case being written on
@@ -30,7 +32,7 @@ export function PlanEditor() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending || (hasDraft && draft.isPending)) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState as="h1" message="Couldn't load the plan." onRetry={() => plan.refetch()} />
 
   const cases = draft.data?.cases ?? []
   const current = selected === 'new' ? null : (cases.find((c) => c.number === selected) ?? null)
@@ -53,9 +55,9 @@ export function PlanEditor() {
             <span aria-hidden="true">/</span>
             <Link to={here}>{plan.data.display_id}</Link>
           </p>
-          <h1 className="page-title defect-heading">
+          <PageTitle className="page-title defect-heading">
             {plan.data.title} <StatusChip status="draft" />
-          </h1>
+          </PageTitle>
           <p className="page-sub">
             {plan.data.version
               ? `Changes stay in the draft. Version ${plan.data.version} is used for runs until a lead approves this.`
@@ -281,8 +283,7 @@ export function CaseForm({
         ) : (
           choices.map((r) => (
             <label key={r.number} className="check-row">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={linked.includes(r.number)}
                 onChange={(e) =>
                   setLinked((l) => (e.target.checked ? [...l, r.number] : l.filter((n) => n !== r.number)))

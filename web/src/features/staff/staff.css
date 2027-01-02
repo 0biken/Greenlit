@@ -301,6 +301,31 @@
   border-bottom: 0;
 }
 
+.staff-beta-table td {
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+
+.staff-beta-table td:first-child {
+  min-width: 200px;
+}
+
+.staff-beta-table .staff-actions-row {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.staff-beta-note {
+  min-width: 220px;
+  max-width: 420px;
+  white-space: pre-line;
+}
+
+.staff-beta-email {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
 .staff-form {
   display: flex;
   flex-direction: column;
@@ -329,7 +354,7 @@
 
 .staff-flag-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 10px;
   margin: 14px 0;
 }
@@ -392,8 +417,126 @@
   min-height: 44px;
 }
 
-.staff-shell input[type='checkbox'] {
+.staff-shell button.checkbox {
+  width: 24px;
+  height: 24px;
   min-width: 24px;
   min-height: 24px;
-  accent-color: var(--fg);
+}
+
+.staff-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 13.5px;
+}
+
+.staff-flag-item .staff-select {
+  flex: none;
+}
+
+.staff-toolbar > .staff-input {
+  width: 280px;
+}
+
+.staff-features {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.staff-features legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+}
+
+@media (min-width: 560px) {
+  .staff-features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+}
+
+.staff-flag-name {
+  font-weight: var(--weight-semibold);
+  color: var(--fg);
+}
+
+/* An organisation's name in the table, pressed to show its settings beside it. */
+.staff-choose {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* On a phone each row becomes a list of labelled values, so nothing sits off to the side. */
+@media (max-width: 719px) {
+  .staff-table,
+  .staff-table tbody,
+  .staff-table tr,
+  .staff-table td {
+    display: block;
+  }
+
+  .staff-table thead {
+    display: none;
+  }
+
+  .staff-table tr {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .staff-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .staff-table td,
+  .staff-beta-table td:first-child {
+    position: relative;
+    min-width: 0;
+    max-width: none;
+    min-height: 32px;
+    padding: 6px 0 6px 124px;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .staff-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    width: 112px;
+    color: var(--fg-3);
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+
+  .staff-table td:empty {
+    display: none;
+  }
+
+  .staff-table .staff-actions-row {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .staff-diff {
+    max-width: none;
+  }
+
+  .staff-toolbar > :is(.staff-input, .staff-select) {
+    width: 100%;
+  }
 }

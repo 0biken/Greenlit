@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 import { Button } from './Button'
+import { PageTitle } from './PageTitle'
 
 // Empty, loading and error states (UX "Empty, loading and error states").
 // An empty screen says what the thing is, why it is empty, and what to do next.
+
+/** `as="h1"` when the state replaces the whole page, so the page still has its main heading. */
+function StateTitle({ as, children }: { as: 'h1' | 'p'; children: ReactNode }) {
+  return as === 'h1' ? <PageTitle className="state-title">{children}</PageTitle> : <p className="state-title">{children}</p>
+}
 
 /**
  * Empty-state art, drawn from the Greenlit Marks: a small ledger page whose margin shows the
@@ -22,7 +28,9 @@ export function EmptyState({
   children,
   actions,
   art = 'waiting',
+  as = 'p',
 }: {
+  as?: 'h1' | 'p'
   title: string
   children?: ReactNode
   actions?: ReactNode
@@ -31,7 +39,7 @@ export function EmptyState({
   return (
     <div className="state state-empty">
       <StateArt kind={art} />
-      <p className="state-title">{title}</p>
+      <StateTitle as={as}>{title}</StateTitle>
       {children ? <div className="state-body">{children}</div> : null}
       {actions ? <div className="state-actions">{actions}</div> : null}
     </div>
@@ -94,14 +102,16 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = 'Try again',
+  as = 'p',
 }: {
+  as?: 'h1' | 'p'
   message: string
   onRetry?: () => void
   retryLabel?: string
 }) {
   return (
     <div className="state state-error" role="alert">
-      <p className="state-title">{message}</p>
+      <StateTitle as={as}>{message}</StateTitle>
       {onRetry ? (
         <div className="state-actions">
           <Button onClick={onRetry}>{retryLabel}</Button>

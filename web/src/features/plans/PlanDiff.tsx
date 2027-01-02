@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router'
+import { PageTitle } from '../../design/PageTitle'
 import { ApiError } from '../../api/client'
 import { usePlan, usePlanDiff } from '../../api/queries'
 import type { PlanDiff as Diff } from '../../api/records'
@@ -6,6 +7,7 @@ import { IdTag } from '../../design/IdTag'
 import { ErrorState, SkeletonRows } from '../../design/states'
 import { NotFound } from '../NotFound'
 import { ProjectNav } from '../projects/ProjectNav'
+import { Select } from '../../design/Select'
 import './plans.css'
 
 // Compare two versions of a plan (M3-06, FR-TC-03): cases added, removed and changed, down to
@@ -30,7 +32,7 @@ export function PlanDiff() {
 
   if (plan.error instanceof ApiError && plan.error.isNotFound) return <NotFound />
   if (plan.isPending) return <SkeletonRows rows={6} />
-  if (plan.isError) return <ErrorState message="Couldn't load the plan." onRetry={() => plan.refetch()} />
+  if (plan.isError) return <ErrorState as="h1" message="Couldn't load the plan." onRetry={() => plan.refetch()} />
 
   const set = (next: Record<string, string>) =>
     setParams({ from, to, ...(all ? { all: '1' } : {}), ...next }, { replace: true })
@@ -48,7 +50,7 @@ export function PlanDiff() {
             <span aria-hidden="true">/</span>
             <Link to={here}>{plan.data.display_id}</Link>
           </p>
-          <h1 className="page-title defect-heading">What changed in {plan.data.title}</h1>
+          <PageTitle className="page-title defect-heading">What changed in {plan.data.title}</PageTitle>
         </div>
       </header>
       <ProjectNav projectKey={projectKey} />
@@ -62,23 +64,23 @@ export function PlanDiff() {
           <div className="diff-pick">
             <label>
               <span className="field-label">From</span>
-              <select className="input" value={from} onChange={(e) => set({ from: e.target.value })}>
+              <Select className="input" value={from} onChange={(e) => set({ from: e.target.value })}>
                 {options.map((o) => (
                   <option key={o} value={o}>
                     {o === 'draft' ? 'Draft' : `v${o}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               <span className="field-label">To</span>
-              <select className="input" value={to} onChange={(e) => set({ to: e.target.value })}>
+              <Select className="input" value={to} onChange={(e) => set({ to: e.target.value })}>
                 {options.map((o) => (
                   <option key={o} value={o}>
                     {o === 'draft' ? 'Draft' : `v${o}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {from === to ? (
@@ -201,7 +203,7 @@ function DiffBody({
       {diff.unchanged_count ? (
         <section>
           <button type="button" className="link-button" onClick={onToggle}>
-            {showAll ? 'Hide' : 'Show'} the {diff.unchanged_count} unchanged
+            {showAll ? 'Hide' : 'Show'} {diff.unchanged_count} unchanged {diff.unchanged_count === 1 ? 'case' : 'cases'}
           </button>
           {showAll ? (
             <ul className="plain-list">

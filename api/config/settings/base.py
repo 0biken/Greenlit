@@ -73,7 +73,8 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # Listed here so it is read before allauth's own copies of the account emails.
+        "DIRS": [BASE_DIR / "apps" / "core" / "email_templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -257,6 +258,8 @@ SENTRY_ENABLED = init_sentry(env("SENTRY_DSN", default=""), SENTRY_ENVIRONMENT)
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Greenlit <no-reply@greenlit.local>")
 INVITE_TTL_DAYS = 7
+# On: only an invitation leads to a new organisation (the private beta). Production turns it on.
+BETA_INVITE_ONLY = env.bool("BETA_INVITE_ONLY", default=False)
 
 # --- Sign-in (M1-07, decision 012): allauth's headless API for the single-page app ------------
 ACCOUNT_ADAPTER = "apps.core.auth_adapter.AccountAdapter"

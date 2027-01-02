@@ -132,22 +132,6 @@
 .report-edit-line .btn {
   justify-self: start;
 }
-.recs {
-  margin-top: 20px;
-}
-.recs ol {
-  display: grid;
-  gap: 0;
-  padding: 0;
-  list-style: none;
-}
-.recs li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-soft);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
 .sign-readiness {
   display: flex;
   align-items: center;
@@ -187,9 +171,19 @@
 }
 .share-address {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+/* The copy button sits beside the address; if copying fails, the reason goes under both. */
+.share-address .copy {
+  display: contents;
+}
+.share-address .copy .field-error {
+  flex-basis: 100%;
+}
 .share-address .input {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 32px;
   padding: 4px 10px;
   font-family: var(--font-mono);

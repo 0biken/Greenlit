@@ -72,10 +72,18 @@ def test_sign_up_then_verify_then_sign_in(settings):
 def test_emails_name_the_address_people_use_not_the_stored_site_record(settings):
     """The record was written by a migration, so it can hold an old or a development address."""
     settings.FRONTEND_URL = "https://greenlit.example"
+    # Built from FRONTEND_URL when settings load, so it has to be moved along with it.
+    settings.HEADLESS_FRONTEND_URLS = {
+        **settings.HEADLESS_FRONTEND_URLS,
+        "account_confirm_email": "https://greenlit.example/verify-email/{key}",
+    }
     Browser().sign_up("ada@example.com")
-    body = mail.outbox[0].body
-    assert "register an account on greenlit.example." in body
-    assert body.rstrip().endswith("greenlit.example")
+    message = mail.outbox[0]
+    body = message.body
+    assert "https://greenlit.example/verify-email/" in body
+    ((html, _),) = message.alternatives
+    assert 'href="https://greenlit.example/verify-email/' in html
+    assert "localhost" not in body + html
 
 
 def test_an_address_cannot_be_registered_twice_without_saying_so():

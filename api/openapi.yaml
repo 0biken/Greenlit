@@ -326,7 +326,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrganisationCreated'
+                $ref: '#/components/schemas/InviteAccepted'
           description: ''
   /api/jobs/:
     get:
@@ -608,10 +608,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrgExport'
           description: ''
+  /api/org/logo/:
+    put:
+      operationId: org_logo_update
+      description: 'PUT: set or replace the organisation''s logo. DELETE: remove it.'
+      tags:
+      - org
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PictureUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logo'
+          description: ''
+    delete:
+      operationId: org_logo_destroy
+      description: 'PUT: set or replace the organisation''s logo. DELETE: remove it.'
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/org/my-photo/:
+    put:
+      operationId: org_my_photo_update
+      description: 'PUT: set or replace your own photo in this organisation. DELETE:
+        remove it.'
+      tags:
+      - org
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PictureUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Photo'
+          description: ''
+    delete:
+      operationId: org_my_photo_destroy
+      description: 'PUT: set or replace your own photo in this organisation. DELETE:
+        remove it.'
+      tags:
+      - org
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/orgs/:
     post:
       operationId: orgs_create
-      description: Create an organisation. The caller becomes its owner.
+      description: Create an organisation. The caller becomes its owner. Closed while
+        the beta is private.
       tags:
       - orgs
       requestBody:
@@ -4200,6 +4265,164 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/staff/beta-applications/:
+    get:
+      operationId: staff_beta_applications_retrieve
+      description: Requests to join the beta with one status (waiting unless asked),
+        and a count of each.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - accepted
+          - declined
+          - waiting
+      tags:
+      - staff
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffBetaApplicationList'
+          description: ''
+  /api/staff/beta-applications/{application_id}/accept/:
+    post:
+      operationId: staff_beta_applications_accept_create
+      description: Create the applicant's organisation and email them the owner invitation.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffBetaAccept'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffBetaAccept'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffBetaAccept'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffBetaApplication'
+          description: ''
+  /api/staff/beta-applications/{application_id}/decline/:
+    post:
+      operationId: staff_beta_applications_decline_create
+      description: Turn a request down. Nothing is sent to the applicant.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffBetaApplication'
+          description: ''
+  /api/staff/beta-applications/{application_id}/reopen/:
+    post:
+      operationId: staff_beta_applications_reopen_create
+      description: 'Undo a decline: the request goes back to waiting.'
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffBetaApplication'
+          description: ''
+  /api/staff/beta-applications/{application_id}/resend-invite/:
+    post:
+      operationId: staff_beta_applications_resend_invite_create
+      description: Email the accepted applicant a new owner invitation, replacing
+        the earlier one.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/staff/compliance/:
     get:
       operationId: staff_compliance_retrieve
@@ -5494,9 +5717,19 @@ components:
           type: string
         role:
           type: string
+        logo_url:
+          type: string
+          nullable: true
+          description: A link valid for 15 minutes
+        photo_url:
+          type: string
+          nullable: true
+          description: The caller's own photo here
       required:
       - id
+      - logo_url
       - name
+      - photo_url
       - role
       - slug
     Decision:
@@ -6281,6 +6514,25 @@ components:
       required:
       - email
       - role
+    InviteAccepted:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        needs_setup:
+          type: boolean
+          description: The person joined as owner and the organisation has no project
+            yet
+      required:
+      - id
+      - name
+      - needs_setup
+      - slug
     Job:
       type: object
       properties:
@@ -6404,6 +6656,14 @@ components:
       - plan_no
       - stale
       - title
+    Logo:
+      type: object
+      properties:
+        logo_url:
+          type: string
+          description: A link valid for 15 minutes
+      required:
+      - logo_url
     Me:
       type: object
       properties:
@@ -6427,11 +6687,14 @@ components:
           type: array
           items:
             type: string
+        can_create_org:
+          type: boolean
         memberships:
           type: array
           items:
             $ref: '#/components/schemas/MembershipSummary'
       required:
+      - can_create_org
       - email
       - id
       - is_staff
@@ -6460,10 +6723,15 @@ components:
           type: boolean
           nullable: true
           readOnly: true
+        photo_url:
+          type: string
+          nullable: true
+          readOnly: true
       required:
       - email
       - email_delivery_blocked
       - name
+      - photo_url
       - role
       - status
       - user_id
@@ -6845,6 +7113,23 @@ components:
       required:
       - id
       - name
+    Photo:
+      type: object
+      properties:
+        photo_url:
+          type: string
+          description: A link valid for 15 minutes
+      required:
+      - photo_url
+    PictureUpload:
+      type: object
+      properties:
+        image:
+          type: string
+          format: uri
+          description: PNG, JPEG or WebP, up to 5 MB
+      required:
+      - image
     PlanActions:
       type: object
       properties:
@@ -9012,6 +9297,140 @@ components:
       - target_id
       - target_org_id
       - target_type
+    StaffBetaAccept:
+      type: object
+      description: 'The new organisation. No email: the invitation goes to the address
+        that applied.'
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 60
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        plan_tier:
+          type: string
+          default: design_partner
+          maxLength: 30
+        ai_allowance:
+          type: integer
+          minimum: 0
+          default: 2000
+        enabled_flags:
+          type: array
+          items:
+            type: string
+      required:
+      - name
+      - reason
+    StaffBetaApplication:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        company:
+          type: string
+        team_type:
+          $ref: '#/components/schemas/TeamTypeEnum'
+        note:
+          type: string
+        status:
+          $ref: '#/components/schemas/StaffBetaApplicationStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        decided_by_email:
+          type: string
+          format: email
+          nullable: true
+        organisation:
+          allOf:
+          - $ref: '#/components/schemas/StaffBetaOrganisation'
+          nullable: true
+      required:
+      - company
+      - created_at
+      - decided_at
+      - decided_by_email
+      - email
+      - id
+      - name
+      - note
+      - organisation
+      - status
+      - team_type
+    StaffBetaApplicationList:
+      type: object
+      properties:
+        counts:
+          $ref: '#/components/schemas/StaffBetaCounts'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffBetaApplication'
+      required:
+      - counts
+      - results
+    StaffBetaApplicationStatusEnum:
+      enum:
+      - waiting
+      - accepted
+      - declined
+      type: string
+      description: |-
+        * `waiting` - Waiting
+        * `accepted` - Accepted
+        * `declined` - Declined
+    StaffBetaCounts:
+      type: object
+      properties:
+        waiting:
+          type: integer
+        accepted:
+          type: integer
+        declined:
+          type: integer
+      required:
+      - accepted
+      - declined
+      - waiting
+    StaffBetaOrganisation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        owner_joined:
+          type: boolean
+        deleted:
+          type: boolean
+      required:
+      - deleted
+      - id
+      - name
+      - owner_joined
+      - slug
     StaffComplianceSummary:
       type: object
       properties:
@@ -9161,6 +9580,8 @@ components:
       - used_credits
     StaffOrgCreate:
       type: object
+      description: 'The new organisation. No email: the invitation goes to the address
+        that applied.'
       properties:
         reason:
           type: string
@@ -9183,13 +9604,13 @@ components:
           type: integer
           minimum: 0
           default: 2000
-        owner_email:
-          type: string
-          format: email
         enabled_flags:
           type: array
           items:
             type: string
+        owner_email:
+          type: string
+          format: email
       required:
       - name
       - owner_email
@@ -9378,6 +9799,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        waiting_beta_applications:
+          type: integer
         staff_actions_24h:
           type: integer
         cross_org_404_probes_24h:
@@ -9414,6 +9837,7 @@ components:
       - staff_actions_24h
       - suspended_orgs
       - total_users
+      - waiting_beta_applications
     StaffOwnerInvite:
       type: object
       properties:

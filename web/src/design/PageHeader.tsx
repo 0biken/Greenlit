@@ -1,3 +1,4 @@
+import { PageTitle } from './PageTitle'
 import type { ReactNode } from 'react'
 
 type PageHeaderProps = {
@@ -22,7 +23,7 @@ export function PageHeader({
     <header className="page-head">
       <div>
         {crumbs ? <p className="crumbs">{crumbs}</p> : null}
-        <h1 className={titleClassName ? `page-title ${titleClassName}` : 'page-title'}>{title}</h1>
+        <PageTitle className={titleClassName ? `page-title ${titleClassName}` : 'page-title'}>{title}</PageTitle>
         {subtitle ? (
           <p className={subtitleClassName ? `page-sub ${subtitleClassName}` : 'page-sub'}>{subtitle}</p>
         ) : null}

@@ -7,6 +7,7 @@ import { can } from '../../app/roles'
 import { Button } from '../../design/Button'
 import { IdTag } from '../../design/IdTag'
 import { SEVERITY_WORD } from './DefectsList'
+import { Select } from '../../design/Select'
 
 // Triage of a bug reported from evidence (FR-DEF-08). The person confirms the title and area,
 // sets the severity and, as a lead or project manager, the developer. The AI's severity and
@@ -150,7 +151,7 @@ export function TriagePanel({ projectKey, defect }: { projectKey: string; defect
               <label className="field-label" htmlFor="triage-assignee">
                 Developer
               </label>
-              <select
+              <Select
                 id="triage-assignee"
                 className="input"
                 value={assignee}
@@ -163,7 +164,7 @@ export function TriagePanel({ projectKey, defect }: { projectKey: string; defect
                     {m.user_id === t.suggested_assignee?.id ? ' (fixed bugs here before)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
               <span className="field-hint">They are told once you confirm.</span>
             </div>
           ) : (

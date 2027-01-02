@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { AiDraftSection } from './AiDraftSection'
 import { ChainSection } from './ChainSection'
 import { HeroSection } from './HeroSection'
@@ -6,24 +7,39 @@ import { LandingHeader } from './LandingHeader'
 import { ReadinessSection } from './ReadinessSection'
 import { ReportsSection } from './ReportsSection'
 import { TrustSection } from './TrustSection'
+import { PUBLIC_PAGES } from '../../app/publicPages'
 import { usePageMeta } from './usePageMeta'
 import './landing.css'
 
-const TITLE = 'Greenlit · Release QA with proof'
-const DESCRIPTION =
-  'Greenlit keeps requirements, test cases, runs, evidence and defects in one record, and ends every release with a named sign-off your client can read.'
+const SECTIONS = [
+  { href: '#chain', label: 'How it works' },
+  { href: '#readiness', label: 'Readiness' },
+  { href: '#ai', label: 'AI drafts' },
+  { href: '#reports', label: 'Reports' },
+  { href: '#trust', label: 'Trust' },
+]
 
 // The public page at "/" for signed-out visitors (Gate renders it). Loaded on its own chunk;
 // the three.js hero loads later still, and only when motion is allowed.
 export default function Landing() {
-  usePageMeta(TITLE, DESCRIPTION)
+  usePageMeta(PUBLIC_PAGES.landing)
 
   return (
     <div className="landing">
       <a className="landing-skip" href="#landing-main">
         Skip to content
       </a>
-      <LandingHeader />
+      <LandingHeader
+        home
+        sections={SECTIONS}
+        action={
+          <Link to="/beta" className="btn btn-primary btn-sm">
+            <span>
+              Apply<span className="landing-long"> for the beta</span>
+            </span>
+          </Link>
+        }
+      />
       <main id="landing-main">
         <HeroSection />
         <ChainSection />

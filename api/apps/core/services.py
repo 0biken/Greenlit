@@ -314,6 +314,9 @@ def delete_account(user: User) -> None:
     Refused, with nothing changed, if any organisation would be left without an owner. Records
     they made still point at the account, which no longer names anyone.
     """
+    from apps.files import identity  # apps.files is built on this module
+    from apps.files.models import IdentityKind
+
     # A person can read their own memberships before an organisation is chosen (migration
     # 0003), but every write needs that organisation's scope.
     with scoped(user_id=user.pk):
@@ -336,6 +339,7 @@ def delete_account(user: User) -> None:
                 membership.deleted_at = timezone.now()
                 membership.save(update_fields=["status", "deleted_at", "updated_at"])
                 ProjectMember.objects.filter(user_id=user.pk).delete()  # soft delete
+                identity.remove_image(membership.org_id, IdentityKind.MEMBER_PHOTO, user, user)
                 audit.record(
                     "member.removed",
                     "membership",
@@ -393,6 +397,9 @@ def change_role(actor: Membership, user_id, role: str) -> Membership:
 
 def remove_member(actor: Membership, user_id) -> None:
     """Take someone out of the organisation. Their account and other organisations remain."""
+    from apps.files import identity  # apps.files is built on this module
+    from apps.files.models import IdentityKind
+
     target = _active_member(user_id)
     if target.role == Role.OWNER and actor.role != Role.OWNER:
         raise ServiceError(OWNERS_ONLY, code="forbidden")
@@ -402,6 +409,7 @@ def remove_member(actor: Membership, user_id) -> None:
         target.status = MembershipStatus.REMOVED
         target.save(update_fields=["status", "updated_at"])
         ProjectMember.objects.filter(user_id=target.user_id).delete()  # soft delete
+        identity.remove_image(target.org_id, IdentityKind.MEMBER_PHOTO, target.user, actor.user)
         audit.record(
             "member.removed",
             "membership",

@@ -31,6 +31,14 @@ export function applyTheme(pref: ThemePref): ResolvedTheme {
   return resolved
 }
 
+export function storeTheme(pref: ThemePref) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, pref)
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function useTheme() {
   const [pref, setPref] = useState<ThemePref>(() => readStored())
   const [sys, setSys] = useState<ResolvedTheme>(() => systemTheme())
@@ -38,11 +46,7 @@ export function useTheme() {
 
   useEffect(() => {
     applyTheme(pref)
-    try {
-      window.localStorage.setItem(STORAGE_KEY, pref)
-    } catch {
-      // ignore storage errors
-    }
+    storeTheme(pref)
     if (pref !== 'system' || !window.matchMedia) return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => setSys(applyTheme('system'))

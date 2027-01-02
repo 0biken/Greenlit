@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { recordPath } from '../../app/recordPath'
+import { PageTitle } from '../../design/PageTitle'
 import type { InboxGroup, InboxItem, NextAction } from '../../api/records'
 import { useInbox, useUnsnooze } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
@@ -11,6 +13,7 @@ import { Mark } from '../../design/Mark'
 import { Menu, MenuItem } from '../../design/overlays'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { useListEnter } from '../../design/useListEnter'
+import { useRowExit } from '../../design/useRowExit'
 import { STATUS, StatusChip } from '../../design/StatusChip'
 import { RetestDialog } from '../defects/RetestDialog'
 import { SnoozeDialog } from './SnoozeDialog'
@@ -46,11 +49,9 @@ function age(days: number) {
   return days === 1 ? '1 day' : `${days} days`
 }
 
-function recordPath(item: Pick<InboxItem, 'project_key' | 'display_id'>) {
-  const [prefix, no] = item.display_id.split('-')
-  const kind = { BUG: 'bugs', TC: 'cases', REQ: 'requirements' }[prefix] ?? 'records'
-  return `/${item.project_key.toLowerCase()}/${kind}/${no}`
-}
+// An item whose record has no page of its own opens its project.
+const itemPath = (item: Pick<InboxItem, 'project_key' | 'display_id'>) =>
+  recordPath(item.project_key, item.display_id) ?? `/${item.project_key.toLowerCase()}`
 
 export function InboxPage() {
   const [params, setParams] = useSearchParams()
@@ -65,6 +66,8 @@ export function InboxPage() {
   const [snoozing, setSnoozing] = useState<InboxItem | null>(null)
   const [retesting, setRetesting] = useState<InboxItem | null>(null)
   const rowRefs = useRef<(HTMLLIElement | null)[]>([])
+  const box = useRef<HTMLDivElement>(null)
+  const leaving = useRowExit(box)
 
   const { membership } = useOrg()
   const canRetest = can(membership.role, 'write_testing')
@@ -89,7 +92,7 @@ export function InboxPage() {
 
   function act(item: InboxItem) {
     if (item.next_action === 'retest') setRetesting(item)
-    else navigate(recordPath(item))
+    else navigate(itemPath(item))
   }
 
   // No animation on keyboard moves: the focus just jumps.
@@ -104,7 +107,7 @@ export function InboxPage() {
     k: () => move(-1),
     ArrowDown: () => move(1),
     ArrowUp: () => move(-1),
-    Enter: () => ordered[cursor] && navigate(recordPath(ordered[cursor])),
+    Enter: () => ordered[cursor] && navigate(itemPath(ordered[cursor])),
     a: () => ordered[cursor] && act(ordered[cursor]),
     s: () => ordered[cursor] && !showSnoozed && setSnoozing(ordered[cursor]),
   })
@@ -125,15 +128,16 @@ export function InboxPage() {
         onFocus={() => setCursor(i)}
         onAct={() => act(item)}
         onSnooze={() => setSnoozing(item)}
+        onLeaving={leaving}
       />
     )
   }
 
   return (
-    <div className="inbox">
+    <div ref={box} className="inbox row-exit">
       <header className="page-head">
         <div>
-          <h1 className="page-title">Inbox</h1>
+          <PageTitle>Inbox</PageTitle>
           <p className="page-sub">
             {total === null
               ? 'Checking what needs you…'
@@ -226,7 +230,13 @@ export function InboxPage() {
         </section>
       </div>
 
-      <SnoozeDialog item={snoozing} onClose={() => setSnoozing(null)} />
+      <SnoozeDialog
+        item={snoozing}
+        onLeaving={(going) =>
+          leaving(going ? rowRefs.current[ordered.findIndex((i) => i.id === snoozing?.id)] : null)
+        }
+        onClose={() => setSnoozing(null)}
+      />
       <RetestDialog
         defect={
           retesting
@@ -256,6 +266,7 @@ function InboxRow({
   onFocus,
   onAct,
   onSnooze,
+  onLeaving,
 }: {
   item: InboxItem
   current: boolean
@@ -264,6 +275,7 @@ function InboxRow({
   onFocus: () => void
   onAct: () => void
   onSnooze: () => void
+  onLeaving: (row: HTMLElement | null) => void
 }) {
   const unsnooze = useUnsnooze()
   const def = STATUS[item.status]
@@ -283,7 +295,7 @@ function InboxRow({
       </span>
       <span className="ledger-body inbox-body">
         <span className="inbox-main-line">
-          <IdTag id={item.display_id} to={recordPath(item)} />
+          <IdTag id={item.display_id} to={itemPath(item)} />
           <span className="inbox-title">{item.title}</span>
         </span>
         <span className="inbox-meta">
@@ -297,7 +309,14 @@ function InboxRow({
         </span>
         <span className="inbox-actions">
           {snoozedView ? (
-            <Button size="sm" disabled={unsnooze.isPending} onClick={() => unsnooze.mutate(item.id)}>
+            <Button
+              size="sm"
+              disabled={unsnooze.isPending}
+              onClick={(e) => {
+                onLeaving(e.currentTarget.closest('li'))
+                unsnooze.mutate(item.id, { onError: () => onLeaving(null) })
+              }}
+            >
               Unsnooze
             </Button>
           ) : (

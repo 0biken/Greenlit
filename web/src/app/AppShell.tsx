@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useOrgIdentity } from '../api/queries'
+import { Avatar } from '../design/Avatar'
 import { Logo } from '../design/Logo'
 import { Menu, MenuItem, MenuLabel, MenuSeparator, Sheet } from '../design/overlays'
 import { useSignOut } from '../features/auth/session'
@@ -239,6 +241,7 @@ function SidebarContent({
 
 function OrgSwitcher() {
   const { me, membership, switchOrg } = useOrg()
+  const identity = useOrgIdentity()
   const active = me.memberships.filter((m) => m.status === 'active')
   return (
     <Menu
@@ -249,6 +252,7 @@ function OrgSwitcher() {
           className="org-trigger"
           aria-label={`Organisation: ${membership.organisation.name}. Switch organisation`}
         >
+          <Avatar square name={membership.organisation.name} src={identity.data?.logo_url} />
           <span className="org-text">
             <span className="org-name">{membership.organisation.name}</span>
             <span className="org-role">{ROLE_WORD[membership.role] ?? membership.role}</span>
@@ -276,29 +280,18 @@ function OrgSwitcher() {
   )
 }
 
-function initialsOf(nameOrEmail: string) {
-  return nameOrEmail
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join('')
-}
-
 function UserMenu({ themePref, onThemeChange }: { themePref: ThemePref; onThemeChange: (next: ThemePref) => void }) {
   const { me } = useOrg()
   const signOut = useSignOut()
   const navigate = useNavigate()
-  const initials = initialsOf(me.name || me.email)
+  const identity = useOrgIdentity()
   return (
     <Menu
       align="start"
       side="top"
       trigger={
         <button type="button" className="account" aria-label={`Account: ${me.name || me.email}`}>
-          <span className="avatar" aria-hidden="true">
-            {initials}
-          </span>
+          <Avatar name={me.name || me.email} src={identity.data?.photo_url} />
           <span className="account-text">
             <span className="account-name">{me.name || me.email}</span>
             {me.name ? <span className="account-email">{me.email}</span> : null}
@@ -358,6 +351,7 @@ function AccountSheet({
 }) {
   const { me, membership, switchOrg } = useOrg()
   const signOut = useSignOut()
+  const identity = useOrgIdentity()
   const orgs = me.memberships.filter((m) => m.status === 'active')
   const current = membership.organisation.slug
   const close = () => onOpenChange(false)
@@ -371,9 +365,7 @@ function AccountSheet({
       hideHeading
     >
       <div className="acct-head">
-        <span className="avatar avatar-lg" aria-hidden="true">
-          {initialsOf(me.name || me.email)}
-        </span>
+        <Avatar size="lg" name={me.name || me.email} src={identity.data?.photo_url} />
         <span className="acct-who">
           <span className="acct-name">{me.name || me.email}</span>
           {me.name ? <span className="acct-email">{me.email}</span> : null}

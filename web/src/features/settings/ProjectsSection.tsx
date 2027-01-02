@@ -10,6 +10,8 @@ import {
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
+import { Select } from '../../design/Select'
+import { Checkbox } from '../../design/Checkbox'
 
 export function ProjectSettingsSection() {
   const projects = useProjects()
@@ -31,13 +33,13 @@ export function ProjectSettingsSection() {
           <div className="settings-project-picker">
             <label className="field">
               <span className="field-label">Project</span>
-              <select className="input" value={activeKey} onChange={(e) => setSelectedKey(e.target.value)}>
+              <Select className="input" value={activeKey} onChange={(e) => setSelectedKey(e.target.value)}>
                 {projects.data.map((p) => (
                   <option key={p.key} value={p.key}>
                     {p.key} — {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {detail.isPending ? (
@@ -117,10 +119,10 @@ function ProjectSettingsForm({ project }: { project: ProjectDetail }) {
           <label className="field-label" htmlFor="ps-stage">
             Project stage
           </label>
-          <select id="ps-stage" name="stage" className="input" defaultValue={s.stage}>
+          <Select id="ps-stage" name="stage" className="input" defaultValue={s.stage}>
             <option value="pre_launch">Pre-launch</option>
             <option value="live">Live (regression cases rerun every release)</option>
-          </select>
+          </Select>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="ps-stale">
@@ -196,7 +198,7 @@ function ProjectSettingsForm({ project }: { project: ProjectDetail }) {
       </fieldset>
 
       <label className="settings-check">
-        <input type="checkbox" name="fixer_cannot_verify" defaultChecked={s.fixer_cannot_verify} />
+        <Checkbox name="fixer_cannot_verify" defaultChecked={s.fixer_cannot_verify} />
         <span>Enforce segregation of duties (the developer who marks a bug fixed cannot verify the retest)</span>
       </label>
 

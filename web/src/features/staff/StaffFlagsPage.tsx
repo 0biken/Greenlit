@@ -5,7 +5,8 @@ import { PageHeader } from '../../design/PageHeader'
 import { EmptyState, ErrorState, SkeletonRows } from '../../design/states'
 import { MutationError, ReasonField } from './StaffControls'
 import { useStaff } from './staffContext'
-import { MODULE_CODES } from './staffFormat'
+import { FLAG_NAMES, MODULE_CODES } from './staffFormat'
+import { Select } from '../../design/Select'
 
 export function StaffFlagsPage() {
   const { canMutate } = useStaff()
@@ -16,8 +17,8 @@ export function StaffFlagsPage() {
   return (
     <div>
       <PageHeader
-        title="Feature flags"
-        subtitle="Per-organisation module rollouts layered on top of deployment defaults."
+        title="Features"
+        subtitle="Turn parts of Greenlit on or off for one organisation."
       />
 
       {orgs.isPending ? (
@@ -32,7 +33,7 @@ export function StaffFlagsPage() {
             <label htmlFor="flags-org-select" className="overline">
               Organisation
             </label>
-            <select
+            <Select
               id="flags-org-select"
               className="staff-select"
               value={effectiveId ?? ''}
@@ -43,7 +44,7 @@ export function StaffFlagsPage() {
                   {o.name} (/{o.slug})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {effectiveId ? <OrgFlagsLoader key={effectiveId} orgId={effectiveId} canEdit={canMutate('flags')} /> : null}
@@ -57,7 +58,7 @@ function OrgFlagsLoader({ orgId, canEdit }: { orgId: string; canEdit: boolean })
   const flags = useStaffOrgFlags(orgId)
   if (flags.isPending) return <SkeletonRows rows={3} />
   if (flags.isError || !flags.data) {
-    return <ErrorState message="Couldn't load organisation flags." onRetry={() => flags.refetch()} />
+    return <ErrorState message="Couldn't load this organisation's features." onRetry={() => flags.refetch()} />
   }
   return (
     <OrgFlagsEditor
@@ -99,15 +100,15 @@ function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boole
           return (
             <div key={code} className="staff-flag-item">
               <div>
-                <div className="mono" style={{ fontWeight: 600 }}>
-                  {code}
+                <div className="staff-flag-name">
+                  {FLAG_NAMES[code]} <span className="mono caption">{code}</span>
                 </div>
                 <div className="caption">
-                  Default: {defaultOn ? 'on' : 'off'} · Effective: {effectiveOn ? 'on' : 'off'}
+                  {effectiveOn ? 'On' : 'Off'} now · default is {defaultOn ? 'on' : 'off'}
                 </div>
               </div>
-              <select
-                aria-label={`Override for ${code}`}
+              <Select
+                aria-label={FLAG_NAMES[code]}
                 className="staff-select"
                 disabled={!canEdit}
                 value={val === null ? 'default' : val ? 'on' : 'off'}
@@ -119,10 +120,10 @@ function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boole
                   }))
                 }}
               >
-                <option value="default">Default</option>
-                <option value="on">Force On</option>
-                <option value="off">Force Off</option>
-              </select>
+                <option value="default">Use the default</option>
+                <option value="on">Always on</option>
+                <option value="off">Always off</option>
+              </Select>
             </div>
           )
         })}
@@ -133,7 +134,7 @@ function OrgFlagsEditor({ data, canEdit }: { data: StaffOrgFlags; canEdit: boole
           <ReasonField id="flags-reason" value={reason} onChange={setReason} />
           <div className="staff-actions-row">
             <Button type="submit" variant="primary" disabled={update.isPending}>
-              {update.isPending ? 'Saving...' : 'Save flag overrides'}
+              {update.isPending ? 'Saving…' : 'Save features'}
             </Button>
           </div>
         </>

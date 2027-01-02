@@ -7,12 +7,13 @@ from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from apps.core.models import JobState, User
 from apps.core.services import ServiceError
 from apps.staff import services
+from apps.staff.models import BetaStatus
 from apps.staff.policy import StaffAction, requires_staff, staff_can
 from apps.staff.serializers import (
     ReasonSerializer,
@@ -21,6 +22,9 @@ from apps.staff.serializers import (
     StaffAiControlsUpdateSerializer,
     StaffAiCreditGrantSerializer,
     StaffAuditEventSerializer,
+    StaffBetaAcceptSerializer,
+    StaffBetaApplicationListSerializer,
+    StaffBetaApplicationSerializer,
     StaffComplianceSummarySerializer,
     StaffExportNotifiedSerializer,
     StaffJobRerunSerializer,
@@ -47,6 +51,10 @@ def _error_response(exc: ServiceError) -> Response:
         "already_deleted",
         "not_deleted",
         "purge_window_expired",
+        "already_decided",
+        "not_declined",
+        "not_accepted",
+        "owner_joined",
     ):
         http_status = status.HTTP_409_CONFLICT
     elif code == "forbidden":
@@ -193,6 +201,94 @@ def org_owner_invite(request, org_id: UUID):
             org_id,
             email=body.validated_data["email"],
             reason=body.validated_data["reason"],
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(
+    parameters=[OpenApiParameter("status", str, enum=BetaStatus.values, required=False)],
+    responses=StaffBetaApplicationListSerializer,
+)
+@api_view(["GET"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def beta_applications(request):
+    """Requests to join the beta with one status (waiting unless asked), and a count of each."""
+    wanted = request.query_params.get("status") or BetaStatus.WAITING.value
+    if wanted not in BetaStatus.values:
+        raise ValidationError({"status": "Choose waiting, accepted or declined."})
+    return Response(
+        StaffBetaApplicationListSerializer(services.list_beta_applications(wanted)).data
+    )
+
+
+@extend_schema(request=StaffBetaAcceptSerializer, responses=StaffBetaApplicationSerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def beta_application_accept(request, application_id: UUID):
+    """Create the applicant's organisation and email them the owner invitation."""
+    body = StaffBetaAcceptSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    data = body.validated_data
+    try:
+        accepted = services.accept_beta_application(
+            request.user,
+            application_id,
+            name=data["name"],
+            slug=data.get("slug") or None,
+            plan_tier=data["plan_tier"],
+            ai_allowance=data["ai_allowance"],
+            enabled_module_flags=data["enabled_flags"],
+            reason=data["reason"],
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    return Response(StaffBetaApplicationSerializer(accepted).data)
+
+
+@extend_schema(request=ReasonSerializer, responses=StaffBetaApplicationSerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def beta_application_decline(request, application_id: UUID):
+    """Turn a request down. Nothing is sent to the applicant."""
+    body = ReasonSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    try:
+        declined = services.decline_beta_application(
+            request.user, application_id, reason=body.validated_data["reason"]
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    return Response(StaffBetaApplicationSerializer(declined).data)
+
+
+@extend_schema(request=ReasonSerializer, responses=StaffBetaApplicationSerializer)
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def beta_application_reopen(request, application_id: UUID):
+    """Undo a decline: the request goes back to waiting."""
+    body = ReasonSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    try:
+        reopened = services.reopen_beta_application(
+            request.user, application_id, reason=body.validated_data["reason"]
+        )
+    except ServiceError as exc:
+        return _error_response(exc)
+    return Response(StaffBetaApplicationSerializer(reopened).data)
+
+
+@extend_schema(request=ReasonSerializer, responses={204: None})
+@api_view(["POST"])
+@permission_classes(requires_staff(StaffAction.MANAGE_ORGS))
+def beta_application_resend_invite(request, application_id: UUID):
+    """Email the accepted applicant a new owner invitation, replacing the earlier one."""
+    body = ReasonSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    try:
+        services.resend_beta_invite(
+            request.user, application_id, reason=body.validated_data["reason"]
         )
     except ServiceError as exc:
         return _error_response(exc)

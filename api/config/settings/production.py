@@ -16,6 +16,8 @@ DEFAULT_FROM_EMAIL = env(  # noqa: F405
 )
 
 DEBUG = False
+# Closed unless told otherwise, so a missing variable never opens the beta to everyone.
+BETA_INVITE_ONLY = env.bool("BETA_INVITE_ONLY", default=True)  # noqa: F405
 CELERY_TASK_ALWAYS_EAGER = False
 
 # On Railway, allow the internal healthchecker host and the service's own public domain so

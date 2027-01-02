@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   serverMessage,
   useChangeMemberRole,
@@ -11,9 +11,13 @@ import {
 } from '../../api/queries'
 import { useOrg } from '../../app/Gate'
 import { can, ROLE_WORD, type Role } from '../../app/roles'
+import { Avatar } from '../../design/Avatar'
 import { Button } from '../../design/Button'
 import { Dialog, DialogClose } from '../../design/overlays'
 import { ErrorState, SkeletonRows } from '../../design/states'
+import { useRowExit } from '../../design/useRowExit'
+import { Select } from '../../design/Select'
+import { LogoPicker } from './pictures'
 
 const ALL_ROLES: Role[] = ['owner', 'admin', 'pm', 'qa_lead', 'qa_engineer', 'developer', 'viewer']
 
@@ -27,11 +31,17 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
   const removeMember = useRemoveMember()
   const revokeInvite = useRevokeInvite()
   const [removing, setRemoving] = useState<Member | null>(null)
+  const memberBox = useRef<HTMLElement>(null)
+  const memberLeaving = useRowExit(memberBox)
+  const removingRow = useRef<HTMLElement | null>(null)
+  const inviteBox = useRef<HTMLElement>(null)
+  const inviteLeaving = useRowExit(inviteBox)
   const memberError = serverMessage(changeRole.error) ?? serverMessage(removeMember.error)
 
   return (
     <>
-      <section aria-labelledby="members-h">
+      {canManageMembers ? <LogoPicker /> : null}
+      <section ref={memberBox} className="row-exit" aria-labelledby="members-h">
         <h2 id="members-h" className="overline dash-h">
           Members
         </h2>
@@ -52,6 +62,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                 <li key={m.user_id} className="ledger-row">
                   <span className="ledger-margin">{ROLE_WORD[m.role] ?? m.role}</span>
                   <span className="ledger-body settings-member-row">
+                    <Avatar name={m.name || m.email} src={m.photo_url} />
                     <span className="settings-member-info">
                       <span className="settings-member-name">
                         {m.name || m.email}
@@ -67,7 +78,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                     </span>
                     {canManageMembers && !isSelf ? (
                       <span className="settings-member-actions">
-                        <select
+                        <Select
                           aria-label={`Role for ${m.name || m.email}`}
                           className="input settings-role-select"
                           value={m.role}
@@ -79,8 +90,15 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                               {ROLE_WORD[r]}
                             </option>
                           ))}
-                        </select>
-                        <Button size="sm" variant="quiet" onClick={() => setRemoving(m)}>
+                        </Select>
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          onClick={(e) => {
+                            removingRow.current = e.currentTarget.closest('li')
+                            setRemoving(m)
+                          }}
+                        >
                           Remove
                         </Button>
                       </span>
@@ -95,7 +113,7 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
 
       {/* 2. Pending invitations */}
       {canManageMembers ? (
-        <section aria-labelledby="invites-h">
+        <section ref={inviteBox} className="row-exit" aria-labelledby="invites-h">
           <h2 id="invites-h" className="overline dash-h">
             Pending invitations
           </h2>
@@ -122,7 +140,10 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
                       size="sm"
                       variant="danger"
                       disabled={revokeInvite.isPending}
-                      onClick={() => revokeInvite.mutate(inv.id)}
+                      onClick={(e) => {
+                        inviteLeaving(e.currentTarget.closest('li'))
+                        revokeInvite.mutate(inv.id, { onError: () => inviteLeaving(null) })
+                      }}
                     >
                       Revoke
                     </Button>
@@ -150,7 +171,11 @@ export function MembersSection({ inviting, setInviting }: { inviting: boolean; s
             disabled={removeMember.isPending}
             onClick={() => {
               if (!removing) return
-              removeMember.mutate(removing.user_id, { onSuccess: () => setRemoving(null) })
+              memberLeaving(removingRow.current)
+              removeMember.mutate(removing.user_id, {
+                onSuccess: () => setRemoving(null),
+                onError: () => memberLeaving(null),
+              })
             }}
           >
             {removeMember.isPending ? 'Removing…' : 'Remove member'}
@@ -197,13 +222,13 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           <label className="field-label" htmlFor="inv-role">
             Role
           </label>
-          <select id="inv-role" name="role" className="input" defaultValue="qa_engineer">
+          <Select id="inv-role" name="role" className="input" defaultValue="qa_engineer">
             {ALL_ROLES.map((r) => (
               <option key={r} value={r}>
                 {ROLE_WORD[r]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {invite.isError ? (
           <p className="field-error" role="alert">

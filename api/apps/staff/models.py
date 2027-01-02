@@ -60,11 +60,20 @@ class BetaTeamType(models.TextChoices):
     OTHER = "other", "Something else"
 
 
+class BetaStatus(models.TextChoices):
+    WAITING = "waiting", "Waiting"
+    ACCEPTED = "accepted", "Accepted"
+    DECLINED = "declined", "Declined"
+
+
 class BetaApplication(models.Model):
     """One request to join the beta, sent from the public /beta page.
 
     Applicants have no account and no organisation, so this is a platform table: no `org_id`,
-    no row-level security, and read only by staff in Django admin.
+    no row-level security, and read only by staff, in the Admin Portal and Django admin.
+
+    The applicant's answers never change. Staff decide on the request, so the app role may update
+    the decision fields only; `target_org_id` is the organisation an acceptance created.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -74,6 +83,23 @@ class BetaApplication(models.Model):
     team_type = models.CharField(max_length=16, choices=BetaTeamType.choices)
     note = models.TextField(blank=True, max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=16,
+        choices=BetaStatus.choices,
+        default=BetaStatus.WAITING,
+        # In the database too: the previous release keeps saving applications during a deploy.
+        db_default=BetaStatus.WAITING.value,
+        db_index=True,
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    target_org_id = models.UUIDField(null=True, blank=True)
 
     class Meta:
         constraints = [

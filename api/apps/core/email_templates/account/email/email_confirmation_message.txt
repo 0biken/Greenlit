@@ -1,0 +1,10 @@
+{% extends "account/email/base_message.txt" %}
+{% load account %}
+
+{% block content %}{% autoescape off %}{% user_display user as user_display %}{% if code %}Enter this code in the browser window you signed up in, to confirm the email address for {{ user_display }}:
+
+{{ code }}{% else %}Confirm that this email address belongs to {{ user_display }} to finish setting up your Greenlit account:
+
+{{ activate_url }}{% endif %}
+
+If you did not create an account, you can ignore this email.{% endautoescape %}{% endblock content %}

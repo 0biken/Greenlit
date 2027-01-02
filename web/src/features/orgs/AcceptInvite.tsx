@@ -1,69 +1,25 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, api, auth, setCurrentOrg } from '../../api/client'
-import { keys, useMe } from '../../api/queries'
+import { api, ApiError, auth, setCurrentOrg } from '../../api/client'
+import { keys, useMe, type Me } from '../../api/queries'
 import { Button } from '../../design/Button'
-import { AuthLayout, Field, FormError } from '../auth/AuthLayout'
-import { useSignOut } from '../auth/session'
+import { AuthLayout, FormError } from '../auth/AuthLayout'
+import { forgetInvite } from './pendingInvite'
+import { SETUP_PROJECT, startSetup } from './setupSteps'
 
-type Created = { id: string; slug: string; name: string }
+type Joined = { id: string; slug: string; name: string; needs_setup?: boolean }
 
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || !error.body || typeof error.body !== 'object') return {}
-  return Object.fromEntries(
-    Object.entries(error.body as Record<string, unknown>).map(([k, v]) => [k, Array.isArray(v) ? String(v[0]) : String(v)]),
-  )
-}
-
-/** First visit with no organisation: create one (the creator becomes its owner). */
-export function Welcome() {
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const signOut = useSignOut()
-  const [busy, setBusy] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setBusy(true)
-    setErrors({})
-    try {
-      const org = await api<Created>('/api/orgs/', {
-        method: 'POST',
-        noOrg: true,
-        body: { name: new FormData(e.currentTarget).get('name') },
-      })
-      setCurrentOrg(org.slug)
-      await client.invalidateQueries({ queryKey: keys.me })
-      navigate('/inbox', { replace: true })
-    } catch (error) {
-      const fields = fieldErrors(error)
-      setErrors(Object.keys(fields).length ? fields : { form: "Couldn't create the organisation. Try again." })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <AuthLayout
-      title="Set up your organisation"
-      lead="Your team's projects, people and records live here. If you were invited, open the link in your invitation email instead."
-      footer={
-        <button type="button" className="link-button" onClick={signOut}>
-          Sign out
-        </button>
-      }
-    >
-      <form className="auth-form" onSubmit={submit} noValidate>
-        <FormError message={errors.form ?? errors.detail} />
-        <Field label="Organisation name" name="name" required autoFocus placeholder="Karma Groups" error={errors.name} />
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? 'Creating…' : 'Create organisation'}
-        </Button>
-      </form>
-    </AuthLayout>
-  )
+/**
+ * An owner joining an organisation with no projects yet (one we made for a beta applicant) has
+ * the same setup ahead of them as someone who made their own. Everyone else goes to work.
+ */
+async function afterJoining({ slug, needs_setup }: Joined) {
+  if (!needs_setup) return '/inbox'
+  startSetup(slug)
+  const me = await api<Me>('/api/me/', { noOrg: true })
+  const joined = me.memberships.find((m) => m.organisation.slug === slug)
+  return joined?.needs_mfa ? `/two-step/setup?next=${encodeURIComponent(SETUP_PROJECT)}` : SETUP_PROJECT
 }
 
 /**
@@ -83,13 +39,19 @@ export function AcceptInvite() {
   useEffect(() => {
     if (sent.current) return
     sent.current = true
-    api<Created>('/api/invites/accept/', { method: 'POST', noOrg: true, body: { token } })
+    api<Joined>('/api/invites/accept/', { method: 'POST', noOrg: true, body: { token } })
       .then(async (org) => {
         setCurrentOrg(org.slug)
+        forgetInvite()
         await client.invalidateQueries({ queryKey: keys.me })
-        navigate('/inbox', { replace: true })
+        const next = await afterJoining(org).catch(() => '/inbox')
+        navigate(next, { replace: true })
       })
-      .catch((error) => setState(error instanceof ApiError && error.status === 400 ? 'refused' : 'unreachable'))
+      .catch((error) => {
+        const refused = error instanceof ApiError && error.status === 400
+        if (refused) forgetInvite()
+        setState(refused ? 'refused' : 'unreachable')
+      })
   }, [token, client, navigate])
 
   if (state === 'joining') return <AuthLayout title="Joining the organisation…">{null}</AuthLayout>

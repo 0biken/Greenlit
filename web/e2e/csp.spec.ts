@@ -26,7 +26,8 @@ async function serveBuild(page: Page) {
     if (pathname.startsWith('/_allauth/')) {
       return route.fulfill({ status: 401, json: { status: 401, data: { flows: [] }, meta: {} } })
     }
-    const file = path.join(dist, pathname)
+    const ownFile = (vercel.rewrites as { source: string; destination: string }[]).find((r) => r.source === pathname)
+    const file = path.join(dist, ownFile?.destination ?? pathname)
     const found = existsSync(file) && statSync(file).isFile()
     await route.fulfill({ path: found ? file : path.join(dist, 'index.html'), headers })
   })
@@ -49,6 +50,49 @@ test('a dark-mode visitor gets the dark theme without a blocked script', async (
   await rendered(page)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await page.evaluate(() => (window as unknown as { blockedScripts: string[] }).blockedScripts)).toEqual([])
+})
+
+test('the structured data is allowed, and each public page starts from its own description', async ({ page }) => {
+  await page.addInitScript(() => {
+    const blocked: string[] = []
+    Object.assign(window, { blocked })
+    document.addEventListener('securitypolicyviolation', (e) => {
+      // Styles are left out: vaul's own <style> tag is blocked on purpose (src/design/vaul.css).
+      if (!e.effectiveDirective.startsWith('style-src')) blocked.push(`${e.effectiveDirective} ${e.blockedURI}`)
+    })
+  })
+  const description = page.locator('meta[name="description"]')
+  await page.goto(`${ORIGIN}/`)
+  await rendered(page)
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1)
+  expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual([])
+  const home = await description.getAttribute('content')
+
+  // Moving inside the app keeps title and description in step with the page.
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click()
+  await expect(page).toHaveTitle('Privacy Policy · Greenlit')
+  await expect(description).toHaveAttribute('content', /What Greenlit collects/)
+  await page.goBack()
+  await expect(page).toHaveTitle('Greenlit · Release QA with proof')
+  await expect(description).toHaveAttribute('content', home!)
+
+  await page.goto(`${ORIGIN}/cookies`)
+  await rendered(page)
+  await expect(page).toHaveTitle('Cookies · Greenlit')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://greenlit.karmagroups.tech/cookies')
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  test('a public page still says what it is', async ({ page }) => {
+    await page.goto(`${ORIGIN}/beta`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apply for the beta')
+    // Not getByText, which skips everything inside <noscript>.
+    const contact = page.locator('noscript p').nth(2)
+    await expect(contact).toBeVisible()
+    await expect(contact).toContainText('hello@karmagroups.tech')
+    await expect(page.locator('noscript h2')).toHaveCount(9)
+  })
 })
 
 for (const width of [375, 1024]) {
@@ -98,13 +142,13 @@ test('files can be sent to and shown from object storage', async ({ page }) => {
   expect(result).toEqual({ sent: true, shown: true, elsewhere: false })
 })
 
-test('the beta page shows its photographs', async ({ page }) => {
+test('the beta page shows its photographs and the product', async ({ page }) => {
   await page.goto(`${ORIGIN}/beta`)
   await rendered(page)
-  const photos = page.locator('main img')
-  await expect(photos).toHaveCount(4)
-  for (const photo of await photos.all()) {
-    await photo.scrollIntoViewIfNeeded()
-    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const pictures = page.locator('main img')
+  await expect(pictures).toHaveCount(6)
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded()
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   }
 })

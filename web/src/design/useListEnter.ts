@@ -18,6 +18,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => (lastInput = 'pointer'), { capture: true, passive: true })
 }
 
+/** Whether the last thing the person did was press a key: nothing moves in answer to one. */
+export const lastInputWasKeyboard = () => lastInput === 'keyboard'
+
 /** Returns 'list-enter' while a pointer- or load-opened list's first rows arrive, otherwise ''. */
 export function useListEnter(ready: boolean): string {
   const [phase, setPhase] = useState<'waiting' | 'entering' | 'done'>(() => (lastInput === 'keyboard' ? 'done' : 'waiting'))

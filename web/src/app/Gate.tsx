@@ -5,6 +5,7 @@ import { getCurrentOrg, setCurrentOrg } from '../api/client'
 import { useMe, type Me } from '../api/queries'
 import { ErrorState } from '../design/states'
 import { useSession } from '../features/auth/session'
+import { rememberInvite } from '../features/orgs/pendingInvite'
 
 const Landing = lazy(() => import('../features/landing/Landing'))
 
@@ -71,7 +72,7 @@ export function Gate({ children }: { children: ReactNode }) {
     return <Navigate to={`/sign-in${here === '/' ? '' : `?next=${encodeURIComponent(here)}`}`} replace />
   }
   if (me.isPending) return <Splash />
-  if (me.isError || !me.data) return <ErrorState message="Couldn't load your account." onRetry={() => me.refetch()} />
+  if (me.isError || !me.data) return <ErrorState as="h1" message="Couldn't load your account." onRetry={() => me.refetch()} />
   if (!membership) return <Navigate to="/welcome" replace />
   if (membership.needs_mfa) return <Navigate to={`/two-step/setup?next=${encodeURIComponent(here)}`} replace />
 
@@ -84,6 +85,7 @@ export function SignedInOnly({ children }: { children: ReactNode }) {
   const session = useSession()
   if (session.isPending) return <Splash />
   if (!session.data?.authenticated) {
+    rememberInvite(location.pathname)
     return <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />
   }
   return <>{children}</>
