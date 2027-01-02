@@ -23,7 +23,7 @@ Email links point at the front end: `/verify-email/{key}` and `/reset-password/{
 ## Rules
 
 - **Passwords:** at least 12 characters, not on the common list, not numeric only, not in a known breach (Pwned Passwords range API; only a 5-character hash prefix leaves the server; fails open), stored with Argon2id.
-- **Verified email:** required before anyone can sign in. An invitation can be accepted only by an account that has verified the invited address.
+- **Verified email:** required before anyone can sign in. An invitation can be accepted only by an account that has verified the invited address. Opening the same link again takes that person back in while they are an active member, and changes nothing. Once they are removed, or for anyone else, it is refused.
 - **Lockout:** 5 failed attempts in 15 minutes lock that address and that IP. Even the right password is refused during the lockout, and a successful sign-in does not reset the count. The account holder gets one warning email per window; an unregistered address gets nothing and sees the same responses.
 - **Sessions:** 12-hour idle timeout (renewed by each request) and a 30-day maximum from sign-in. Cookies are HttpOnly and SameSite=Lax; Secure outside development.
 - **Reset links:** valid for 30 minutes, single use.

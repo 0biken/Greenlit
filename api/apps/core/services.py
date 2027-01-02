@@ -155,6 +155,10 @@ def accept_invitation(user: User, token: str) -> Membership:
     """Join the organisation named by an invitation token (FR-ORG-01).
 
     Every way this can fail gives the same answer, so a guessed or stolen token learns nothing.
+
+    People keep the email and open it again to get back in, often before they have finished
+    setting up. So a spent link still lets its own recipient through while they are an active
+    member. It changes nothing: a used link can never restore a role or a removed member.
     """
     refusal = ServiceError("This invitation is not valid.", code="invalid_invitation")
     token_hash = hash_token(token)
@@ -162,9 +166,6 @@ def accept_invitation(user: User, token: str) -> Membership:
         invitation = Invitation.objects.filter(token_hash=token_hash).first()
         if (
             invitation is None
-            or invitation.accepted_at is not None
-            or invitation.revoked_at is not None
-            or invitation.expires_at < timezone.now()
             or invitation.email != user.email.lower()
             # The invitation went to this address, so the account must have proved it owns it.
             or not EmailAddress.objects.filter(
@@ -173,8 +174,23 @@ def accept_invitation(user: User, token: str) -> Membership:
         ):
             raise refusal
         org_id, role = invitation.org_id, invitation.role
+        spent = (
+            invitation.accepted_at is not None
+            or invitation.revoked_at is not None
+            or invitation.expires_at < timezone.now()
+        )
 
     with org_scope(org_id, user.pk):
+        if not Organisation.objects.filter(pk=org_id).exists():  # deleted since
+            raise refusal
+        if spent:
+            current = Membership.objects.filter(
+                org_id=org_id, user=user, status=MembershipStatus.ACTIVE
+            ).first()
+            if current is None:
+                raise refusal
+            return current
+
         invitation = Invitation.objects.get(token_hash=token_hash)
         membership = Membership.objects.filter(org_id=org_id, user=user).first()
         before = {"role": membership.role, "status": membership.status} if membership else {}

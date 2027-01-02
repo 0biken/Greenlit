@@ -235,6 +235,14 @@ export const backendHandlers = [
     return new HttpResponse(null, { status: 204 })
   }),
   http.post('/api/files/:id/complete/', () => HttpResponse.json({ state: 'scanning' }, { status: 202 })),
+  http.post('/api/invites/accept/', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string }
+    if (token === 'refused') {
+      return HttpResponse.json({ detail: 'This invitation is not valid.', code: 'invalid_invitation' }, { status: 400 })
+    }
+    if (token === 'server-down') return HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+    return HttpResponse.json({ slug: 'northwind', name: 'Northwind' })
+  }),
   http.get('/_allauth/browser/v1/config', () => HttpResponse.json({ status: 200, data: {} })),
   // Mock sign-in state lives in localStorage so it survives reloads: signed in unless the flag is set.
   // Sign-out (DELETE) sets it, sign-in (POST login) clears it. The screenshot harness sets it directly.
